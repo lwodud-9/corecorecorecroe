@@ -1,0 +1,114 @@
+export const size = 32;
+export let width = 48;
+export let height = 32;
+export const buildings = {
+  core:{name:'본진',cost:100,hp:480,range:145,key:'1'},
+  wall:{name:'방벽',cost:5,wood:5,hp:190,key:'2'},
+  turret:{name:'기관포탑',cost:55,metal:15,hp:150,range:155,key:'3'},
+  mine:{name:'채굴기',cost:45,wood:12,hp:110,range:100,key:'4'},
+  barracks:{name:'병영',cost:80,wood:25,metal:10,hp:175,key:'5'},
+  mill:{name:'제재소',cost:40,hp:115,key:'6'},
+  forge:{name:'제련소',cost:65,wood:15,hp:135,key:'7'}
+};
+export const resources={ore:'광물',wood:'목재',metal:'합금'};
+export function costLabel(def){
+  return Object.entries(resources).filter(([id])=>def[id==='ore'?'cost':id])
+    .map(([id,label])=>label+' '+def[id==='ore'?'cost':id]).join(' · ');
+}
+export const combos=[
+  ['연쇄 분열','chain','split','분열탄이 세 번째 적에게 전류를 전달'],
+  ['서리 폭풍','frost','chain','전류에 맞은 적도 2초간 둔화'],
+  ['쇄빙','frost','hammer','둔화된 적에게 피해 50% 증가'],
+  ['쌍성 공명','echo','lens','추가 탄환의 피해 30% 증가'],
+  ['잔광','pulse','heart','개척자가 적중할 때마다 체력 1 회복'],
+  ['야전 의무대','medic','twin','보병 회복 속도 2배'],
+  ['무인 공장','gear','reactor','보병 생산 속도 추가 50%'],
+  ['고철 순환','scrap','drill','적 처치 시 합금 1 추가'],
+  ['철의 숲','timber','alloy','방벽 초당 내구도 6 추가 회복'],
+  ['망루','scope','coil','포탑 사거리 30 추가'],
+  ['순풍','boots','feather','이동 중 개척자 연사 속도 40% 추가']
+];
+export const modules = {
+  hammer:{tier:'C',name:'파쇄추',desc:'개척자 피해 +8.'},
+  heart:{tier:'B',name:'두 번째 심장',desc:'최대 체력과 현재 체력 +35.'},
+  lens:{tier:'C',name:'수정 렌즈',desc:'개척자 사거리 +75.'},
+  feather:{tier:'D',name:'바람깃',desc:'탄속 +30%.'},
+  medic:{tier:'B',name:'붉은 붕대',desc:'보병이 매초 체력 2 회복.'},
+  gear:{tier:'C',name:'황동 태엽',desc:'병영 생산 속도 +35%.'},
+  scrap:{tier:'D',name:'청동 주머니',desc:'적 처치마다 광물 +2.'},
+  scope:{tier:'C',name:'밤눈',desc:'포탑 사거리 +25.'},
+  coil:{tier:'B',name:'과전류',desc:'포탑 연사 속도 +30%.'},
+  prism:{tier:'A',name:'유리 혜성',desc:'개척자 탄환이 적을 한 번 더 관통.'},
+  heartwood:{tier:'D',name:'나이테',desc:'본진 근처 개척자 초당 회복 +4.'},
+  crown:{tier:'A',name:'잿빛 왕관',desc:'모든 아군 공격 피해 +25%.'},
+  boots:{tier:'D',name:'질주 부츠',desc:'개척자 이동 속도 +15%.'},
+  magnet:{tier:'D',name:'수거 자석',desc:'자원 상자에서 얻는 양 +50%.'},
+  timber:{tier:'D',name:'톱니 벨트',desc:'제재소 생산량 +40%.'},
+  reactor:{tier:'C',name:'압축로',desc:'제련소 합금 생산량 +50%.'},
+  drill:{tier:'C',name:'심층 굴착기',desc:'채굴기 광물 생산량 +35%.'},
+  pulse:{tier:'C',name:'박동 전지',desc:'개척자 연사 속도 +35%.'},
+  frost:{tier:'B',name:'빙결 회로',desc:'아군 공격에 맞은 적의 이동 속도를 2초 동안 40% 낮춥니다.'},
+  echo:{tier:'A',name:'쌍둥이 별',desc:'개척자가 사격할 때마다 좌우로 탄환 두 개를 추가합니다.'},
+  split:{tier:'B',name:'분열 회로',desc:'적중한 적 주변의 다른 적에게 분열탄을 보내 원래 피해의 55%를 줍니다.',combo:'초전도체와 함께 사용하면 분열탄이 세 번째 적에게 전기를 전달합니다.'},
+  chain:{tier:'B',name:'초전도체',desc:'적중한 적 주변의 다른 적 하나에게 원래 피해의 40%를 전기로 전달합니다.',combo:'분열 회로와 함께 사용하면 분열탄에서 이어진 전기가 세 번째 적에게 원래 피해의 25%를 줍니다.'},
+  twin:{tier:'A',name:'복제 모듈',desc:'병영에서 보병 생산을 마칠 때 추가 광물 없이 보병 한 기가 더 나옵니다.'},
+  alloy:{tier:'A',name:'생체 합금',desc:'손상된 모든 아군 건물이 매초 내구도 3을 회복합니다. 전투 중에도 작동합니다.'}
+};
+export const tiles={plain:0, water:1, rock:2, forest:3, ore:4, ruins:5};
+export const index=(x,y)=>x+y*width;
+export const inMap=(x,y)=>x>=0&&y>=0&&x<width&&y<height;
+export function terrainAt(map,x,y){return inMap(x,y)?map[index(x,y)]:tiles.rock;}
+export function generateMap(){
+  const map=[];
+  for(let y=0;y<height;y++) for(let x=0;x<width;x++){
+    let tile=0;
+    if((x>=22&&x<=24&&y<11)||(x>=23&&x<=25&&y>=20)) tile=1;
+    if((x<3&&y<8)||(x>43&&y>24)||(x>=14&&x<=17&&y>=12&&y<=15)||(x>=33&&x<=37&&y>=17&&y<=19)) tile=2;
+    if((x>=3&&x<=8&&y>=22&&y<=26)||(x>=28&&x<=31&&y>=4&&y<=7)||(x>=36&&x<=40&&y>=22&&y<=26)||(x>=10&&x<=12&&y>=5&&y<=8)) tile=(x+y)%4===0?0:3;
+    if([[11,15],[15,20],[7,10],[19,17],[28,15],[35,9],[39,20]].some(([a,b])=>Math.abs(x-a)+Math.abs(y-b)<=1)) tile=4;
+    if([[12,18],[18,9],[31,21],[39,13]].some(([a,b])=>Math.abs(x-a)+Math.abs(y-b)<=1)) tile=5;
+    map.push(tile);
+  }
+  return map;
+}
+
+export const troops={
+  soldier:{name:'보병',price:30,time:6,stats:[58,13,80,98],delay:.53},
+  guard:{name:'방패병',price:45,time:8,stats:[175,20,67,39],delay:.66},
+  scout:{name:'척후병',price:35,time:5,stats:[42,8,124,78],delay:.31},
+  ranger:{name:'명사수',price:70,time:11,stats:[46,40,59,184],delay:1.2}
+};
+export function dimensions(cols){
+  width=cols;
+  height=cols*2/3;
+}
+export function wildMap(){
+  const map=Array(width*height).fill(0);
+  const random=n=>Math.floor(Math.random()*n);
+  for(let k=0;k<width*height/36;k++){
+    const x=random(width),y=random(height),tile=1+random(3);
+    const radius=1+random(3);
+    for(let i=-radius;i<=radius;i++)for(let j=-radius;j<=radius;j++){
+      if(inMap(x+i,y+j)&&i*i+j*j<=radius*radius)map[index(x+i,y+j)]=tile;
+    }
+  }
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+    if(x%10<2||y%10<2||Math.hypot(x-9,y-16)<6)map[index(x,y)]=0;
+  }
+  for(let n=0;n<width;n++){
+    const x=random(width-2)+1,y=random(height-2)+1;
+    map[index(x,y)]=n%4?4:5;
+  }
+  for(const x of [10,11,12])map[index(x,15)]=4;
+  return map;
+}
+export function wallPath(from,to){
+  const steps=Math.max(Math.abs(to.x-from.x),Math.abs(to.y-from.y),1);
+  const cells=[];
+  for(let i=0;i<=steps;i++){
+    const x=Math.round(from.x+(to.x-from.x)*i/steps);
+    const y=Math.round(from.y+(to.y-from.y)*i/steps);
+    if(!cells.length||cells.at(-1).x!==x||cells.at(-1).y!==y)cells.push({x,y});
+  }
+  return cells;
+}

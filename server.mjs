@@ -1,0 +1,102 @@
+import {readFileSync} from 'node:fs';
+import {createServer} from 'node:http';
+import {randomBytes,scrypt,timingSafeEqual,createHash} from 'node:crypto';
+import {promisify} from 'node:util';
+import {DatabaseSync} from 'node:sqlite';
+const derive=promisify(scrypt);
+const db=new DatabaseSync(process.env.DB_PATH||'goa.sqlite');
+db.exec(`CREATE TABLE IF NOT EXISTS players(name TEXT PRIMARY KEY,salt TEXT,hash BLOB,score INTEGER DEFAULT -1);
+CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,name TEXT,expires INTEGER);
+CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT,body TEXT,sent INTEGER);
+CREATE TABLE IF NOT EXISTS runs(id TEXT PRIMARY KEY,name TEXT,start INTEGER,score INTEGER);`);
+const token=()=>randomBytes(32).toString('hex');
+const digest=value=>createHash('sha256').update(value).digest('hex');
+const origin=process.env.GAME_ORIGIN||'http://localhost:8787';
+const limits=new Map();
+setInterval(()=>{
+  limits.clear();
+  db.prepare('DELETE FROM sessions WHERE expires<?').run(Date.now());
+  db.prepare('DELETE FROM runs WHERE start<?').run(Date.now()-86400000);
+},60000).unref();
+createServer(async(req,res)=>{
+  if(req.method==='GET'&&['/','/index.html'].includes(req.url)){
+    res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
+    res.end(readFileSync(new URL('../index.html',import.meta.url),'utf8').replace("const API_ORIGIN='';","const API_ORIGIN=location.origin;"));
+    return;
+  }
+  res.setHeader('Access-Control-Allow-Origin',origin);
+  res.setHeader('Access-Control-Allow-Headers','Content-Type, Authorization');
+  res.setHeader('Access-Control-Allow-Methods','POST, OPTIONS');
+  res.setHeader('Cache-Control','no-store');
+  res.setHeader('Content-Type','application/json');
+  function send(data,status=200){res.writeHead(status);res.end(JSON.stringify(data));}
+  function fail(error){send({error},400);}
+  if(req.method==='OPTIONS')return send({});
+  if(req.method!=='POST'||req.headers.origin!==origin)return fail('접속 주소를 확인하세요.');
+  try{
+    let body='';
+    req.setEncoding('utf8');
+    for await(const chunk of req){body+=chunk;if(body.length>2048)return fail('입력이 너무 깁니다.');}
+    const data=JSON.parse(body);
+    const now=Date.now();
+    if(req.url==='/rank'){
+      return send(db.prepare('SELECT name,score FROM players WHERE score>=0 ORDER BY score DESC,name LIMIT 30').all());
+    }
+    if(req.url==='/login'||req.url==='/register'){
+      const {name,password}=data;
+      if(typeof name!=='string'||!/^[가-힣a-zA-Z0-9_]{2,16}$/.test(name)||typeof password!=='string'||password.length<8||password.length>128)return fail('닉네임은 한글·영문·숫자·밑줄 2~16자, 비밀번호는 8~128자입니다.');
+      const key=req.socket.remoteAddress;
+      limits.set(key,(limits.get(key)||0)+1);
+      if(limits.get(key)>30)return fail('잠시 후 다시 시도하세요.');
+      const user=db.prepare('SELECT * FROM players WHERE name=?').get(name);
+      const salt=user?.salt||token();
+      const hash=await derive(password,salt,64);
+      if(req.url==='/register'){
+        const result=db.prepare('INSERT OR IGNORE INTO players(name,salt,hash) VALUES(?,?,?)').run(name,salt,hash);
+        if(!result.changes)return fail('이미 사용 중인 닉네임입니다.');
+      }else if(!user||!timingSafeEqual(hash,user.hash))return fail('닉네임 또는 비밀번호를 확인하세요.');
+      const session=token();
+      db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(digest(session),name,now+86400000);
+      return send({name,session});
+    }
+    const auth=digest((req.headers.authorization||'').replace(/^Bearer /,''));
+    const user=db.prepare('SELECT name FROM sessions WHERE token=? AND expires>?').get(auth,now);
+    if(!user)return fail('다시 로그인하세요.');
+    if(req.url==='/messages'){
+      return send(db.prepare('SELECT id,name,body FROM messages ORDER BY id DESC LIMIT 40').all().reverse());
+    }
+    if(req.url==='/send'){
+      if(typeof data.body!=='string')return fail('메시지를 입력하세요.');
+      const body=data.body.trim();
+      if(!body||body.length>120||/[\x00-\x1f]/.test(body))return fail('한 줄에 120자까지 입력하세요.');
+      const last=db.prepare('SELECT sent FROM messages WHERE name=? ORDER BY id DESC LIMIT 1').get(user.name);
+      if(last&&now-last.sent<1500)return fail('잠시 후 전송하세요.');
+      db.prepare('INSERT INTO messages(name,body,sent) VALUES(?,?,?)').run(user.name,body,now);
+      db.exec('DELETE FROM messages WHERE id <= (SELECT max(id)-200 FROM messages)');
+      return send({});
+    }
+    if(req.url==='/logout'){
+      db.prepare('DELETE FROM sessions WHERE token=?').run(auth);return send({});
+    }
+    if(req.url==='/start'){
+      const id=token();
+      db.prepare('INSERT INTO runs VALUES(?,?,?,NULL)').run(id,user.name,now);
+      return send({id});
+    }
+    if(req.url!=='/finish')return fail('요청 오류');
+    const {id,wave,kills,won,seconds}=data;
+    const run=db.prepare('SELECT * FROM runs WHERE id=? AND name=?').get(id,user.name);
+    if(!run)return fail('작전 기록이 만료되었습니다.');
+    if(run.score!==null)return send({score:run.score});
+    const elapsed=(now-run.start)/1000;
+    if(![wave,kills,seconds].every(n=>Number.isSafeInteger(n)&&n>=0)||typeof won!=='boolean'||seconds>elapsed*2+6||wave>Math.floor((seconds+1)/29)||kills>(wave+1)*240||won&&seconds<12)return fail('기록 검증 실패');
+    const score=(won?5000:0)+wave*100+kills;
+    db.exec('BEGIN IMMEDIATE');
+    try{
+      db.prepare('UPDATE runs SET score=? WHERE id=?').run(score,id);
+      db.prepare('UPDATE players SET score=max(score,?) WHERE name=?').run(score,user.name);
+      db.exec('COMMIT');
+    }catch(error){db.exec('ROLLBACK');throw error;}
+    send({score});
+  }catch{fail('요청을 처리하지 못했습니다.');}
+}).listen(Number(process.env.PORT||8787),'0.0.0.0');

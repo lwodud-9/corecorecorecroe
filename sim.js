@@ -1,0 +1,529 @@
+import {size,width,height,index,inMap,terrainAt,generateMap,buildings,tiles,modules,resources,combos,troops,dimensions,wildMap} from './data.js';
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const cell=(value)=>Math.floor(value/size);
+const center=(value)=>value*size+size/2;
+const directions=[[1,0],[-1,0],[0,1],[0,-1]];
+const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
+
+export class Battle {
+  constructor(saved,options={}){
+    dimensions(saved?(saved.cols||48):(options.wide?96:72));
+    this.map=saved?(saved.land||generateMap()):wildMap();
+    this.routeCache=new Map();
+    this.byCell=new Map();
+    this.effects=[];
+    this.shots=[];
+    this.visible=new Uint8Array(width*height);
+    this.state=saved??{
+      time:0,ore:300,next:48,wave:0,id:1,status:'playing',built:false,items:{},seen:Array(width*height).fill(0),
+      hero:{x:center(9),y:center(16),hp:100,maxHp:100,cool:0,id:0,type:'hero'},
+      buildings:[],friends:[],enemies:[],
+      bases:[{id:-1,x:center(32),y:center(12),hp:680,maxHp:680,type:'outpost'},
+        {id:-3,x:center(20),y:center(28),hp:540,maxHp:540,type:'outpost'},
+        {id:-2,x:center(43),y:center(16),hp:2100,maxHp:2100,type:'enemycore'}],
+      drops:[[12,18,'wood'],[7,13,'metal'],[14,10,'ore'],[18,9,'metal'],[18,21,'wood'],
+        [6,20,'ore'],[26,16,'metal'],[31,21,'ore'],[39,13,'wood'],[16,26,'metal']]
+        .map(([x,y,resource])=>({x:center(x),y:center(y),resource}))
+    };
+    const s=this.state;
+    s.rules??=options;
+    s.cols=width;
+    s.land=this.map;
+    s.pocket??=[];
+    s.effectsUntil??={};
+    for(const b of s.buildings)b.queue=b.queue.map(q=>typeof q==='number'?{type:'soldier',left:q}:q);
+    if(!saved){
+      const rand=n=>Math.floor(Math.random()*n);
+      const slots=[[30+rand(9),6+rand(6)],[16+rand(10),height-8],[width-7,Math.floor(height/2)+rand(7)]];
+      s.bases.forEach((base,i)=>{
+        const [x,y]=slots[i];
+        base.x=center(x);base.y=center(y);
+        for(let j=y-2;j<=y+2;j++)for(let k=x-2;k<=x+2;k++)this.map[index(k,j)]=0;
+        for(let k=x;k>=x-x%10;k--)this.map[index(k,y)]=0;
+      });
+      for(let i=0;i<width/4;i++)s.drops.push({x:center(rand(width-2)+1),y:center(rand(height-2)+1),resource:['ore','wood','metal'][i%3]});
+      s.drops=s.drops.filter((d,i)=>i<10||(distance(d,s.hero)>180&&!s.bases.some(base=>distance(base,d)<60)));
+      for(const d of s.drops){
+        const x=cell(d.x),y=cell(d.y);
+        for(let k=x;k>=x-x%10;k--)this.map[index(k,y)]=0;
+      }
+      const visited=new Set([index(9,16)]);
+      const open=[[9,16]];
+      for(let i=0;i<open.length;i++){
+        const [a,b]=open[i];
+        for(const [dx,dy] of directions){
+          const x=a+dx,y=b+dy,k=index(x,y);
+          if(!visited.has(k)&&this.ground(x,y)){visited.add(k);open.push([x,y]);}
+        }
+      }
+      for(let i=0;i<this.map.length;i++)if(!visited.has(i)&&[0,4,5].includes(this.map[i]))this.map[i]=2;
+      s.hero.skin=options.skin;
+      s.hero.role=options.role;
+      if(options.role==='warden')s.hero.hp=s.hero.maxHp=150;
+    }
+    s.wood??=85;
+    s.metal??=35;
+    s.deadline??=s.time+25;
+    s.pending??=[];
+    s.unresolved??=[];
+    s.rewards??=[];
+    s.kills??=0;
+    s.caches??=[];
+    for(const [i,d] of s.drops.entries()){
+      if(d.part)continue;
+      d.resource??=['wood','metal','ore'][i%3];
+      delete d.item;
+    }
+    this.grid();
+    this.reveal();
+  }
+  floatText(unit,label,color='#fff4bd'){
+    if(this.effects.length<240)this.effects.push({kind:'text',x:unit.x,y:unit.y,label,color,life:.75});
+  }
+  grid(){
+    this.byCell.clear();
+    this.routeCache.clear();
+    for(const b of [...this.state.buildings,...this.state.bases])this.byCell.set(index(cell(b.x),cell(b.y)),b);
+  }
+  ground(x,y){return [0,4,5].includes(terrainAt(this.map,x,y));}
+  canBuild(type,x,y){
+    const s=this.state,b=buildings[type];
+    if(!b||!this.ground(x,y)||this.byCell.has(index(x,y)))return '설치할 수 없는 지형';
+    const p={x:center(x),y:center(y)};
+    if([s.hero,...s.friends,...s.enemies,...s.drops].some(u=>distance(u,p)<17))return '설치 위치에 유닛 또는 보급품이 있습니다';
+    if(type==='core'&&s.built)return '본진은 한 곳에만 건설할 수 있습니다';
+    if(type!=='core'&&!s.built)return '본진을 먼저 건설하세요';
+    if(!this.visible[index(x,y)]||![s.hero,...s.buildings.filter(u=>u.type==='core')].some(u=>distance(u,p)<240))return '개척자나 본진 가까이에 건설하세요';
+    if(type==='mine'&&terrainAt(this.map,x,y)!==tiles.ore)return '청록색 광맥 위에 설치하세요';
+    if(b.wood>s.wood)return '목재가 부족합니다';
+    if(b.metal>s.metal)return '합금이 부족합니다';
+    return s.ore<b.cost?'광물이 부족합니다':'';
+  }
+  build(type,x,y){
+    const error=this.canBuild(type,x,y);
+    if(error)return error;
+    const def=buildings[type],s=this.state;
+    s.ore-=def.cost;
+    s.wood-=def.wood??0;
+    s.metal-=def.metal??0;
+    s.buildings.push({id:s.id++,type,x:center(x),y:center(y),hp:def.hp,maxHp:def.hp,level:1,cool:0,damage:0,queue:[]});
+    if(type==='core')s.built=true;
+    this.grid();
+    this.effects.push({kind:'ring',x:center(x),y:center(y),life:.6});
+    return '';
+  }
+  upgrade(b){
+    const cost=buildings[b.type].cost;
+    if(b.level>=3||this.state.ore<cost)return false;
+    this.state.ore-=cost;
+    b.level++;
+    this.floatText(b,'Lv.'+b.level,'#86ffe3');
+    const gain=Math.round(buildings[b.type].hp*.45);
+    b.maxHp+=gain;b.hp+=gain;
+    return true;
+  }
+  repair(b){
+    if(this.state.ore<10||b.hp>=b.maxHp)return false;
+    this.floatText(b,'+'+Math.ceil(Math.min(90,b.maxHp-b.hp)),'#84f7bd');
+    this.state.ore-=10;b.hp=Math.min(b.maxHp,b.hp+90);
+    return true;
+  }
+  queue(b,type='soldier'){
+    const def=troops[type];
+    if(!def||b.type!=='barracks'||this.state.ore<def.price||b.queue.length>=6)return false;
+    this.state.ore-=def.price;
+    b.queue.push({type,left:def.time});
+    return true;
+  }
+  use(){
+    const s=this.state,kind=s.pocket.shift();
+    if(!kind)return '보관함이 비었습니다';
+    const roll=Math.floor(Math.random()*3);
+    if(kind==='알약'){
+      if(!roll){
+        const heal=Math.min(45,s.hero.maxHp-s.hero.hp);
+        s.hero.hp+=heal;return '회복 +'+Math.ceil(heal);
+      }
+      if(roll===1){s.effectsUntil.fast=s.time+18;return '18초간 이동 속도 +50%';}
+      s.effectsUntil.rapid=s.time+15;return '15초간 연사 속도 2배';
+    }
+    if(!roll){s.metal+=25;return '합금 +25';}
+    if(roll===1){s.ore+=85;return '광물 +85';}
+    for(const b of s.buildings)b.hp=Math.min(b.maxHp,b.hp+65);
+    return '전 시설 내구도 +65';
+  }
+  nearbyPart(){
+    return this.state.drops.find(d=>d.part&&distance(this.state.hero,d)<43);
+  }
+  demolish(b){
+    if(b.type==='core')return;
+    this.state.buildings=this.state.buildings.filter(u=>u!==b);
+    this.state.ore+=Math.floor(buildings[b.type].cost*.35);
+    this.grid();
+  }
+  bundle(d){
+    return Math.floor(({ore:65,wood:45,metal:22})[d.resource]*(1+.5*(this.state.items.magnet??0)));
+  }
+  reward(reason){
+    const s=this.state;
+    const roll=Math.random();
+    const tier=roll<.1?'A':roll<.33?'B':roll<.65?'C':'D';
+    const pool=Object.keys(modules).filter(id=>modules[id].tier===tier);
+    const id=pool[Math.floor(Math.random()*pool.length)];
+    const origin=s.buildings.find(b=>b.type==='core')??s.hero;
+    s.caches.push({id,reason,x:origin.x,y:origin.y});
+  }
+  cache(){
+    return this.state.caches.find(c=>distance(c,this.state.hero)<60);
+  }
+  takeItem(cache){
+    const s=this.state,id=cache.id;
+    s.caches.splice(s.caches.indexOf(cache),1);
+    if(id==='heart'){s.hero.maxHp+=35;s.hero.hp+=35;}
+    s.items[id]=(s.items[id]??0)+1;
+    s.rewards.push({id,reason:cache.reason});
+    return modules[id].name+' 획득';
+  }
+  stats(){
+    const m=this.state.items;
+    const moving=this.state.hero.moving&&m.boots&&m.feather;
+    return {
+      damage:23+8*(m.hammer||0)+5*Math.max(0,(m.echo||0)-1),
+      boost:1+.25*(m.crown||0),speed:133*(this.state.effectsUntil.fast>this.state.time?1.5:1)*(1+.15*(m.boots||0)),
+      rate:(this.state.effectsUntil.rapid>this.state.time?2:1)*(1+.35*(m.pulse||0)+(moving?.4:0))/.37,
+      range:210+(this.state.hero.role==='tracker'?90:0)+75*(m.lens||0),velocity:320*(1+.3*(m.feather||0))
+    };
+  }
+  reach(b){
+    const m=this.state.items;
+    return buildings[b.type].range+13*(b.level-1)+(b.type==='turret'?25*(m.scope||0)+(m.scope&&m.coil?30:0):0);
+  }
+  synergies(){
+    const items=this.state.items;
+    return combos.filter(([,a,b])=>items[a]&&items[b]);
+  }
+  nearbyDrop(){
+    return this.state.drops.find(drop=>!drop.part&&distance(this.state.hero,drop)<43);
+  }
+  collect(){
+    const part=this.nearbyPart();
+    if(part){
+      this.state.pocket.push(part.part);
+      this.state.drops.splice(this.state.drops.indexOf(part),1);
+      return part.part+' 획득 · Q 사용';
+    }
+    const cache=this.cache();
+    if(cache)return this.takeItem(cache);
+    const s=this.state,drop=this.nearbyDrop();
+    if(!drop)return '';
+    s.drops=s.drops.filter(u=>u!==drop);
+    s[drop.resource]+=this.bundle(drop);
+    this.floatText(drop,'+'+this.bundle(drop)+' '+resources[drop.resource],'#81ffcf');
+    this.effects.push({kind:'ring',x:drop.x,y:drop.y,life:.8});
+    return resources[drop.resource]+' +'+this.bundle(drop);
+  }
+  passable(x,y,fallback=false){
+    if(!this.ground(x,y))return false;
+    const b=this.byCell.get(index(x,y));
+    return !b||(fallback&&b.type==='wall');
+  }
+  move(actor,dx,dy){
+    for(const [axis,delta] of [['x',dx],['y',dy]]){
+      const next=actor[axis]+delta;
+      const x=axis==='x'?next:actor.x,y=axis==='y'?next:actor.y;
+      if([-5,5].every(a=>[-5,5].every(b=>this.passable(cell(x+a),cell(y+b),actor===this.state.hero))))actor[axis]=next;
+    }
+    if(dx||dy)actor.heading=Math.atan2(dy,dx);
+    if(dx||dy)actor.step=(actor.step??0)+Math.hypot(dx,dy);
+  }
+  field(gx,gy,fallback){
+    const key=index(gx,gy)+(fallback?width*height:0);
+    if(this.routeCache.has(key))return this.routeCache.get(key);
+    const values=new Int16Array(width*height).fill(-1),queue=[];
+    if(this.ground(gx,gy)){
+      values[index(gx,gy)]=0;queue.push([gx,gy]);
+      for(let i=0;i<queue.length;i++){
+        const [x,y]=queue[i];
+        for(const [dx,dy] of directions){
+          const a=x+dx,b=y+dy,j=index(a,b);
+          const breakable=fallback&&this.byCell.get(j)?.id>0&&inMap(a,b);
+          if((this.passable(a,b)||breakable)&&values[j]<0){values[j]=values[index(x,y)]+1;queue.push([a,b]);}
+        }
+      }
+    }
+    if(this.routeCache.size>=72)this.routeCache.clear();
+    this.routeCache.set(key,values);
+    return values;
+  }
+  walk(actor,goal,dt,speed,siege=false){
+    const x=cell(actor.x),y=cell(actor.y),gx=cell(goal.x),gy=cell(goal.y);
+    let tx=goal.x,ty=goal.y;
+    if(x!==gx||y!==gy){
+      let values=this.field(gx,gy,false);
+      if(values[index(x,y)]<0&&siege)values=this.field(gx,gy,true);
+      const cost=values[index(x,y)];
+      if(cost<0)return;
+      const next=directions.find(([dx,dy])=>inMap(x+dx,y+dy)&&values[index(x+dx,y+dy)]===cost-1);
+      if(!next)return;
+      const [dx,dy]=next;
+      const aligned=dx?Math.abs(actor.y-center(y))<2:Math.abs(actor.x-center(x))<2;
+      tx=center(x+(aligned?dx:0));ty=center(y+(aligned?dy:0));
+      const obstacle=this.byCell.get(index(x+dx,y+dy));
+      if(siege&&obstacle?.id>0&&distance(actor,obstacle)<=33){this.hit(actor,obstacle,actor.power,.8);return;}
+    }
+    const dx=tx-actor.x,dy=ty-actor.y,d=Math.hypot(dx,dy);
+    if(d>1){const step=Math.min(speed*dt,d)/d;this.move(actor,dx*step,dy*step);}
+  }
+  nearest(actor,targets,radius){
+    let best=null,d=radius;
+    for(const target of targets){
+      if(target.hp<=0)continue;
+      const gap=distance(actor,target);
+      if(gap<d){best=target;d=gap;}
+    }
+    return best;
+  }
+  hit(source,target,damage,cool,allied=false){
+    if(source.cool>0||target.hp<=0)return;
+    source.cool=cool;
+    source.aim=Math.atan2(target.y-source.y,target.x-source.x);
+    this.damage(source,target,damage,allied,allied?'shot':'red');
+  }
+  damage(source,target,damage,allied,impact){
+    const mods=this.state.items;
+    if(allied){
+      damage*=1+.25*(mods.crown||0);
+      if(mods.hammer&&mods.frost&&target.chill>0)damage*=1.5;
+      if(source.type==='hero'&&mods.heart&&mods.pulse)source.hp=Math.min(source.maxHp,source.hp+1);
+    }
+    const strike=(a,b,power,kind)=>{
+      if(kind==='arc'&&mods.frost)b.chill=2;
+      const dealt=Math.min(b.hp,power);b.hp-=dealt;
+      this.floatText(b,Math.ceil(dealt),allied?'#ffdf96':'#ff786c');
+      if(source.type==='turret')source.damage+=dealt;
+      this.effects.push({kind,x:a.x,y:a.y,tx:b.x,ty:b.y,life:.15});
+    };
+    strike(source,target,damage,impact);
+    if(!allied)return;
+    if(this.state.items.frost)target.chill=2*this.state.items.frost;
+    const items=this.state.items,targets=[...this.state.enemies,...this.state.bases];
+    const secondary=this.nearest(target,targets.filter(u=>u!==target),69);
+    if(secondary&&items.chain)strike(target,secondary,damage*.4*items.chain,'arc');
+    if(secondary&&secondary.hp>0&&items.split){
+      strike(target,secondary,damage*.55*items.split,'split');
+      const tertiary=this.nearest(secondary,targets.filter(u=>u!==secondary&&u!==target),69);
+      if(tertiary&&items.chain)strike(secondary,tertiary,damage*.25*items.chain,'arc');
+    }
+  }
+  fireHero(keys){
+    const hero=this.state.hero;
+    const dx=Number(keys.has('arrowright'))-Number(keys.has('arrowleft'));
+    const dy=Number(keys.has('arrowdown'))-Number(keys.has('arrowup'));
+    if(!dx&&!dy)return;
+    hero.aim=Math.atan2(dy,dx);
+    if(hero.cool>0)return;
+    const items=this.state.items;
+    const stats=this.stats();
+    hero.cool=1/stats.rate;
+    if(items.echo){
+      for(const offset of [-.22,.22]){
+        const angle=hero.aim+offset;
+        this.shots.push({x:hero.x,y:hero.y,dx:Math.cos(angle),dy:Math.sin(angle),left:stats.range,live:true,hits:[],side:true});
+      }
+    }
+    const length=Math.hypot(dx,dy);
+    this.shots.push({x:hero.x,y:hero.y,dx:dx/length,dy:dy/length,left:stats.range,live:true,hits:[]});
+  }
+  advanceShots(dt){
+    const targets=[...this.state.enemies,...this.state.bases];
+    for(const shot of this.shots){
+      const stats=this.stats();
+      const travel=Math.min(stats.velocity*dt,shot.left);
+      const steps=Math.max(1,Math.ceil(travel/5));
+      for(let i=0;i<steps;i++){
+        shot.x+=shot.dx*travel/steps;
+        shot.y+=shot.dy*travel/steps;
+        const target=this.nearest(shot,targets.filter(u=>!shot.hits.includes(u.id)),12);
+        if(target){
+          this.damage(this.state.hero,target,stats.damage*(shot.side&&this.state.items.lens?1.3:1),true,'impact');
+          shot.hits.push(target.id);
+          if(shot.hits.length>(this.state.items.prism||0)){shot.live=false;break;}
+        }
+        if(!this.ground(cell(shot.x),cell(shot.y))){
+          shot.live=false;
+          break;
+        }
+      }
+      shot.left-=travel;
+    }
+    this.shots=this.shots.filter(shot=>shot.live&&shot.left>0);
+  }
+  spawn(base,side,type,offset=0){
+    const s=this.state,dx=side==='friends'?1:-1;
+    const places=[[dx,0],[0,1],[0,-1],[-dx,0],[dx,1],[dx,-1]];
+    const options=places.map(([px,py])=>[cell(base.x)+px,cell(base.y)+py]).filter(([x,y])=>this.passable(x,y));
+    if(!options.length)return false;
+    const [x,y]=options[offset%options.length];
+    const stats=troops[type]?.stats??{raider:[50,13,70,28],runner:[36,10,112,26],heavy:[170,30,49,35],caster:[68,16,54,120]}[type];
+    s[side].push({id:s.id++,type,x:center(x),y:center(y),hp:stats[0],maxHp:stats[0],power:stats[1],speed:stats[2],range:stats[3],cool:0,order:null});
+    const unit=s[side].at(-1);
+    if(side==='friends'&&base.rally)unit.order={...base.rally};
+    return true;
+  }
+  rush(){
+    const s=this.state;
+    if(s.time>=s.next){
+      const wave=++s.wave;
+      s.next=s.time+Math.max(29,50-wave*2);
+      s.unresolved.push(wave);
+      for(const base of s.bases){
+        const count=(s.rules.double?2:1)*Math.min(40,3+wave*2+(base.id===-2?2:0)+(wave%4===0?6:0));
+        for(let i=0;i<count;i++){
+          let type='raider';
+          if(i%3===1)type='runner';
+          if(wave>=2&&i%5===0)type='heavy';
+          if(wave>=3&&i%6===3)type='caster';
+          if(s.rules.elite&&i%3===0)type=wave%2?'heavy':'caster';
+          s.pending.push({wave,base:base.id,type,i,at:s.time+.45*i+(i>=Math.ceil(count/2)?3:0)});
+        }
+      }
+    }
+    s.pending=s.pending.filter(order=>{
+      const base=s.bases.find(b=>b.id===order.base&&b.hp>0);
+      if(!base)return false;
+      if(order.at>s.time)return true;
+      if(this.spawn(base,'enemies',order.type,order.i)){
+        const unit=s.enemies.at(-1);
+        unit.wave=order.wave;
+        const level=s.rules.clears||0;
+        if(level&&order.i%Math.max(2,6-level)===0){
+          unit.variant=1+(level+order.i+order.wave)%3;
+          if(unit.variant===1)unit.speed*=1.5;
+          if(unit.variant===2)unit.hp*=1.7;
+          if(unit.variant===3)unit.range+=65;
+          unit.power+=Math.min(level,12);
+        }
+        unit.hp=unit.maxHp=Math.round(unit.hp*(1+.11*(order.wave-1)));
+      }
+      return false;
+    });
+  }
+  reveal(){
+    const s=this.state;
+    this.visible.fill(0);
+    for(const u of [s.hero,...s.buildings,...s.friends]){
+      const x=cell(u.x),y=cell(u.y),radius=u.type==='hero'?8:u.type==='core'?7:4;
+      for(let j=Math.max(0,y-radius);j<=Math.min(height-1,y+radius);j++){
+        for(let i=Math.max(0,x-radius);i<=Math.min(width-1,x+radius);i++){
+          if((x-i)**2+(y-j)**2<=radius**2){this.visible[index(i,j)]=1;s.seen[index(i,j)]=1;}
+        }
+      }
+    }
+  }
+  tick(dt,keys){
+    const s=this.state;
+    if(s.status!=='playing')return;
+    s.time+=dt;
+    if(!s.built&&s.time+1e-8>=s.deadline){
+      s.status='lost';s.timeout=true;return;
+    }
+    const hero=s.hero,core=s.buildings.find(u=>u.type==='core');
+    let dx=Number(keys.has('d'))-Number(keys.has('a')),dy=Number(keys.has('s'))-Number(keys.has('w'));
+    hero.moving=!!(dx||dy);
+    const mult=this.stats().speed*dt/(Math.hypot(dx,dy)||1);
+    this.move(hero,dx*mult,dy*mult);
+    for(const u of [hero,...s.buildings,...s.friends,...s.enemies])u.cool-=dt;
+    if(core&&distance(core,hero)<105)hero.hp=Math.min(hero.maxHp,hero.hp+4*(1+(s.items.heartwood||0))*dt);
+    this.fireHero(keys);
+    this.advanceShots(dt);
+    for(const key of Object.keys(resources))s[key]+=this.income(key)*dt;
+    for(const b of s.buildings){
+      b.hp=Math.min(b.maxHp,b.hp+(3*(s.items.alloy??0)+(b.type==='wall'&&s.items.timber&&s.items.alloy?6:0))*dt);
+      if(b.type==='turret'||b.type==='core'){
+        const target=this.nearest(b,[...s.enemies,...s.bases],this.reach(b));
+        if(target)this.hit(b,target,(b.type==='core'?12:22)*b.level,b.type==='core'?.68:.45/(1+.3*(s.items.coil||0)),true);
+      }
+      if(b.type==='barracks'&&b.queue.length){
+        const job=b.queue[0];
+        job.left-=dt*(1+.25*(b.level-1)+.35*(s.items.gear||0)+(s.items.gear&&s.items.reactor?.5:0));
+        if(job.left<=0&&this.spawn(b,'friends',job.type)){
+          b.queue.shift();
+          for(let n=0;n<(s.items.twin??0);n++)this.spawn(b,'friends',job.type,n+1);
+        }
+      }
+    }
+    this.rush();
+    for(const base of s.bases){
+      if(base.hp<=0)continue;
+      base.cool=(base.cool??0)-dt;
+      const target=this.nearest(base,[hero,...s.friends,...s.buildings],220);
+      if(target)this.hit(base,target,base.id===-2?22:13,.9);
+    }
+    for(const unit of s.friends){
+      unit.hp=Math.min(unit.maxHp,unit.hp+2*dt*(s.items.medic||0)*(s.items.twin?2:1));
+      const order=unit.order;
+      const target=(order?.target!=null?[...s.enemies,...s.bases].find(u=>u.id===order.target&&u.hp>0):null);
+      const attack=this.nearest(unit,[...s.enemies,...s.bases],unit.range);
+      if(order?.move&&distance(unit,order)>7){this.walk(unit,order,dt,unit.speed);continue;}
+      if(order?.move)unit.order=null;
+      if(target&&distance(unit,target)>unit.range)this.walk(unit,target,dt,unit.speed);
+      else if(target||attack)this.hit(unit,target??attack,unit.power,troops[unit.type].delay,true);
+      else if(order?.follow&&distance(unit,hero)>36)this.walk(unit,hero,dt,unit.speed);
+      else if(order&&!order.follow&&distance(unit,order)>6)this.walk(unit,order,dt,unit.speed);
+    }
+    for(const foe of s.enemies){
+      if(foe.hp<=0)continue;
+      foe.chill=Math.max(0,(foe.chill??0)-dt);
+      const targets=[hero,...s.friends,...s.buildings];
+      const adjacent=this.byCell.get(index(cell(hero.x),cell(hero.y)));
+      const attack=adjacent?.type==='wall'&&distance(foe,adjacent)<foe.range?adjacent:this.nearest(foe,targets,foe.range);
+      if(attack)this.hit(foe,attack,foe.power,.82);
+      else {
+        const goal=this.nearest(foe,[hero,...s.friends],108)??core??hero;
+        this.walk(foe,goal,dt,foe.speed*(foe.chill>0?.6:1),true);
+      }
+    }
+    for(const u of [...s.enemies,...s.buildings,...s.bases].filter(u=>u.hp<=0)){
+      this.effects.push({kind:'debris',x:u.x,y:u.y,life:.75});
+      this.effects.push({kind:'ring',x:u.x,y:u.y,life:.5});
+      if(u.type==='outpost'){s.ore+=105;this.reward('전초기지 점령');}
+      if(u.id>0&&s.enemies.includes(u)){
+        if(Math.random()<.07)s.drops.push({x:u.x,y:u.y,part:Math.random()<.5?'알약':'기어'});
+        s.kills++;s.ore+=1+2*(s.items.scrap||0);
+        if(s.items.scrap&&s.items.drill)s.metal++;
+      }
+    }
+    for(const list of ['buildings','bases']){
+      const survivors=s[list].filter(u=>u.hp>0);
+      if(survivors.length!==s[list].length){s[list]=survivors;this.grid();}
+    }
+    s.enemies=s.enemies.filter(u=>u.hp>0);
+    s.unresolved=s.unresolved.filter(wave=>{
+      if(s.pending.some(o=>o.wave===wave)||s.enemies.some(u=>u.wave===wave))return true;
+      if(wave%2===0)this.reward(wave+'차 방어 성공');
+      return false;
+    });
+    s.friends=s.friends.filter(u=>u.hp>0);
+    if(hero.hp<=0||(s.built&&!s.buildings.some(u=>u.type==='core')))s.status='lost';
+    else if(!s.bases.some(u=>u.type==='enemycore'))s.status='won';
+    for(const e of this.effects)e.life-=dt;
+    this.effects=this.effects.filter(e=>e.life>0);
+    this.reveal();
+  }
+  income(key='ore'){
+    const s=this.state;
+    const rates={mine:1.8*(1+.35*(s.items.drill??0)),mill:1.3*(1+.4*(s.items.timber??0)),forge:.48*(1+.5*(s.items.reactor??0))};
+    const facility={ore:'mine',wood:'mill',metal:'forge'}[key];
+    let total=0;
+    for(const b of s.buildings){
+      if(b.type==='core')total+=({ore:1,wood:.28,metal:.1})[key];
+      if(b.type===facility)total+=rates[facility]*b.level;
+    }
+    return total;
+  }
+}
+
+export function cameraFor(hero,zoom=1){
+  const w=768/zoom,h=512/zoom;
+  return {zoom,w,h,x:clamp(Math.floor(hero.x-w/2),0,width*size-w),y:clamp(Math.floor(hero.y-h/2),0,height*size-h)};
+}
