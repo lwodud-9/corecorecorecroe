@@ -194,6 +194,9 @@ function structure(ctx,b,battle){
   }
 }
 const suits={
+  chemist:['#54946a','#b5ff7d','#ffffff'],
+  builder:['#c05731','#ffe883','#b9ffea'],
+  captain:['#74489d','#ffba73','#fffec6'],
   doctor:['#297d69','#c7ffee','#5afcb9'],
   bomber:['#ac4437','#ff9749','#feef90'],
   lancer:['#495978','#a1aefe','#ffce68'],
@@ -259,6 +262,11 @@ function actor(ctx,u){
   if(u.type==='guard'){rect(ink,-11,-8,10,16);rect(trim,-10,-7,8,13);rect(armor,-8,-6,4,11);}
   if(u.type==='ranger'){rect(trim,-8,-14,16,2);rect(trim,4,-18,3,5);}
   if(u.type==='scout'){rect(trim,-9,-9,18,2);}
+  if(u.role==='chemist'){rect('#e6ffeb',-6,-16,12,4);rect('#ec425e',-1,-18,3,7);rect('#ec425e',-3,-16,7,3);}
+  if(u.role==='builder'){rect('#ffba46',-9,-12,18,3);rect('#ffc54b',-2,-17,4,6);rect('#614137',-11,-6,4,10);}
+  if(u.role==='captain'){rect('#452966',-9,-17,18,5);rect('#ffdb81',-6,-13,15,2);rect('#e64769',-10,-4,3,12);}
+  if(u.role==='warden'){rect('#6aa0ea',-12,-7,6,15);rect('#eaffff',-10,-6,2,10);}
+  if(u.role==='tracker'){rect('#d7f35a',-8,-11,16,2);rect('#87bd3a',-9,-17,3,9);}
   if(u.skin==='halo')rect('#ffda64',-8,-19,16,2);
   if(u.skin==='ice'){rect('#83faff',-10,-13,3,8);rect('#83faff',7,-13,3,8);}
   if(u.variant){
@@ -378,6 +386,9 @@ export function draw(ctx,mini,terrain,battle,cam,ui){
       block(ctx,tint,o.x-1,o.y-2,3,6);
     } else {
       if(o.level||o.id<0)structure(ctx,o,battle);else actor(ctx,o);
+      if(o.id===-2&&battle.shield()>0||o.safe>s.time){
+        ctx.save();ctx.strokeStyle='#81f5ff';ctx.setLineDash([5,3]);ctx.beginPath();ctx.arc(o.x,o.y-6,o.id===-2?34:19,0,2*Math.PI);ctx.stroke();ctx.restore();
+      }
       if(ui.selected.has(o.id)){
         ctx.strokeStyle='#9eeed1';ctx.strokeRect((o.x|0)-14,(o.y|0)-17,28,31);
         const range=buildings[o.type]?.range;

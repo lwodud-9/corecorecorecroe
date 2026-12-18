@@ -12,7 +12,7 @@ assert(!b.passable(10,16));
 keys.add('d');step(b,16);keys.clear();assert(s.hero.x>352);
 assert(!b.build('mill',10,17));assert(!b.build('forge',11,17));
 assert.equal(b.income('wood'),1.58);assert.equal(b.income('metal'),.58);
-assert.equal(Object.keys(modules).length,70);
+assert.equal(Object.keys(modules).length,100);
 for(const id of Object.keys(modules))assert('ABCD'.includes(modules[id].tier));
 for(const n of [0,2,4]){
   const test=new Battle(),v=test.state;
@@ -30,10 +30,10 @@ const save=JSON.parse(JSON.stringify(c.state));
 const loaded=new Battle(save);
 assert.equal(loaded.state.deadline,25);
 console.log('ok');
-const end=new Battle();
+const end=new Battle(null,{relaxed:true});
 end.build('core',10,16);
-for(let i=0;i<40;i++)end.spawn(end.state.buildings[0],'friends','soldier',i);
-for(const id of [-3,-1,-2]){
+for(let i=0;i<40;i++)end.spawn(end.state.buildings[0],'friends',i%3?'lancer':'soldier',i);
+for(const id of [-3,-1,-4,-5,-2]){
   const base=end.state.bases.find(v=>v.id===id);
   if(!base)continue;
   for(const u of end.state.friends)u.order={x:base.x,y:base.y,target:id};
@@ -41,4 +41,4 @@ for(const id of [-3,-1,-2]){
   console.log(id,base.hp,end.state.time,end.state.status,end.state.friends.length);
 }
 assert.equal(end.state.status,'won');
-assert.equal(end.state.caches.length,2);
+assert.equal(end.state.caches.length,4);

@@ -1,6 +1,6 @@
 import {shards,advance,volley,hostile,enemyFire} from './combat.js';
 import {nextStep} from './routes.js';
-import {arsenal,size,width,height,index,inMap,terrainAt,generateMap,buildings,tiles,modules,resources,combos,troops,dimensions,wildMap} from './data.js';
+import {expansion,training,frontCount,arsenal,size,width,height,index,inMap,terrainAt,generateMap,buildings,tiles,modules,resources,combos,troops,dimensions,wildMap} from './data.js';
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const cell=(value)=>Math.floor(value/size);
 const center=(value)=>value*size+size/2;
@@ -19,7 +19,7 @@ export class Battle {
     this.shots=[];
     this.visible=new Uint8Array(width*height);
     this.state=saved??{
-      time:0,ore:500,next:80,wave:0,id:1,status:'playing',built:false,items:{},seen:Array(width*height).fill(0),
+      time:0,ore:300,next:80,wave:0,id:1,status:'playing',built:false,items:{},seen:Array(width*height).fill(0),
       hero:{x:center(9),y:center(16),hp:100,maxHp:100,cool:0,id:0,type:'hero'},
       buildings:[],friends:[],enemies:[],
       bases:[{id:-1,x:center(32),y:center(12),hp:680,maxHp:680,type:'outpost'},
@@ -36,7 +36,7 @@ export class Battle {
     s.metrics??={queries:0,ms:0,nodes:0,steps:0,found:0,changes:0,frames:0,elapsed:0,spent:0};
     s.seed??=1745;
     this.random=()=>s.rules.trial?((s.seed=Math.imul(s.seed,1664525)+1013904223>>>0)/4294967296):Math.random();
-    if(options.trial&&!saved){s.next=35;s.ore=500;s.metal=70;}
+    if(options.trial&&!saved){s.next=35;s.ore=300;s.metal=70;}
     s.cols=width;
     s.land=this.map;
     s.pocket??=[];
@@ -45,11 +45,28 @@ export class Battle {
     if(!saved){
       const rand=n=>Math.floor(rng()*n);
       const slots=[[30+rand(9),6+rand(6)],[16+rand(10),height-8],[width-7,Math.floor(height/2)+rand(7)]];
+      if(!s.rules.trial){
+        const rank=options.clears||0;
+        const posts=[[width-18,height-8],[width-17,6],[4,height-11],[6,4],[width-6,height-10],[width-30,Math.floor(height/2)],[width-7,5]];
+        for(const [x,y] of posts.slice(0,frontCount(rank)-2)){
+          slots.push([x+rand(3)-1,y+rand(3)-1]);
+          s.bases.push({id:-slots.length,type:'outpost'});
+        }
+        for(const base of s.bases){
+          const main=base.id===-2;
+          base.hp=base.maxHp=Math.round((main?3850:1050)*(1+.13*rank));
+          base.reinforce=0;
+        }
+      }
       s.bases.forEach((base,i)=>{
         const [x,y]=slots[i];
         base.x=center(x);base.y=center(y);
         for(let j=y-2;j<=y+2;j++)for(let k=x-2;k<=x+2;k++)this.map[index(k,j)]=0;
         for(let k=x;k>=x-x%10;k--)this.map[index(k,y)]=0;
+        if(!options.trial&&options.clears){
+          const corridor=y<16?10:Math.floor((height-1)/10)*10;
+          for(let v=Math.min(y,corridor);v<=Math.max(y,corridor);v++)this.map[index(x+1,v)]=0;
+        }
       });
       for(let i=0;i<width/4;i++)s.drops.push({x:center(rand(width-2)+1),y:center(rand(height-2)+1),resource:['ore','wood','metal'][i%3]});
       s.drops=s.drops.filter((d,i)=>i<10||(distance(d,s.hero)>180&&!s.bases.some(base=>distance(base,d)<60)));
@@ -68,7 +85,10 @@ export class Battle {
       }
       for(let i=0;i<this.map.length;i++)if(!visited.has(i)&&[0,4,5].includes(this.map[i]))this.map[i]=2;
       s.hero.skin=options.skin;
-      s.hero.role=options.role;
+      s.hero.role=options.role||'hero';
+      if(options.role==='chemist')s.pocket.push('알약');
+      if(options.role==='warden')s.hero.revive=1;
+      s.freeMill=!options.trial&&s.hero.role==='hero';
       if(options.role==='warden')s.hero.hp=s.hero.maxHp=150;
     }
     s.wood??=120;
@@ -96,6 +116,17 @@ export class Battle {
     for(const b of [...this.state.buildings,...this.state.bases])this.byCell.set(index(cell(b.x),cell(b.y)),b);
   }
   ground(x,y){return [0,4,5].includes(terrainAt(this.map,x,y));}
+  price(type){
+    if(type==='mill'&&this.state.freeMill)return 0;
+    return Math.ceil(buildings[type].cost*(1-Math.min(.5,.1*(this.state.items.thrift||0))));
+  }
+  upgradePrice(b){
+    const wall=b.type==='wall';
+    return {cost:buildings[b.type].cost,wood:wall?3:6*b.level,metal:wall?b.level-1:(buildings[b.type].gun?5:2)*b.level};
+  }
+  canPay(price){
+    return this.state.ore>=price.cost&&this.state.wood>=price.wood&&this.state.metal>=price.metal;
+  }
   canBuild(type,x,y){
     const s=this.state,b=buildings[type];
     if(!b||!this.ground(x,y)||this.byCell.has(index(x,y)))return '설치할 수 없는 지형';
@@ -107,26 +138,34 @@ export class Battle {
 
     if(b.wood>s.wood)return '목재가 부족합니다';
     if(b.metal>s.metal)return '합금이 부족합니다';
-    return s.ore<b.cost?'광물이 부족합니다':'';
+    return s.ore<this.price(type)?'광물이 부족합니다':'';
   }
   build(type,x,y){
     const error=this.canBuild(type,x,y);
     if(error)return error;
     const def=buildings[type],s=this.state;
-    const price=Math.ceil(def.cost*(1-Math.min(.5,.1*(s.items.thrift||0))));
+    const price=this.price(type);
+    if(type==='mill')s.freeMill=false;
     s.ore-=price;s.metrics.spent+=price;
     s.wood-=def.wood??0;
     s.metal-=def.metal??0;
-    s.buildings.push({id:s.id++,type,x:center(x),y:center(y),hp:def.hp,maxHp:def.hp,level:1,cool:0,damage:0,queue:[]});
-    if(type==='core')s.built=true;
-    if(type==='mine')this.floatText(s.buildings.at(-1),terrainAt(this.map,x,y)===tiles.ore?'광맥 +5/초':'+2.5/초');
+    s.buildings.push({id:s.id++,paid:price,type,x:center(x),y:center(y),hp:def.hp,maxHp:def.hp,level:1,cool:0,damage:0,queue:[]});
+    if(type==='core'){
+      s.built=true;
+      if(s.hero.role==='captain'){
+        this.spawn(s.buildings.at(-1),'friends','guard');
+        this.spawn(s.buildings.at(-1),'friends','soldier',1);
+      }
+    }
+    if(type==='mine')this.floatText(s.buildings.at(-1),terrainAt(this.map,x,y)===tiles.ore?'광맥 +1.8/초':'+0.9/초');
     this.grid();
     this.effects.push({kind:'ring',x:center(x),y:center(y),life:.6});
     return '';
   }
   upgrade(b){
-    const cost=buildings[b.type].cost;
-    if(b.level>=3||this.state.ore<cost)return false;
+    const price=this.upgradePrice(b),{cost,wood,metal}=price;
+    if(b.level>=3||!this.canPay(price))return false;
+    this.state.wood-=wood;this.state.metal-=metal;
     this.state.ore-=cost;this.state.metrics.spent+=cost;
     b.level++;
     this.floatText(b,'Lv.'+b.level,'#86ffe3');
@@ -136,21 +175,30 @@ export class Battle {
   }
   repair(b){
     if(this.state.ore<10||b.hp>=b.maxHp)return false;
-    this.floatText(b,'+'+Math.ceil(Math.min(90,b.maxHp-b.hp)),'#84f7bd');
-    this.state.ore-=10;this.state.metrics.spent+=10;b.hp=Math.min(b.maxHp,b.hp+90);
+    const heal=90+55*(this.state.items.signal||0);
+    this.floatText(b,'+'+Math.ceil(Math.min(heal,b.maxHp-b.hp)),'#84f7bd');
+    this.state.ore-=10;this.state.metrics.spent+=10;b.hp=Math.min(b.maxHp,b.hp+heal);
     return true;
   }
   queue(b,type='soldier'){
     const def=troops[type];
-    if(!def||b.type!=='barracks'||this.state.ore<def.price||b.queue.length>=6)return false;
+    const [wood,metal]=training[type]||[];
+    if(!def||b.type!=='barracks'||!this.canPay({cost:def.price,wood,metal})||b.queue.length>=6)return false;
+    this.state.wood-=wood;this.state.metal-=metal;
     this.state.ore-=def.price;this.state.metrics.spent+=def.price;
-    b.queue.push({type,left:def.time});
+    b.queue.push({type,left:def.time,wood,metal});
     return true;
   }
   use(){
     const s=this.state,kind=s.pocket.shift();
     if(!kind)return '보관함이 비었습니다';
     const roll=Math.floor(this.random()*3);
+    if(s.items.salt)s.hero.safe=s.time+(s.items.spring?7:4)*s.items.salt;
+    if(kind==='알약'&&s.hero.role==='chemist'){
+      s.effectsUntil.fast=Math.max(s.time,s.effectsUntil.fast||0)+18;
+      s.effectsUntil.rapid=Math.max(s.time,s.effectsUntil.rapid||0)+15;
+      return '약제사 · 이동 가속 18초 + 연사 2배 15초';
+    }
     if(kind==='알약'){
       if(!roll){
         const heal=Math.min(45,s.hero.maxHp-s.hero.hp);
@@ -170,11 +218,11 @@ export class Battle {
   demolish(b){
     if(b.type==='core')return;
     this.state.buildings=this.state.buildings.filter(u=>u!==b);
-    this.state.ore+=Math.floor(buildings[b.type].cost*.35);
+    this.state.ore+=Math.floor((b.paid??buildings[b.type].cost)*.35);
     this.grid();
   }
   bundle(d){
-    return Math.floor(({ore:110,wood:45,metal:22})[d.resource]*(1+.5*(this.state.items.magnet??0)));
+    return Math.floor(({ore:65,wood:45,metal:22})[d.resource]*(d.resource==='wood'&&this.state.hero.role==='hero'?2:1)*(1+.5*(this.state.items.magnet??0)));
   }
   reward(reason){
     const s=this.state;
@@ -230,6 +278,7 @@ export class Battle {
     if(!drop)return '';
     s.drops=s.drops.filter(u=>u!==drop);
     s[drop.resource]+=this.bundle(drop);
+    if(drop.resource==='wood')s.metal+=8*(s.items.kilnwood||0);
     this.floatText(drop,'+'+this.bundle(drop)+' '+resources[drop.resource],'#81ffcf');
     this.effects.push({kind:'ring',x:drop.x,y:drop.y,life:.8});
     return resources[drop.resource]+' +'+this.bundle(drop);
@@ -305,6 +354,14 @@ export class Battle {
   }
   damage(source,target,damage,allied,impact){
     const mods=this.state.items;
+    if(target.type==='hero'&&target.safe>this.state.time)return;
+    if(!allied&&target.level)damage*=target.type==='wall'?.75**(mods.bark||0):.8**(mods.plating||0);
+    if(allied&&target.id<0){
+      damage*=1+.4*(mods.auger||0);
+      if(troops[source.type])damage*=1+.6*(mods.siegekit||0)*(mods.auger?2:1);
+
+    }
+    if(allied&&target.hp>=.8*target.maxHp)damage*=1+.5*(mods.saw||0);
     if(!allied&&target.type==='guard')damage*=.65;
     if(!allied&&target.type==='hero'&&mods.counter&&!(target.retaliate>this.state.time)){
       shards(this,target,25*mods.counter,8,0);target.retaliate=this.state.time+(mods.reserve?1:2);
@@ -312,10 +369,11 @@ export class Battle {
     if(allied){
       damage*=1+.25*(mods.crown||0);
       if(mods.hammer&&mods.frost&&target.chill>0)damage*=1.5;
-      if(source.type==='hero'&&mods.heart&&mods.pulse)source.hp=Math.min(source.maxHp,source.hp+1);
+      if(source.hp>0&&source.type==='hero'&&mods.heart&&mods.pulse)source.hp=Math.min(source.maxHp,source.hp+1);
     }
     const strike=(a,b,power,kind)=>{
       if(kind==='arc'&&mods.frost)b.chill=2;
+      if(b.id===-2)power*=1-this.shield();
       const dealt=Math.min(b.hp,power);b.hp-=dealt;
       this.floatText(b,Math.ceil(dealt),allied?'#ffdf96':'#ff786c');
       if(buildings[source.type]?.gun)source.damage+=dealt;
@@ -344,11 +402,16 @@ export class Battle {
     hero.cool=1/this.stats().rate;
     volley(this);
   }
+  shield(){
+    if(this.state.rules.trial)return 0;
+    const posts=this.state.bases.filter(v=>v.type==='outpost'&&v.hp>0).length;
+    return .15*Math.min(4,posts)+.05*Math.max(0,posts-4);
+  }
   waveItem(){
     const s=this.state;
     const first=['laser','giant','echo','wavegun','fan','seeker','vortex','guide','cross','satellite'];
     const rand=s.rules.trial?((s.wave*77+13)%101)/101:this.random();
-    const all=s.wave===1?first:Object.keys(rand<.72?arsenal:modules);
+    const all=s.wave===1?first:Object.keys(rand<.72?arsenal:modules).filter(key=>!s.rules.trial||!expansion[key]);
     const fresh=all.filter(k=>!s.items[k]);
     const pool=fresh.length?fresh:all;
     const id=pool[Math.floor((s.rules.trial?(s.wave*31+22)%97/97:this.random())*pool.length)];
@@ -403,8 +466,9 @@ export class Battle {
     if(!t)return;
     b.fired=(b.fired||0)+1;
     const gun=b.type!=='core',m=s.items;
-    const power=d.gun[0]*b.level*(gun&&b.fired%4===0?1+(m.linkgun||0):1);
-    const delay=d.gun[1]/(gun?1+.3*(m.coil||0)+.25*this.aura(b,'beacon'):1);
+    if(gun&&m.tune&&b.fired%5===0)b.hp=Math.min(b.maxHp,b.hp+15*m.tune);
+    const power=d.gun[0]*b.level*(gun&&['runner','sniperBot'].includes(t.type)?1+.75*(m.talon||0):1)*(gun&&b.fired%4===0?1+(m.linkgun||0):1);
+    const delay=d.gun[1]/(gun?1+(s.hero.role==='builder'?.25:0)+.3*(m.coil||0)+.25*this.aura(b,'beacon'):1);
     this.hit(b,t,power,delay,true);
     if(b.type==='mortar'||b.type==='icegun'){
       const ice=b.type==='icegun',r=ice?62:55;
@@ -442,6 +506,10 @@ export class Battle {
       if(s.items.convoy){s.ore+=75*s.items.convoy;s.metal+=12*s.items.convoy;if(s.items.squad)s.wood+=30;}
       const home=s.buildings.find(u=>u.type==='core');
       let pressure=1;
+      if(s.hero.role==='chemist')s.pocket.push('알약');
+      if(s.hero.hp>0)s.hero.hp=Math.min(s.hero.maxHp,s.hero.hp+30*(s.items.spring||0));
+      s.wood+=22*(s.items.spruce||0);
+      if(home)for(let k=0;k<(s.items.nestegg||0);k++)this.spawn(home,'friends',s.items.squad?'guard':'soldier',k);
       if(s.rules.adaptive&&wave>1&&home){
         const loss=(s.lastHP??home.maxHp)-home.hp;
         const fast=s.kills-(s.lastKills||0)>=.75*(s.lastCount||1);
@@ -451,7 +519,9 @@ export class Battle {
       s.pressure=pressure;s.lastHP=home?.hp;s.lastKills=s.kills;s.lastCount=0;
       s.unresolved.push(wave);
       for(const base of s.bases){
-        const count=Math.round(pressure*(s.rules.double?2:1)*(s.rules.trial?2+wave:Math.min(40,3+wave*2+(base.id===-2?2:0)+(wave%4===0?6:0))));
+        const flank=base.id<=-4;
+        if(flank&&wave<2)continue;
+        const count=Math.round((flank?.52:1)*pressure*(s.rules.double?2:1)*(s.rules.trial?2+wave:Math.min(40,3+wave*2+(base.id===-2?2:0)+(wave%4===0?6:0))));
         s.lastCount+=count;
         for(let i=0;i<count;i++){
           let type='raider';
@@ -472,14 +542,14 @@ export class Battle {
         const unit=s.enemies.at(-1);
         unit.wave=order.wave;
         const level=s.rules.clears||0;
-        if(level&&order.i%Math.max(2,6-level)===0){
+        if(level&&order.i%Math.max(1,5-level)===0){
           unit.variant=1+(level+order.i+order.wave)%3;
           if(unit.variant===1)unit.speed*=1.5;
           if(unit.variant===2)unit.hp*=1.7;
           if(unit.variant===3)unit.range+=65;
           unit.power+=Math.min(level,12);
         }
-        unit.hp=unit.maxHp=Math.round(unit.hp*(1+.11*(order.wave-1)));
+        unit.hp=unit.maxHp=Math.round(unit.hp*(1+.11*(order.wave-1)+level*.07));
       }
       return false;
     });
@@ -509,7 +579,7 @@ export class Battle {
     const mult=this.stats().speed*dt/(Math.hypot(dx,dy)||1);
     this.move(hero,dx*mult,dy*mult);
     for(const u of [hero,...s.buildings,...s.friends,...s.enemies])u.cool-=dt;
-    if(core&&distance(core,hero)<105)hero.hp=Math.min(hero.maxHp,hero.hp+4*(1+(s.items.heartwood||0))*dt);
+    if(hero.hp>0&&core&&distance(core,hero)<105)hero.hp=Math.min(hero.maxHp,hero.hp+4*(1+(s.items.heartwood||0))*dt);
     this.fireHero(keys);
     advance(this,dt);enemyFire(this,dt);
     for(let j=s.drops.length-1;j>=0;j--){
@@ -522,13 +592,15 @@ export class Battle {
     for(const key of Object.keys(resources))s[key]+=this.income(key)*dt;
     for(const b of s.buildings){
       b.hp=Math.min(b.maxHp,b.hp+(3*(s.items.alloy??0)+(b.type==='wall'&&s.items.timber&&s.items.alloy?6:0))*dt);
+      if(s.hero.role==='builder'&&buildings[b.type].gun&&b.type!=='core')b.hp=Math.min(b.maxHp,b.hp+2*dt);
       if(buildings[b.type].gun)this.tower(b,foes);
       if(b.type==='workshop')this.support(b,s.buildings,this.reach(b),12*b.level,dt);
       if(b.type==='barracks'&&b.queue.length){
         const job=b.queue[0];
-        job.left-=dt*(1+.25*(b.level-1)+.35*(s.items.gear||0)+(s.items.gear&&s.items.reactor?.5:0));
+        job.left-=dt*(1+(hero.role==='captain'?.5:0)+.25*(b.level-1)+.35*(s.items.gear||0)+(s.items.gear&&s.items.reactor?.5:0));
         if(job.left<=0&&this.spawn(b,'friends',job.type)){
           b.queue.shift();
+          if(s.items.bloom)for(const v of s.friends)if(distance(v,b)<150)v.hp=Math.min(v.maxHp,v.hp+18*s.items.bloom);
           for(let n=0;n<(s.items.twin??0);n++)this.spawn(b,'friends',job.type,n+1);
         }
       }
@@ -538,7 +610,15 @@ export class Battle {
       if(base.hp<=0)continue;
       base.cool=(base.cool??0)-dt;
       const target=this.nearest(base,[hero,...s.friends,...s.buildings],220);
-      base.power=base.id===-2?22:13;hostile(this,base,target,dt);
+      base.power=(base.id===-2?22:13)*(s.rules.trial?1:1.2+.07*(s.rules.clears||0));
+      if(!s.rules.trial&&target&&s.time>=(base.reinforce||0)&&s.enemies.length<220){
+        base.reinforce=s.time+18;
+        const guards=s.enemies.filter(v=>v.guardBase===base.id).length;
+        const group=base.id===-2?['heavy','caster','sniperBot']:['heavy','caster'];
+        for(let i=guards;i<group.length;i++)if(this.spawn(base,'enemies',group[i],i))s.enemies.at(-1).guardBase=base.id;
+        this.floatText(base,'수비대 출격','#ff9070');
+      }
+      hostile(this,base,target,dt);
     }
     for(const unit of s.friends){
       unit.hp=Math.min(unit.maxHp,unit.hp+2*dt*(s.items.medic||0)*(s.items.twin?2:1));
@@ -565,6 +645,7 @@ export class Battle {
     }
     for(const foe of s.enemies){
       if(foe.hp<=0)continue;
+      if(foe.guardBase&&!s.bases.some(v=>v.id===foe.guardBase&&v.hp>0)){foe.hp=0;continue;}
       foe.chill=Math.max(0,(foe.chill??0)-dt);
       const targets=[hero,...s.friends,...s.buildings];
       const adjacent=this.byCell.get(index(cell(hero.x),cell(hero.y)));
@@ -574,7 +655,10 @@ export class Battle {
       if(foe.root>0||hostile(this,foe,mark,dt))continue;
       if(attack&&distance(attack,foe)<36)this.hit(foe,attack,foe.power,.82);
       else {
-        const goal=this.nearest(foe,[hero,...s.friends],108)??core??hero;
+        const guard=foe.guardBase&&s.bases.find(v=>v.id===foe.guardBase);
+
+        const goal=guard?(distance(foe,guard)>205?guard:this.nearest(foe,targets.filter(v=>distance(guard,v)<240),265)):this.nearest(foe,[hero,...s.friends],108)??core??hero;
+        if(!goal)continue;
         this.walk(foe,goal,dt,foe.speed*(foe.chill>0?.6:1),true);
       }
     }
@@ -582,10 +666,12 @@ export class Battle {
       this.effects.push({kind:'debris',x:u.x,y:u.y,life:.75});
       this.effects.push({kind:'ring',x:u.x,y:u.y,life:.5});
       if(u.type==='outpost'){s.ore+=105;this.reward('전초기지 점령');}
-      if(u.id>0&&s.enemies.includes(u)){
+      if(u.id>0&&s.enemies.includes(u)&&(!u.guardBase||s.bases.some(v=>v.id===u.guardBase&&v.hp>0))){
         if(this.random()<.07)s.drops.push({x:u.x,y:u.y,part:this.random()<.5?'알약':'기어'});
         s.kills++;s.ore+=1+2*(s.items.scrap||0);
         if(s.items.scrap&&s.items.drill)s.metal++;
+        if(s.kills%5===0)s.wood+=6*(s.items.mulch||0)*(s.items.spruce?2:1);
+        if(s.kills%10===0)s.metal+=6*(s.items.shardsmith||0);
       }
     }
     for(const list of ['buildings','bases']){
@@ -599,12 +685,24 @@ export class Battle {
         const weekly=wave%7===0;
         s.next=Math.max(s.next,s.time+(weekly?105:30));
         s.restUntil=s.next;
-        s.ore+=weekly?240:55;
-        this.floatText(s.hero,weekly?'주간 정비 +240':'방어 성공 +55');
+        if(weekly){s.wood+=35;s.metal+=15;}
+        this.floatText(s.hero,weekly?'정비 · 목재 +35 합금 +15':'방어 성공');
       }
       return false;
     });
     s.friends=s.friends.filter(u=>u.hp>0);
+    if(hero.hp<=0&&core?.hp>0&&(hero.revive||s.items.reviveKit)){
+      const full=!!hero.revive;
+      if(full)hero.revive=0;
+      else if(--s.items.reviveKit===0)delete s.items.reviveKit;
+      hero.hp=Math.ceil(hero.maxHp*(full?1:.5));hero.safe=s.time+4;
+      for(const [dx,dy] of directions){
+        if(this.passable(cell(core.x)+dx,cell(core.y)+dy,true)){
+          hero.x=core.x+dx*32;hero.y=core.y+dy*32;break;
+        }
+      }
+      this.floatText(hero,'부활 · 4초 무적','#afffcc');
+    }
     if(hero.hp<=0||(s.built&&!s.buildings.some(u=>u.type==='core')))s.status='lost';
     else if((s.rules.trial&&s.time>=300)||!s.bases.some(u=>u.type==='enemycore'))s.status='won';
     for(const e of this.effects)e.life-=dt;
@@ -613,11 +711,11 @@ export class Battle {
   }
   income(key='ore'){
     const s=this.state;
-    const rates={mine:2.5*(1+.35*(s.items.drill??0)),mill:1.3*(1+.4*(s.items.timber??0)),forge:.48*(1+.5*(s.items.reactor??0))};
+    const rates={mine:.9*(1+.35*(s.items.drill??0)),mill:1.3*(1+.4*(s.items.timber??0)),forge:.48*(1+.5*(s.items.reactor??0))};
     const facility={ore:'mine',wood:'mill',metal:'forge'}[key];
     let total=0;
     for(const b of s.buildings){
-      if(b.type==='core')total+=({ore:2.5,wood:.28,metal:.1})[key];
+      if(b.type==='core')total+=({ore:1,wood:.28,metal:.1})[key];
       if(b.type===facility)total+=rates[facility]*b.level*(facility==='mine'&&terrainAt(this.map,cell(b.x),cell(b.y))===tiles.ore?2:1);
     }
     return total;

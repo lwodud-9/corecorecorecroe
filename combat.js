@@ -31,7 +31,25 @@ export function volley(b){
    b.shots.push({x:h.x,y:h.y,dx:Math.cos(angle),dy:Math.sin(angle),r:radius,color:crit?'#ffeb47':color,
      power:st.damage*mul*(crit?1+m.lucky:1),left:st.range,bounce:m.bounce||0,hits:[],travel:0,...opt});
  }
- shoot(a);
+ if(m.cadence&&n%5===0)shoot(a,3*m.cadence,{r:radius*3,color:'#f9a5ff'});else shoot(a);
+ const front=m.lure||m.needleRain||h.role==='tracker'?b.nearest(h,[...s.enemies,...s.bases],st.range):null;
+ if(front){
+   const angle=Math.atan2(front.y-h.y,front.x-h.x);
+   if(m.lure||h.role==='tracker')shoot(angle,.65*((m.lure||0)+(h.role==='tracker'?1:0)),{color:'#85ff98'});
+   if(m.needleRain&&n%6===0)for(let i=0;i<5;i++)shoot(angle,.66*m.needleRain,{delay:i*.07,color:'#74d5ff',r:3});
+ }
+ if(m.sunwheel&&n%5===0)for(let i=0;i<16;i++)shoot(n+i*tau/16,.45*m.sunwheel,{delay:(i%2)*.13,bend:i%2?1:-1,color:i%2?'#ff855c':'#ffd855'});
+ if(m.phalanx&&n%3===0)for(let i=-2;i<=2;i++)shoot(a,.7*m.phalanx,{x:h.x-i*11*Math.sin(a),y:h.y+i*11*Math.cos(a),pierce:3,color:'#ffb774'});
+ if(m.petals&&n%4===0)for(let i=-3;i<=3;i++)shoot(a+i*.44,.6*m.petals,{delay:.22,color:'#fc8bd1',bend:i*.25});
+ if(m.iris&&n%8===0)for(let i=0;i<(m.laser?8:4);i++)ray(b,h,a+i*tau/(m.laser?8:4),st.range,4,'#fc8aff',st.damage*m.iris);
+ if(m.drum&&n%7===0){
+   b.effects.push({kind:'burst',r:100,life:.24,x:h.x,y:h.y,color:'#ffd16b'});
+   for(const t of s.enemies)if(t.hp>0&&dist(t,h)<100)b.damage(h,t,55*m.drum,true,'impact');
+ }
+ if(m.reverse&&n%3===0)ray(b,h,a+Math.PI,st.range*1.7,4,'#ffda76',st.damage*1.5*m.reverse);
+ if(m.embershot)shoot(a,.55*m.embershot,{ignite:true,slow:.55,color:'#ff6c34',r:6});
+ if(m.scissor)for(const k of [-1,1])shoot(a-k*.23,.8*m.scissor,{x:h.x-k*19*Math.sin(a),y:h.y+k*19*Math.cos(a),pierce:2,color:'#84ffe1'});
+
  const pair=[-1,1];
  if(m.haloShot)for(let i=0;i<6;i++)shoot(a+n*.25+i*tau/6,.36*m.haloShot,{color:'#ffe291',r:3});
  for(const k of pair){
@@ -72,7 +90,7 @@ export function advance(b,dt){
  for(const t of targets){
    if(t.burn>0||t.acid>0){
      const both=t.burn>0&&t.acid>0;
-     t.hp-=dt*((t.burn>0?6*(m.ember||1):0)+(t.acid>0?4*m.toxin:0))*(both?2:1);
+     t.hp-=(t.id===-2?1-b.shield():1)*dt*((t.burn>0?6*(m.ember||1):0)+(t.acid>0?4*m.toxin:0))*(both?2:1);
      t.burn=(t.burn||0)-dt;t.acid=(t.acid||0)-dt;
    }
    t.root=Math.max(0,(t.root||0)-dt);
@@ -103,7 +121,7 @@ export function advance(b,dt){
      if(p.returning&&dist(h,p)<9){p.dead=true;break;}
      for(const t of targets){
        if(t.hp<=0||Math.abs(t.x-x)>p.r+12||dist(t,p)>p.r+10||p.hits.includes(t.id))continue;
-       const power=p.power*(1+(p.travel>=(m.needle?60:120)?.8*(m.sniper||0):0))*
+       const power=p.power*(1+(p.travel<85?.45*(m.pin||0):0))*(1+(t.chill>0?.6*(m.icepick||0)*(m.frost?2:1):0))*(1+(p.travel>=(m.needle?60:120)?.8*(m.sniper||0):0))*
          (1+.3*(m.drillbit||0)*p.hits.length)*(1+(t.hp/t.maxHp<=.35?.8*(m.finish||0):0));
        b.damage(h,t,power,true,'impact');
        if(m.ember||p.ignite)t.burn=3;
@@ -114,7 +132,7 @@ export function advance(b,dt){
        if(m.gravity)t.root=.35*m.gravity;
        if(m.blast){
          const radius=m.gravity?80:50;
-         for(const other of targets)if(other!==t&&other.hp>0&&dist(t,other)<radius)other.hp-=power*.45*m.blast*b.stats().boost;
+         for(const other of targets)if(other!==t&&other.hp>0&&dist(t,other)<radius)other.hp-=(other.id===-2?1-b.shield():1)*power*.45*m.blast*b.stats().boost;
          b.effects.push({kind:'burst',x:t.x,y:t.y,r:radius,life:.24});
        }
        p.hits.push(t.id);
@@ -158,7 +176,7 @@ export function hostile(b,u,target,dt){
  if(u.cool>0)return false;
  u.aim=Math.atan2(target.y-u.y,target.x-u.x);
  const patterns={runner:'dash',caster:'fan',heavy:'ring',sniperBot:'beam',outpost:'fan',raider:'single'};
- const type=patterns[u.type]||['ring','beam','fan'][(u.cycle=(u.cycle||0)+1)%3];
+ const type=u.type==='outpost'&&!s.rules.trial?['fan','beam','ring'][(u.cycle=(u.cycle||0)+1)%3]:patterns[u.type]||['ring','beam','fan'][(u.cycle=(u.cycle||0)+1)%3];
  const time=type==='beam'?1.05:type==='dash'?.78:.55;
  u.wind={type,left:time,time,len:type==='dash'?152:type==='beam'?255:170};
  return true;

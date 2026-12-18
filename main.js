@@ -1,6 +1,6 @@
 import {variant,summary} from './study.js';
 import {skyline} from './art.js';
-import {arsenal,size,index,buildings,modules,resources,costLabel,wallPath,troops} from './data.js';
+import {training,classes,frontCount,arsenal,size,index,buildings,modules,resources,costLabel,wallPath,troops} from './data.js';
 import {Battle,cameraFor} from './sim.js';
 import {terrainArt,draw,buildingIcon} from './art.js';
 
@@ -91,7 +91,7 @@ $('menu').onclick=()=>{
   ui.place=null;ui.drag=null;ui.wallStart=null;
   $('overlay').hidden=false;
   $('headline').textContent='고아지키기';
-  $('intro').textContent='25초 안에 본진을 세우고 두 전초기지의 공세를 막으세요.';
+  $('intro').textContent='25초 안에 본진을 세우고 전초기지의 공세를 막으세요.';
   $('resume').disabled=!saved;
   update();
 };
@@ -162,7 +162,7 @@ function demolishSelected(){
   if(!b){notify('철거할 건물을 먼저 선택하세요.');return;}
   if(b.type==='core'){notify('본진은 철거할 수 없습니다.');return;}
   const name=buildings[b.type].name;
-  const refund=Math.floor(buildings[b.type].cost*.35);
+  const refund=Math.floor((b.paid??buildings[b.type].cost)*.35);
   panel();
   battle.demolish(b);
   ui.selected.clear();
@@ -402,6 +402,7 @@ function renderStats(){
   if(s.rules.blind)values.shift();
   $('consume').textContent=s.pocket.length?'Q '+s.pocket[0]+' ×'+s.pocket.length:'Q 빈 슬롯';
   $('consume').disabled=paused||!s.pocket.length;
+  if(s.hero.safe>s.time)values.push(['무적',Math.ceil(s.hero.safe-s.time)+'초']);
   const html=values.map(([label,value])=>'<div>'+label+' <b>'+value+'</b></div>').join('')+
     (s.caches.length?'<em>본진 상자 ×'+s.caches.length+'</em>':'');
   if($('stats').innerHTML!==html)$('stats').innerHTML=html;
@@ -416,10 +417,11 @@ function portrait(type,level=1,skin){
 }
 function production(b){
   const job=b.queue[0];
-  const choices=Object.entries(troops).map(([type,d])=>
-    '<button data-action="train" data-type="'+type+'" '+(battle.state.ore<d.price||b.queue.length>=6?'disabled':'')+'>'+portrait(type)+d.name+' · '+d.price+'<br>사거리 '+d.stats[3]+' · '+d.time+'초<br><small>'+d.hint+'</small></button>').join('');
+  const choices=Object.entries(troops).map(([type,d])=>{
+    const [wood,metal]=training[type],price={cost:d.price,wood,metal};
+    return     '<button data-action="train" data-type="'+type+'" '+(!battle.canPay(price)||b.queue.length>=6?'disabled':'')+'>'+portrait(type)+d.name+'<small>'+costLabel(price)+'</small>사거리 '+d.stats[3]+' · '+d.time+'초<br><small>'+d.hint+'</small></button>';}).join('');
   const queue=b.queue.map((j,i)=>'<button title="생산 취소" data-action="cancelJob" data-slot="'+i+'">'+portrait(j.type)+'</button>').join('');
-  return '<div class="train">'+choices+'</div>생산 '+b.queue.length+'/6 · 광물 사용'+
+  return '<div class="train">'+choices+'</div>생산 '+b.queue.length+'/6'+
     (job?'<progress max="'+troops[job.type].time+'" value="'+Math.floor(troops[job.type].time-job.left)+'"></progress><div class="jobs">'+queue+'</div>눌러 취소':'')+
     '<button data-action="rally">집결지</button>';
 }
@@ -469,10 +471,18 @@ function update(){
   $('pause').textContent=paused?'계속':'일시정지';$('pause').disabled=!active;
   $('objective').textContent=!s.built?'25초 안에 빈 땅에 본진을 설치하세요.':s.bases.some(b=>b.type==='outpost')?'전초기지 '+s.bases.filter(b=>b.type==='outpost').length+'곳 생존 · 점령하면 해당 방향의 공세가 멈춥니다.':'동쪽 적 본진을 파괴하세요.';
   if(rest)$('objective').textContent=(s.wave%7===0?'주간 정비':'방어 성공')+' · '+countdown+'초 동안 기지를 정비하세요.';
+  if(!s.rules.trial&&s.built&&!rest)$('objective').textContent='변이 '+(s.rules.clears||0)+' · 전초기지 '+s.bases.filter(v=>v.type==='outpost').length+'곳 · 적 본진 피해 감소 '+Math.round(battle.shield()*100)+'%';
   if(s.rules.trial)$('objective').textContent='본진과 개척자를 지켜 5분간 생존하세요.';
   $('build-info').textContent=ui.place?'· '+buildings[ui.place].name+(ui.place==='wall'?' 선택 · 드래그로 연속 설치':' 선택'):'';
   for(const button of $('build').children){
     const type=button.dataset.build;
+    const price=battle.price(type);
+    if(button.dataset.cost!==String(price)){
+      button.dataset.cost=price;
+      button.querySelector('.cost span').lastChild.textContent=price||'무료';
+      button.title=buildings[type].name+' · '+costLabel({...buildings[type],cost:price})+' · '+buildings[type].hint;
+      button.setAttribute('aria-label',button.title);
+    }
     button.disabled=!active||(type==='core'?s.built:!s.built);
     button.classList.toggle('active',ui.place===type);
   }
@@ -502,13 +512,14 @@ function update(){
   }else{
     itemCard(preview,null);
   }
-  const roleName={warden:'수호자',tracker:'추적자'}[s.hero.role]||'개척자';
-  let inspect=portrait(s.hero.role||'hero',1,s.hero.skin)+roleName+' · 사거리 '+battle.stats().range+'<br>이동 중에도 방향 사격 가능';
+  const [roleName,,ability]=classes[s.hero.role]||classes.hero;
+  let inspect=portrait(s.hero.role||'hero',1,s.hero.skin)+roleName+' · 사거리 '+battle.stats().range+'<br>'+(s.rules.trial?'동아리 공통 장비':ability)+(s.hero.role==='warden'?'<br>부활 '+(s.hero.revive?'가능':'소진'):'');
   if(b){
     const d=buildings[b.type];
+    const upgrade=battle.upgradePrice(b);
     const buttons=[
       ['repair','수리 · 10',b.hp>=b.maxHp||s.ore<10],
-      ['upgrade','강화 · '+d.cost,b.level>=3||s.ore<d.cost],
+      ['upgrade',b.level===3?'최대 강화':'강화 · '+costLabel(upgrade),b.level>=3||!battle.canPay(upgrade)],
 
       ...(b.type==='core'?[]:[['demolish','철거 · Del',false]])
     ];
@@ -534,10 +545,10 @@ $('inspect').addEventListener('click',event=>{
   const b=battle.state.buildings.find(u=>ui.selected.has(u.id));
   if(!b)return;
   if(action==='rally'){cancelTouch();commandMode=true;notify('집결 지점을 선택하세요');return;}
-  if(action==='train'){if(!battle.queue(b,event.target.dataset.type))notify('광물과 대기열을 확인하세요');update();return;}
+  if(action==='train'){if(!battle.queue(b,event.target.dataset.type))notify('자원과 대기열을 확인하세요');update();return;}
   if(action==='cancelJob'){
     const [job]=b.queue.splice(Number(event.target.dataset.slot),1);
-    if(job){battle.state.ore+=troops[job.type].price;battle.state.metrics.spent-=troops[job.type].price;}
+    if(job){battle.state.wood+=job.wood||0;battle.state.metal+=job.metal||0;battle.state.ore+=troops[job.type].price;battle.state.metrics.spent-=troops[job.type].price;}
     update();return;
   }
   if(action==='demolish'){demolishSelected();return;}
@@ -737,15 +748,13 @@ async function submitRun(state){
 }
 
 const catalog=[
-  ['hero','개척자','role',0,'기본 체력 100'],
-  ['warden','수호자','role',100,'최대 체력 150'],
-  ['tracker','추적자','role',140,'사거리 +90'],
+  ...Object.entries(classes).map(([id,[name,cost,hint]])=>[id,name,'role',cost,hint]),
   ['plain','기본','skin',0,'기본 장비'],
   ['halo','금빛 고리','skin',45,'머리 위에 금빛 고리'],
   ['ice','빙하 날개','skin',65,'청록색 날개']
 ];
 function camp(){
-  $('wealth').textContent=profile.cores+' 코어 · '+profile.clears+'회 승리 · 다음 작전 변이 '+profile.clears+'단계';
+  $('wealth').textContent=profile.cores+' 코어 · '+profile.clears+'회 승리 · 다음 작전 변이 '+profile.clears+'단계 · 전초기지 '+frontCount(profile.clears)+'곳';
   $('shop').replaceChildren();
   for(const [id,name,slot,cost,description] of catalog){
     const owned=profile.owned.includes(id);
@@ -754,7 +763,9 @@ function camp(){
     button.disabled=current||(!owned&&profile.cores<cost);
     const type=slot==='role'?id:profile.role;
     const skin=slot==='skin'?id:profile.skin;
-    button.innerHTML=portrait(type,1,skin)+name+'<br>'+description+'<br>'+(current?'사용 중':owned?'장착':cost+' 코어 · 구매 및 장착');
+    button.classList.toggle('equipped',current);
+    button.dataset.id=id;
+    button.innerHTML=portrait(type,1,skin)+'<strong>'+name+'</strong><span>'+(current?'사용 중':owned?'장착':cost+' 코어')+'</span><small>'+description+'</small>';
     button.onclick=()=>{
       const next={...profile,[slot]:id};
       if(!owned){
