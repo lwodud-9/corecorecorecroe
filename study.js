@@ -1,6 +1,6 @@
 // In-memory rotation only. No participants or measurements persisted.
 let deck=[];
-export function variant(){
+export function variant(manual=''){
  if(!deck.length){
    deck=['A','B','C','D'];
    for(let i=3;i>0;i--){
@@ -8,7 +8,7 @@ export function variant(){
      [deck[i],deck[j]]=[deck[j],deck[i]];
    }
  }
- const group=deck.pop();
+ const group=['A','B','C','D'].includes(manual)?manual:deck.pop();
  return {trial:true,role:'hero',skin:'plain',group,adaptive:'CD'.includes(group),astar:'BD'.includes(group)};
 }
 export function summary(s){

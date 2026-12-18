@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict';
+import {Battle} from './sim.js';
+import {variant} from './study.js';
+import {buildings,index,modules,troops,combos} from './data.js';
+function game(){
+ const b=new Battle(),s=b.state;
+ b.map.fill(0);s.wood=s.ore=s.metal=2000;
+ assert.equal(b.build('core',9,15),'');
+ return b;
+}
+const tick=(b,n)=>{for(let i=0;i<n;i++)b.tick(1/30,new Set())};
+const b=game(),s=b.state;
+assert.equal(s.next,80);assert.equal(new Battle(null,{relaxed:true}).state.next,120);
+assert(b.postpone());assert.equal(s.next,110);assert(!b.postpone());
+assert.equal(b.income(),2.5);
+b.build('mine',10,16);assert.equal(b.income(),5);
+b.map[index(11,16)]=4;b.build('mine',11,16);assert.equal(b.income(),10);
+const balance=s.ore;
+s.drops.push({x:s.hero.x,y:s.hero.y,resource:'ore'});tick(b,1);assert(s.ore>=balance+110);
+s.wave=7;s.next=15;s.unresolved=[7];tick(b,1);assert(s.next-s.time>=104.99);
+assert.equal(variant('D').astar,true);assert.equal(variant('D').adaptive,true);
+assert.equal(variant('A').adaptive,false);
+for(const id of Object.keys(buildings)){
+ if(id==='core')continue;
+ const g=game(),spot=g.planSpot(id);assert(spot,id);
+ assert(!g.build(id,spot.x,spot.y));const item=g.state.buildings.at(-1);
+ assert(g.upgrade(item));assert(g.upgrade(item));assert(!g.upgrade(item));
+ if(buildings[id].gun){
+   const foes=[50,75,90].map((d,i)=>({x:item.x+d,y:item.y,id:200+i,hp:300,maxHp:300}));
+   g.tower(item,foes);assert(item.damage>0,id);
+   if(id!=='turret')assert(foes.every(t=>t.hp<300),id);
+   if(id==='icegun')assert(foes[1].chill>0);
+ }
+}
+for(const id of Object.keys(troops)){
+ const g=game();g.build('barracks',11,16);
+ const barracks=g.state.buildings.at(-1);
+ assert(g.queue(barracks,id));
+ tick(g,30*troops[id].time+2);
+ assert.equal(g.state.friends[0].type,id);
+}
+const g=game();g.build('workshop',11,16);
+g.state.buildings[0].hp=333;tick(g,1);assert.equal(g.state.buildings[0].hp,345);
+console.log('pass',Object.keys(modules).length,combos.length,Object.keys(buildings).length,Object.keys(troops).length);

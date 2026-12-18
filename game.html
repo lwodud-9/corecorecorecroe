@@ -3,10 +3,10 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>고아지키기</title><link rel="stylesheet" href="style.css"></head>
 <body>
 <header><div class="brand"><i>▰</i><div><small>ASHLAND • 01</small><h1>고아지키기</h1></div></div><div class="resources"><div><small><i id="res-ore"></i>광물</small><strong id="ore">0</strong><em id="income"></em></div><div><small><i id="res-wood"></i>목재</small><strong id="wood"></strong><em id="woodRate"></em></div><div><small><i id="res-metal"></i>합금</small><strong id="metal"></strong><em id="metalRate"></em></div><div><small>개척자</small><strong id="health">100 / 100</strong></div><div><small>웨이브</small><strong id="wave">대기 중</strong></div></div><div class="actions"><button id="speed">1×</button><button id="pause">일시정지</button><button id="help">조작법 · H</button><button id="menu">메뉴</button></div></header>
-<main><section class="map"><canvas id="field" width="768" height="512" aria-label="전장"></canvas><div id="stats"></div><div class="map-top"><span>01 / 잿빛 변경</span><span id="alert" hidden></span><span id="clock">00:00</span></div><div id="tips"></div><div class="viewTools"><button id="zoom">1.0× 보기</button><button id="screen">전체화면</button><button id="consume">Q 사용</button><button id="pads">조작 설정</button></div>
-<progress id="rushBar" max="1" value="0"></progress><div id="item-preview" class="item-card" hidden></div><div id="toast" role="status"></div><div class="modal" id="overlay"><canvas id="sunset" width="480" height="270"></canvas><div class="dialog"><small>ASHLAND　 /　 잿빛 변경　 v0.7</small><h2 id="headline">고아지키기</h2><p id="intro">25초 안에 본진을 세우세요. 두 전초기지의 공세를 막고 동쪽 적 본진을 파괴하세요.</p><div class="modal-actions"><button id="start">새 작전</button><button id="trial">5분 방어전</button><button id="resume">이어하기</button><button id="tutorial">조작법</button><button id="camp">캠프</button><button id="rank" hidden>순위·채팅</button></div></div></div></section>
+<main><section class="map"><canvas id="field" width="768" height="512" aria-label="전장"></canvas><div id="stats"></div><div class="map-top"><span>01 / 잿빛 변경</span><span id="alert" hidden></span><span id="clock">00:00</span></div><div id="planner"><button id="quick">추천 설치</button><button id="defer">공세 +30초</button><button id="summon">조기 출격</button></div><div id="tips"></div><div class="viewTools"><button id="zoom">1.0× 보기</button><button id="screen">전체화면</button><button id="consume">Q 사용</button><button id="pads">조작 설정</button></div>
+<progress id="rushBar" max="1" value="0"></progress><div id="item-preview" class="item-card" hidden></div><div id="toast" role="status"></div><div class="modal" id="overlay"><canvas id="sunset" width="480" height="270"></canvas><div class="dialog"><small>ASHLAND　 /　 잿빛 변경　 v0.8</small><h2 id="headline">고아지키기</h2><p id="intro">25초 안에 본진을 세우세요. 두 전초기지의 공세를 막고 동쪽 적 본진을 파괴하세요.</p><div class="modal-actions"><button id="start">새 작전</button><button id="trial">동아리 · 5분 방어전</button><button id="resume">이어하기</button><button id="tutorial">조작법</button><button id="camp">캠프</button><button id="rank" hidden>순위·채팅</button></div></div></div></section>
 <aside><section><div class="section-title">전술 지도</div><canvas id="mini" width="192" height="128" aria-label="미니맵"></canvas></section><section><div class="section-title">현재 목표</div><p id="objective"></p></section><section><div class="section-title">선택 정보</div><div id="inspect">건물이나 병력을 선택하세요.</div></section><section><div class="section-title">획득 모듈</div><div id="links"></div><div id="loot"></div><div id="item-detail" class="item-card" hidden></div></section></aside>
-<section class="bar"><div class="section-title">건설 <span id="build-info"></span></div><div id="filters"></div><div id="build"></div><div class="controls">WASD 이동 · 방향키 사격 · E 획득 · Del 철거 · H 조작법</div></section><div id="touch">
+<section class="bar"><div class="section-title">건설 <span id="build-info"></span></div><div id="filters"></div><div id="build"></div><div class="controls">Space 정지 · T 추천 설치 · G 전군 · H 도움말</div></section><div id="touch">
   <div class="stick" id="walkPad"><span>이동</span><i></i></div>
   <div id="commands">
     <button id="construction">건설</button><button id="gather">수거</button><button id="cancel">취소</button>
@@ -16,14 +16,21 @@
   <div class="stick" id="firePad"><span>사격</span><i></i></div>
 </div></main>
 <dialog id="brief">
-<small>잿빛 변경　 /　 방어 훈련</small><h2>5분 동안 살아남기</h2>
-<p>일반 작전의 저장 기록은 유지됩니다. 같은 지형에서 네 가지 적 AI 조합을 무작위 순서로 한 번씩 경험합니다. 결과는 종료 화면에서만 확인할 수 있습니다.</p>
-<ol><li>빈 땅을 눌러 본진을 짓고 가까이에 기관포탑을 세우세요.</li>
+<small>동아리 활동용　 /　 5분 방어전</small><h2>같은 기지, 다른 적</h2>
+<p>한 판은 최대 5분입니다. 본진과 개척자를 지키면서 적이 내 방어에 어떻게 반응하는지 비교해 보세요. 게임이 처음이라면 자동 배정으로 시작하세요.</p>
+<label>실험 조건 <select id="condition"><option value="">자동 배정 · 네 조건을 한 번씩</option><option value="A">A　고정형 + BFS</option><option value="B">B　고정형 + A*</option><option value="C">C　적응형 + BFS</option><option value="D">D　적응형 + A*</option></select></label>
+<label><input type="checkbox" id="starter" checked> 첫 본진 자동 설치</label>
+<details><summary>실험 규칙과 비교 방법</summary>
+<p>고정형은 예정된 수만큼 출격합니다. 적응형은 처치 수와 본진·개척자 체력에 따라 병력 수가 달라집니다. BFS와 A*는 적의 이동 경로를 계산하는 두 가지 방식입니다.</p>
+<p>같은 지형과 자원으로 35초 후 첫 공세, 이후 45초 간격으로 진행합니다. 1배속 고정이며 정지 중에는 시간도 멈춥니다. 비교할 때 본진 설정과 정지 기준을 통일하세요. 자동 배정 순서는 새로고침하면 초기화됩니다.</p>
+</details>
+<ol><li>본진 근처에 기관포탑과 채굴기를 놓으세요. 노란 칸은 추천 위치입니다.</li>
 <li>WASD로 이동하고 방향키로 공격하세요. 휴대폰은 양쪽 스틱을 씁니다.</li>
-<li>빨간 조준선과 주황색 돌진 경로에서 벗어나세요. 매 웨이브마다 무기가 강화됩니다.</li></ol>
-<button id="deploy">훈련 시작</button> <button id="abort">뒤로</button></dialog>
+<li>종료 화면에서 생존 시간과 평균 탐색 칸 수를 확인하세요. 결과는 저장하거나 전송하지 않습니다.</li></ol>
+<button id="deploy">방어 시작</button> <button id="abort">뒤로</button>
+</dialog>
 <dialog id="basecamp"><button id="back">닫기</button><h2>원정 캠프</h2>
-<p id="wealth"></p><h3>챌린지</h3><p>다음 새 작전에 적용 · 하나당 승리 보상 +25%</p>
+<p id="wealth"></p><h3>일반 작전 속도</h3><label><input type="checkbox" id="relaxed"> 느긋한 작전 · 공세 간격 1.5배</label><p>첫 공세 80초 → 120초. 설정은 다음 새 작전에 적용됩니다.</p><h3>챌린지</h3><p>다음 새 작전에 적용 · 하나당 승리 보상 +25%</p>
 <div id="modes"><label><input type="checkbox" id="blind">내 체력 숨김</label><label><input type="checkbox" id="wide">광역 지도</label><label><input type="checkbox" id="elite">정예 증원</label><label><input type="checkbox" id="double">공세 병력 2배</label></div>
 <h3>대원과 치장</h3><div id="shop"></div></dialog>
 <dialog id="board">
@@ -45,8 +52,11 @@
     <dt><kbd>E</kbd></dt><dd>자원 상자 수거. 개척자는 아군 방벽을 통과합니다.</dd>
     <dt>좌클릭 드래그 / 우클릭</dt><dd>보병 다중 선택 / 이동 또는 공격 명령</dd>
     <dt><kbd>F</kbd> / <kbd>X</kbd></dt><dd>선택 부대 따라오기 / 정지</dd>
-    <dt><kbd>P</kbd> / <kbd>Esc</kbd></dt><dd>일시정지 / 건설 또는 선택 취소</dd>
+    <dt>Space / P</dt><dd>전술 정지 · 건설, 병영 생산 예약, 병력 명령 가능</dd>
+<dt>T / Shift + 클릭</dt><dd>추천 칸 설치 / 연속 건설 유지</dd>
+<dt>G</dt><dd>전군 선택 후 우클릭 이동 · 미니맵 우클릭도 가능</dd>
+<dt><kbd>P</kbd> / <kbd>Esc</kbd></dt><dd>일시정지 / 건설 또는 선택 취소</dd>
   </dl>
-  <ol><li><kbd>1</kbd>로 본진을 선택하고 25초 안에 설치하세요.</li><li>광맥에 채굴기를 놓으세요. 제재소는 목재, 제련소는 합금을 생산합니다.</li><li>병영을 선택해 보병을 생산하고 동쪽 적 기지를 공격하세요.</li><li>매 공세 시작 시 모듈 1개를 자동 장착합니다. 전초기지를 점령하면 본진에서 금색 상자를 E로 열 수 있습니다. 붉은 점선은 사격, 주황색 길은 돌진입니다. 옆으로 피하세요.</li></ol>
+  <p>광물 상자는 접근하면 자동으로 줍습니다. 공세를 한 번씩 30초 늦출 수 있으며 7차 방어마다 긴 정비 시간이 주어집니다. 속도 버튼은 1배 → 0.5배 → 2배로 바뀝니다.</p><ol><li><kbd>1</kbd>로 본진을 선택하고 25초 안에 설치하세요.</li><li>평지에 채굴기를 놓으세요. 광맥은 생산량이 2배입니다. 제재소는 목재, 제련소는 합금을 생산합니다.</li><li>병영을 선택해 보병을 생산하고 동쪽 적 기지를 공격하세요.</li><li>매 공세 시작 시 모듈 1개를 자동 장착합니다. 전초기지를 점령하면 본진에서 금색 상자를 E로 열 수 있습니다. 붉은 점선은 사격, 주황색 길은 돌진입니다. 옆으로 피하세요.</li></ol>
 </dialog>
 <script type="module" src="main.js"></script></body></html>

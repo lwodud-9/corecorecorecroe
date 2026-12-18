@@ -55,14 +55,18 @@ function save(){
 }
 skyline($('sunset'));
 $('trial').onclick=()=>$('brief').showModal();
-$('deploy').onclick=()=>{$('brief').close();begin(null,variant());};
+$('deploy').onclick=()=>{$('brief').close();begin(null,{...variant($('condition').value),starter:$('starter').checked});};
 $('abort').onclick=()=>$('brief').close();
 $('tutorial').onclick=toggleGuide;
 function begin(state,trial){
   cancelTouch();
-  const rules={role:profile.role,skin:profile.skin,clears:profile.clears};
+  const rules={relaxed:$('relaxed').checked,role:profile.role,skin:profile.skin,clears:profile.clears};
   for(const name of challenges)rules[name]=$(name).checked;
   battle=new Battle(state,trial||rules);
+  if(trial?.starter){
+    const spot=battle.planSpot('core');
+    if(spot)battle.build('core',spot.x,spot.y);
+  }
   groups.clear();attackMove=false;
   terrain=terrainArt(battle.map);
   if(!state&&!trial)startRun(battle.state);
@@ -71,9 +75,10 @@ function begin(state,trial){
   ui.place=battle.state.built?null:'core';ui.drag=null;ui.wallStart=null;ui.selected.clear();keys.clear();
   $('overlay').hidden=true;
   $('filters').firstElementChild.click();
+  $('inspect').closest('aside').scrollTop=0;
   saveMark=battle.state.time;
   save();update();
-  notify(state?'저장한 작전을 이어갑니다.':'25초 안에 빈 땅을 클릭해 본진을 설치하세요.');
+  notify(state?'저장한 작전을 이어갑니다.':trial?.starter?'본진 설치 완료 · 포탑과 채굴기를 지으세요.':'25초 안에 빈 땅을 클릭해 본진을 설치하세요.');
 }
 $('start').onclick=()=>{
   if(saved&&!confirm('저장된 작전을 새 작전으로 덮어쓸까요?'))return;
@@ -98,16 +103,16 @@ function toggleGuide(){
 }
 $('help').onclick=toggleGuide;
 $('close-guide').onclick=toggleGuide;
-function togglePause(){if(active){paused=!paused;keys.clear();update();}}
+function togglePause(){if(active){paused=!paused;keys.clear();if(paused)save();update();}}
 $('pause').onclick=togglePause;
-$('speed').onclick=()=>{speed=speed===1?2:1;update();};
+$('speed').onclick=()=>{speed=speed===1?.5:speed===.5?2:1;update();};
 window.addEventListener('pagehide',save);
 window.addEventListener('blur',()=>keys.clear());
 
-for(const [name,types] of Object.entries({전체:[],방어:['wall','turret'],경제:['mine','mill','forge'],지휘:['core','barracks']})){
+for(const [name,types] of Object.entries({기본:['core','wall','turret','mine','barracks','mill','forge'],포탑:['wall','turret','mortar','icegun','tesla','rail'],경제:['mine','mill','forge'],지원:['barracks','workshop','beacon','depot']})){
   const tab=document.createElement('button');
   tab.textContent=name;
-  tab.classList.toggle('active',!types.length);
+  tab.classList.toggle('active',name==='기본');
   tab.onclick=()=>{
     for(const other of $('filters').children)other.classList.toggle('active',other===tab);
     for(const choice of $('build').children)choice.hidden=types.length>0&&!types.includes(choice.dataset.build);
@@ -141,17 +146,18 @@ function adjustPads(){
 $('padSize').oninput=adjustPads;
 $('fade').oninput=adjustPads;
 function place(type){
-  if(!active||paused)return;
+  if(!active)return;
   if(type==='core'&&battle.state.built){notify('본진이 이미 있습니다.');return;}
   if(type!=='core'&&!battle.state.built){notify('본진을 먼저 건설하세요.');return;}
   cancelTouch();
   ui.place=ui.place===type&&type!=='core'?null:type;
+  if(ui.place)notify(buildings[type].name+' · '+buildings[type].hint);
   ui.selected.clear();
   update();
 }
 function pick(){notify(battle.collect()||'가까운 자원 상자가 없습니다.');update();}
 function demolishSelected(){
-  if(!active||paused||guide.open)return;
+  if(!active||guide.open)return;
   const b=battle.state.buildings.find(u=>ui.selected.has(u.id));
   if(!b){notify('철거할 건물을 먼저 선택하세요.');return;}
   if(b.type==='core'){notify('본진은 철거할 수 없습니다.');return;}
@@ -176,6 +182,9 @@ function orderFriends(order){
   });
 }
 window.addEventListener('keydown',event=>{
+  if(event.code==='Space'&&active&&!document.querySelector('dialog[open]')){
+    event.preventDefault();if(!event.repeat)togglePause();return;
+  }
   if(event.target instanceof HTMLButtonElement&&[' ','Enter'].includes(event.key))return;
   const key=event.key.toLowerCase();
   if($('brief').open||$('settings').open||$('board').open||$('basecamp').open)return;
@@ -186,8 +195,8 @@ window.addEventListener('keydown',event=>{
   if(guide.open||!active||$('settings').open)return;
   if(key.startsWith('arrow')||key==='escape'||key==='delete')event.preventDefault();
   if(key==='p'&&!event.repeat)togglePause();
-  if(paused)return;
-  keys.add(key);
+  if(paused&&['w','a','s','d','q','e'].includes(key))return;
+  if(!paused)keys.add(key);
   if(event.repeat)return;
   if(['Digit1','Digit2','Digit3'].includes(event.code)&&(event.ctrlKey||event.shiftKey)){
     event.preventDefault();
@@ -195,7 +204,9 @@ window.addEventListener('keydown',event=>{
     else {ui.place=null;ui.selected=new Set(groups.get(event.code)||[]);}
     update();return;
   }
-  const type=Object.keys(buildings).find(id=>buildings[id].key===key);
+  if(key==='g')$('army').click();
+  if(key==='t'&&ui.place)$('quick').click();
+  const type=Object.keys(buildings).find(id=>buildings[id].key.toLowerCase()===key);
   if(type)place(type);
   if(key==='escape'){cancelTouch();ui.place=null;ui.selected.clear();update();}
   if(key==='e')pick();
@@ -215,6 +226,39 @@ function tile(point){return {x:Math.floor(point.x/size),y:Math.floor(point.y/siz
 function nearby(point,list,radius=19){
   return list.find(u=>Math.hypot(u.x-point.x,u.y-point.y)<radius);
 }
+function install(at,keep=false){
+  const type=ui.place;
+  if(!type)return;
+  const error=battle.build(type,at.x,at.y);
+  if(error){notify(error+' · 추천 설치를 눌러보세요');return;}
+  notify(buildings[type].name+' 건설 완료');
+  if(type==='core'||(!keep&&type!=='wall'))ui.place=null;
+  if(type==='barracks'&&!ui.place){
+    ui.selected=new Set([battle.state.buildings.at(-1).id]);
+    panel('selection');
+    $('inspect').closest('aside').scrollTop=0;
+  }
+  update();
+}
+$('quick').onclick=()=>{
+  if(!active||!ui.place)return;
+  const spot=battle.planSpot(ui.place);
+  if(spot)install(spot);
+  else notify('자원과 빈 땅을 확인하세요 · '+costLabel(buildings[ui.place]));
+};
+$('defer').onclick=()=>{if(active&&battle.postpone()){notify('다음 공세까지 30초 추가');update();}};
+$('summon').onclick=()=>{
+  const s=battle.state;
+  if(active&&s.built&&!s.rules.trial&&!s.unresolved.length){
+    s.next=s.time+3;s.restUntil=0;update();
+  }
+};
+$('mini').addEventListener('contextmenu',e=>{
+  e.preventDefault();
+  if(!active)return;
+  const rect=$('mini').getBoundingClientRect(),w=battle.state.cols*32;
+  issueOrder({x:w*(e.clientX-rect.left)/rect.width,y:w*2/3*(e.clientY-rect.top)/rect.height});
+});
 function buildLine(from,to){
   let placed=0,error='';
   for(const {x,y} of wallPath(from,to)){
@@ -224,7 +268,7 @@ function buildLine(from,to){
   notify(placed?'방벽 '+placed+'칸 건설':error);
 }
 field.addEventListener('pointerdown',event=>{
-  if(!active||paused||event.button!==0)return;
+  if(!active||event.button!==0)return;
   if(fieldPointer!==null)return;
   fieldPointer=event.pointerId;
   field.setPointerCapture(event.pointerId);
@@ -237,7 +281,7 @@ field.addEventListener('pointermove',event=>{if(fieldPointer===null||fieldPointe
 field.addEventListener('pointerleave',()=>{if(!ui.drag&&!ui.wallStart)ui.pointer=null;});
 field.addEventListener('pointercancel',event=>{if(fieldPointer===event.pointerId)cancelTouch();});
 field.addEventListener('pointerup',event=>{
-  if(!active||paused||event.button!==0)return;
+  if(!active||event.button!==0)return;
   if(fieldPointer!==event.pointerId)return;
   fieldPointer=null;
   const point=pointer(event),at=tile(point),s=battle.state;
@@ -248,12 +292,7 @@ field.addEventListener('pointerup',event=>{
   }
   if(ui.wallStart&&ui.place==='wall')buildLine(ui.wallStart,at);
   else if(ui.place){
-    const error=battle.build(ui.place,at.x,at.y);
-    if(error)notify(error);
-    else {
-      notify(buildings[ui.place].name+' 건설 완료');
-      if(ui.place==='core')ui.place=null;
-    }
+    install(at,event.shiftKey);
   } else if(ui.drag){
     const a=ui.drag;
     ui.selected.clear();
@@ -274,7 +313,7 @@ field.addEventListener('pointerup',event=>{
 });
 field.addEventListener('contextmenu',event=>{
   event.preventDefault();
-  if(event.pointerType==='touch'||!active||paused)return;
+  if(event.pointerType==='touch'||!active)return;
   if(ui.place){ui.place=null;update();return;}
   issueOrder(pointer(event));
 });
@@ -346,7 +385,7 @@ for(const key of Object.keys(resources))$('res-'+key).innerHTML=glyph(key);
 for(const [type,def] of Object.entries(buildings)){
   const button=document.createElement('button');
   button.dataset.build=type;
-  button.title=def.name+' · '+costLabel(def);
+  button.title=def.name+' · '+costLabel(def)+' · '+def.hint;
   button.setAttribute('aria-label',button.title);
   const costs=Object.entries({ore:'#71ffc4',wood:'#ffa768',metal:'#a6c9ff'}).map(([key,color])=>{
     const cost=key==='ore'?def.cost:def[key];
@@ -362,7 +401,7 @@ function renderStats(){
   const values=[['체력',Math.ceil(s.hero.hp)+'/'+s.hero.maxHp],['피해',+(stats.damage*stats.boost).toFixed(1)],['연사',stats.rate.toFixed(2)],['사거리',stats.range],['탄속',Math.round(stats.velocity)],['이속',Math.round(stats.speed)],['처치',s.kills]];
   if(s.rules.blind)values.shift();
   $('consume').textContent=s.pocket.length?'Q '+s.pocket[0]+' ×'+s.pocket.length:'Q 빈 슬롯';
-  $('consume').disabled=!s.pocket.length;
+  $('consume').disabled=paused||!s.pocket.length;
   const html=values.map(([label,value])=>'<div>'+label+' <b>'+value+'</b></div>').join('')+
     (s.caches.length?'<em>본진 상자 ×'+s.caches.length+'</em>':'');
   if($('stats').innerHTML!==html)$('stats').innerHTML=html;
@@ -378,7 +417,7 @@ function portrait(type,level=1,skin){
 function production(b){
   const job=b.queue[0];
   const choices=Object.entries(troops).map(([type,d])=>
-    '<button data-action="train" data-type="'+type+'" '+(battle.state.ore<d.price||b.queue.length>=6?'disabled':'')+'>'+portrait(type)+d.name+' · '+d.price+'<br>사거리 '+d.stats[3]+' · '+d.time+'초</button>').join('');
+    '<button data-action="train" data-type="'+type+'" '+(battle.state.ore<d.price||b.queue.length>=6?'disabled':'')+'>'+portrait(type)+d.name+' · '+d.price+'<br>사거리 '+d.stats[3]+' · '+d.time+'초<br><small>'+d.hint+'</small></button>').join('');
   const queue=b.queue.map((j,i)=>'<button title="생산 취소" data-action="cancelJob" data-slot="'+i+'">'+portrait(j.type)+'</button>').join('');
   return '<div class="train">'+choices+'</div>생산 '+b.queue.length+'/6 · 광물 사용'+
     (job?'<progress max="'+troops[job.type].time+'" value="'+Math.floor(troops[job.type].time-job.left)+'"></progress><div class="jobs">'+queue+'</div>눌러 취소':'')+
@@ -405,29 +444,41 @@ function update(){
     $(id+'Rate').textContent='+'+battle.income(id).toFixed(2)+'/초';
   }
   const banner=$('alert');
-  const countdown=Math.ceil(s.next-s.time);
+  const countdown=Math.max(0,Math.ceil(s.next-s.time));
+  const rest=s.restUntil>s.time;
+  $('quick').hidden=!ui.place;
+  $('quick').textContent=ui.place?buildings[ui.place].name+' 추천 설치':'';
+  $('defer').hidden=s.rules.trial||!s.built||!!ui.place;
+  $('defer').disabled=!!s.delayed;
+  $('summon').hidden=s.rules.trial||!s.built||!!ui.place||s.unresolved.length>0||countdown<=3;
+  $('summon').textContent='지금 공세';
+  $('planner').hidden=!active;
+  document.body.classList.toggle('planning',paused&&active);
   banner.hidden=!active||(s.built&&countdown>10&&!s.pending.length);
   banner.textContent=!s.built?'빈 땅에 본진 설치  '+Math.ceil(s.deadline-s.time)+'초':
     s.pending.length?s.wave+'차 공세 진행 중':(s.wave+1)+'차 공세  '+countdown+'초';
   $('health').textContent=s.rules.blind?'???':Math.max(0,Math.ceil(s.hero.hp))+' / '+s.hero.maxHp;
-  $('rushBar').value=Math.max(0,1-(s.next-s.time)/(s.wave?Math.max(29,50-s.wave*2):48));
-  $('wave').textContent=s.status==='playing'?s.wave+'차 · '+Math.ceil(Math.max(0,s.next-s.time))+'초':'종료';
+  $('rushBar').value=Math.max(0,1-(s.next-s.time)/Math.max(1,s.next-(s.lastWave||0)));
+  $('wave').textContent=s.status==='playing'?(rest?'정비':s.wave+'차')+' · '+countdown+'초':'종료';
   const t=s.rules.trial?Math.max(0,Math.ceil(300-s.time)):Math.floor(s.time);
-  $('tips').textContent=!paused&&!banner.hidden&&innerWidth>550?'':paused?'일시정지':!s.built?'① 빈 땅에 본진 설치':s.time<24&&!s.buildings.some(b=>b.type==='turret')?'② 기관포탑을 골라 본진 옆에 설치':s.time<32?'③ 이동하며 방향 사격 · 조준선을 피하세요':'';
+  $('tips').textContent=!paused&&!banner.hidden&&innerWidth>550?'':paused?'전술 정지 · 건설 및 지휘 가능':!s.built?'① 빈 땅에 본진 설치':s.time<24&&!s.buildings.some(b=>b.type==='turret')?'② 기관포탑을 골라 본진 옆에 설치':s.time<32?'③ 이동하며 방향 사격 · 조준선을 피하세요':'';
   $('objective').parentElement.hidden=!!ui.selected.size;
-  $('mini').parentElement.hidden=!!ui.selected.size&&innerHeight<680;
+  $('mini').parentElement.hidden=document.body.dataset.panel!=='info'&&s.buildings.some(u=>u.type==='barracks'&&ui.selected.has(u.id));
   $('clock').textContent=[Math.floor(t/60),t%60].map(n=>String(n).padStart(2,'0')).join(':');
   $('speed').textContent=speed+'×';$('speed').disabled=!active||s.rules.trial;
   $('pause').textContent=paused?'계속':'일시정지';$('pause').disabled=!active;
   $('objective').textContent=!s.built?'25초 안에 빈 땅에 본진을 설치하세요.':s.bases.some(b=>b.type==='outpost')?'전초기지 '+s.bases.filter(b=>b.type==='outpost').length+'곳 생존 · 점령하면 해당 방향의 공세가 멈춥니다.':'동쪽 적 본진을 파괴하세요.';
+  if(rest)$('objective').textContent=(s.wave%7===0?'주간 정비':'방어 성공')+' · '+countdown+'초 동안 기지를 정비하세요.';
   if(s.rules.trial)$('objective').textContent='본진과 개척자를 지켜 5분간 생존하세요.';
   $('build-info').textContent=ui.place?'· '+buildings[ui.place].name+(ui.place==='wall'?' 선택 · 드래그로 연속 설치':' 선택'):'';
   for(const button of $('build').children){
     const type=button.dataset.build;
-    button.disabled=!active||paused||(type==='core'?s.built:!s.built);
+    button.disabled=!active||(type==='core'?s.built:!s.built);
     button.classList.toggle('active',ui.place===type);
   }
   renderStats();
+  if(ui.place)$('objective').textContent=buildings[ui.place].hint;
+  $('build-info').title=ui.place?buildings[ui.place].hint:'';
   const loot=Object.entries(s.items).map(([id,n])=>'<button type="button" aria-label="'+modules[id].name+'" data-item="'+id+'" data-tier="'+modules[id].tier+'">'+glyph(id)+(n>1?'×'+n:'')+'</button>').join('');
   if($('loot').dataset.content!==loot){
     itemCard(detail,null);
@@ -462,13 +513,14 @@ function update(){
       ...(b.type==='core'?[]:[['demolish','철거 · Del',false]])
     ];
     inspect=portrait(b.type,b.level)+'<strong>'+d.name+'</strong> · Lv.'+b.level+'<br>내구도 '+Math.ceil(b.hp)+' / '+b.maxHp+
-      (b.level<3?'<br>강화 후 내구도 '+b.maxHp+' → '+(b.maxHp+Math.round(d.hp*.45))+(['core','turret'].includes(b.type)?'<br>피해 '+(b.type==='core'?12:22)*b.level+' → '+(b.type==='core'?12:22)*(b.level+1)+' · 범위 '+(d.range+13*(b.level-1))+' → '+(d.range+13*b.level):['mine','mill','forge'].includes(b.type)?' · 생산량 1단계 증가':b.type==='barracks'?' · 생산 속도 +25%p':''):'')+
-      (b.type==='turret'?'<br>누적 피해 '+Math.floor(b.damage):'')+
+      (b.level<3?'<br>강화 후 내구도 '+b.maxHp+' → '+(b.maxHp+Math.round(d.hp*.45))+(d.gun?'<br>피해 '+d.gun[0]*b.level+' → '+d.gun[0]*(b.level+1)+' · 범위 '+(d.range+13*(b.level-1))+' → '+(d.range+13*b.level):['mine','mill','forge'].includes(b.type)?' · 생산량 1단계 증가':b.type==='barracks'?' · 생산 속도 +25%p':''):'')+
+      '<br>'+d.hint+
+      (d.gun?'<br>누적 피해 '+Math.floor(b.damage):'')+
       (b.type==='barracks'?production(b):'')+'<br>'+
-      buttons.map(([action,label,disabled])=>'<button data-action="'+action+'" '+(disabled||paused||!active?'disabled':'')+'>'+label+'</button>').join('');
+      buttons.map(([action,label,disabled])=>'<button data-action="'+action+'" '+(disabled||!active?'disabled':'')+'>'+label+'</button>').join('');
   }else if(friends.length){
     const lead=friends.reduce((a,b)=>a.range>=b.range?a:b);
-    inspect=portrait(lead.type)+troops[lead.type].name+' · '+friends.length+'기 선택<br>최장 사거리 '+lead.range+' · 공격 '+lead.power+
+    inspect=portrait(lead.type)+troops[lead.type].name+' · '+friends.length+'기 선택<br>최장 사거리 '+lead.range+' · 공격 '+lead.power+'<br>'+troops[lead.type].hint+
       '<br><button data-action="advance">공격 이동</button><button data-action="follow">합류</button><button data-action="stop">정지</button>';
   }
   else if(drop)inspect=resources[drop.resource]+' +'+battle.bundle(drop)+' · E 수거';
@@ -476,13 +528,13 @@ function update(){
 }
 $('inspect').addEventListener('click',event=>{
   const action=event.target.dataset.action;
-  if(!action||!active||paused)return;
+  if(!action||!active)return;
   if(action==='advance'){setAttackMove();return;}
   if(action==='stop'||action==='follow'){troopCommand(action);return;}
   const b=battle.state.buildings.find(u=>ui.selected.has(u.id));
   if(!b)return;
   if(action==='rally'){cancelTouch();commandMode=true;notify('집결 지점을 선택하세요');return;}
-  if(action==='train'){battle.queue(b,event.target.dataset.type);update();return;}
+  if(action==='train'){if(!battle.queue(b,event.target.dataset.type))notify('광물과 대기열을 확인하세요');update();return;}
   if(action==='cancelJob'){
     const [job]=b.queue.splice(Number(event.target.dataset.slot),1);
     if(job){battle.state.ore+=troops[job.type].price;battle.state.metrics.spent-=troops[job.type].price;}
@@ -563,13 +615,13 @@ $('construction').onclick=()=>panel(document.body.dataset.panel==='build'?'':'bu
 $('cancel').onclick=()=>{cancelTouch();ui.selected.clear();ui.place=null;update();};
 $('gather').onclick=()=>{if(active&&!paused)pick();};
 $('army').onclick=()=>{
-  if(!active||paused)return;
+  if(!active)return;
   cancelTouch();ui.place=null;
   ui.selected=new Set(battle.state.friends.map(u=>u.id));
   notify('병력 '+ui.selected.size+'기 선택');update();
 };
 function troopCommand(type){
-  if(!active||paused)return;
+  if(!active)return;
   cancelTouch();
   if(!battle.state.friends.some(u=>ui.selected.has(u.id))){
     notify('먼저 병력을 선택하세요.');return;

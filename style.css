@@ -252,3 +252,38 @@ aside section{padding:8px;min-width:0}
 #item-preview[hidden]{display:none}
 #alert{max-width:43%}
 #tips{max-width:82%;white-space:normal;text-align:center}
+#planner{position:absolute;top:71px;right:6px;display:flex;gap:4px}
+#planner[hidden],#planner button[hidden]{display:none}
+#planner button{font-size:12px;padding:6px;background:#13202ce8;color:#ffe2a4;border:1px solid #ab8762}
+#planner #quick{background:#ffc779;color:#302320;box-shadow:inset 0 -3px #ad6237}
+.planning .map{border-color:#ffca71}
+.planning #pause{color:#ffc776}
+#brief label{display:block;margin:9px 0;padding:9px;background:#23364b}
+#brief select{font:inherit;max-width:100%;padding:5px;color:#98f2da;background:#101e2a}
+#brief summary{cursor:pointer;color:#ffcd82}
+#brief ol{font-size:13px;padding-left:20px}
+#brief h2{margin:6px 0}
+#brief p{line-height:1.55}
+.train button small{display:block;color:#a3e2cc;font-size:11px;pointer-events:none;clear:both}
+.train button{min-width:0}
+#build button:enabled:hover,#build button.active,#filters button.active{background:#314345;color:#95ffda;border-color:#72e6c6}
+#inspect button:not(:disabled):hover{border-color:#ffc77c}
+#build button[hidden]{display:none}
+#mini{cursor:crosshair}
+@media(pointer:coarse),(max-width:950px){
+ #planner{top:53px;right:3px}
+ #planner button{padding:6px 4px;font-size:11px}
+ #brief select{font-size:13px}
+ #build button{min-height:52px}
+}
+@media(max-width:360px){#planner button{font-size:10px}}
+aside section[hidden]{display:none!important}
+#inspect .train button{font-size:12px;line-height:1.23}
+#inspect .train .portrait{width:27px;height:32px}
+#inspect .train small{margin-top:2px}
+#inspect .train {gap:3px}
+@media (min-width:951px) and (max-height:680px){
+ #inspect .train .portrait{width:23px;height:27px}
+ #inspect .train button{font-size:11px}
+ #inspect{line-height:1.32}
+}

@@ -1,4 +1,4 @@
-import {advance,volley,hostile,enemyFire} from './combat.js';
+import {shards,advance,volley,hostile,enemyFire} from './combat.js';
 import {nextStep} from './routes.js';
 import {arsenal,size,width,height,index,inMap,terrainAt,generateMap,buildings,tiles,modules,resources,combos,troops,dimensions,wildMap} from './data.js';
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -19,7 +19,7 @@ export class Battle {
     this.shots=[];
     this.visible=new Uint8Array(width*height);
     this.state=saved??{
-      time:0,ore:300,next:48,wave:0,id:1,status:'playing',built:false,items:{},seen:Array(width*height).fill(0),
+      time:0,ore:500,next:80,wave:0,id:1,status:'playing',built:false,items:{},seen:Array(width*height).fill(0),
       hero:{x:center(9),y:center(16),hp:100,maxHp:100,cool:0,id:0,type:'hero'},
       buildings:[],friends:[],enemies:[],
       bases:[{id:-1,x:center(32),y:center(12),hp:680,maxHp:680,type:'outpost'},
@@ -31,11 +31,12 @@ export class Battle {
     };
     const s=this.state;
     s.rules??=options;
+    if(!saved&&options.relaxed&&!options.trial)s.next=120;
     s.bolts??=[];
     s.metrics??={queries:0,ms:0,nodes:0,steps:0,found:0,changes:0,frames:0,elapsed:0,spent:0};
     s.seed??=1745;
     this.random=()=>s.rules.trial?((s.seed=Math.imul(s.seed,1664525)+1013904223>>>0)/4294967296):Math.random();
-    if(options.trial&&!saved){s.next=25;s.ore=410;s.metal=65;}
+    if(options.trial&&!saved){s.next=35;s.ore=500;s.metal=70;}
     s.cols=width;
     s.land=this.map;
     s.pocket??=[];
@@ -70,8 +71,8 @@ export class Battle {
       s.hero.role=options.role;
       if(options.role==='warden')s.hero.hp=s.hero.maxHp=150;
     }
-    s.wood??=85;
-    s.metal??=35;
+    s.wood??=120;
+    s.metal??=70;
     s.deadline??=s.time+25;
     s.pending??=[];
     s.unresolved??=[];
@@ -103,7 +104,7 @@ export class Battle {
     if(type==='core'&&s.built)return '본진은 한 곳에만 건설할 수 있습니다';
     if(type!=='core'&&!s.built)return '본진을 먼저 건설하세요';
     if(!this.visible[index(x,y)]||![s.hero,...s.buildings.filter(u=>u.type==='core')].some(u=>distance(u,p)<240))return '개척자나 본진 가까이에 건설하세요';
-    if(type==='mine'&&terrainAt(this.map,x,y)!==tiles.ore)return '청록색 광맥 위에 설치하세요';
+
     if(b.wood>s.wood)return '목재가 부족합니다';
     if(b.metal>s.metal)return '합금이 부족합니다';
     return s.ore<b.cost?'광물이 부족합니다':'';
@@ -112,11 +113,13 @@ export class Battle {
     const error=this.canBuild(type,x,y);
     if(error)return error;
     const def=buildings[type],s=this.state;
-    s.ore-=def.cost;s.metrics.spent+=def.cost;
+    const price=Math.ceil(def.cost*(1-Math.min(.5,.1*(s.items.thrift||0))));
+    s.ore-=price;s.metrics.spent+=price;
     s.wood-=def.wood??0;
     s.metal-=def.metal??0;
     s.buildings.push({id:s.id++,type,x:center(x),y:center(y),hp:def.hp,maxHp:def.hp,level:1,cool:0,damage:0,queue:[]});
     if(type==='core')s.built=true;
+    if(type==='mine')this.floatText(s.buildings.at(-1),terrainAt(this.map,x,y)===tiles.ore?'광맥 +5/초':'+2.5/초');
     this.grid();
     this.effects.push({kind:'ring',x:center(x),y:center(y),life:.6});
     return '';
@@ -171,7 +174,7 @@ export class Battle {
     this.grid();
   }
   bundle(d){
-    return Math.floor(({ore:65,wood:45,metal:22})[d.resource]*(1+.5*(this.state.items.magnet??0)));
+    return Math.floor(({ore:110,wood:45,metal:22})[d.resource]*(1+.5*(this.state.items.magnet??0)));
   }
   reward(reason){
     const s=this.state;
@@ -199,13 +202,13 @@ export class Battle {
     return {
       damage:(23+5*(m.giant||0)+3*(m.needle||0)+8*(m.hammer||0)+5*Math.max(0,(m.echo||0)-1))*(this.state.hero.moving?1:1+.45*(m.static||0)),
       boost:1+.25*(m.crown||0),speed:133*(this.state.effectsUntil.fast>this.state.time?1.5:1)*(1+.15*(m.boots||0)),
-      rate:(this.state.effectsUntil.rapid>this.state.time?2:1)*(1+.35*(m.pulse||0)+(moving?.4:0)+(!this.state.hero.moving&&m.static&&m.pulse?.5:0))/.37,
+      rate:(this.state.hero.hp<this.state.hero.maxHp/2?1+.7*(m.reserve||0):1)*(this.state.effectsUntil.rapid>this.state.time?2:1)*(1+.35*(m.pulse||0)+(moving?.4:0)+(!this.state.hero.moving&&m.static&&m.pulse?.5:0))/.37,
       range:210+40*(m.needle||0)+(this.state.hero.role==='tracker'?90:0)+75*(m.lens||0),velocity:320*(1+.25*(m.needle||0)+.3*(m.feather||0))
     };
   }
   reach(b){
     const m=this.state.items;
-    return buildings[b.type].range+13*(b.level-1)+(b.type==='turret'?25*(m.scope||0)+(m.scope&&m.coil?30:0):0);
+    return buildings[b.type].range+13*(b.level-1)+(buildings[b.type].gun&&b.type!=='core'?25*(m.scope||0)+(m.scope&&m.coil?30:0):0);
   }
   synergies(){
     const items=this.state.items;
@@ -302,6 +305,10 @@ export class Battle {
   }
   damage(source,target,damage,allied,impact){
     const mods=this.state.items;
+    if(!allied&&target.type==='guard')damage*=.65;
+    if(!allied&&target.type==='hero'&&mods.counter&&!(target.retaliate>this.state.time)){
+      shards(this,target,25*mods.counter,8,0);target.retaliate=this.state.time+(mods.reserve?1:2);
+    }
     if(allied){
       damage*=1+.25*(mods.crown||0);
       if(mods.hammer&&mods.frost&&target.chill>0)damage*=1.5;
@@ -311,7 +318,7 @@ export class Battle {
       if(kind==='arc'&&mods.frost)b.chill=2;
       const dealt=Math.min(b.hp,power);b.hp-=dealt;
       this.floatText(b,Math.ceil(dealt),allied?'#ffdf96':'#ff786c');
-      if(source.type==='turret')source.damage+=dealt;
+      if(buildings[source.type]?.gun)source.damage+=dealt;
       this.effects.push({kind,x:a.x,y:a.y,tx:b.x,ty:b.y,life:.15});
     };
     strike(source,target,damage,impact);
@@ -359,12 +366,80 @@ export class Battle {
     if(side==='friends'&&base.rally)unit.order={...base.rally};
     return true;
   }
+  planSpot(type){
+    const s=this.state,home=s.buildings.find(b=>b.type==='core');
+    const origin=home&&distance(home,s.hero)<160?home:s.hero;
+    let best=null,score=Infinity;
+    for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++){
+      const x=cell(origin.x)+i,y=cell(origin.y)+j;
+      if(this.canBuild(type,x,y))continue;
+      const east=buildings[type].gun&&type!=='core'?2:-2;
+      const value=(i-east)**2+(j+1)**2-(type==='mine'&&terrainAt(this.map,x,y)===tiles.ore?100:0);
+      if(value<score){score=value;best={x,y};}
+    }
+    return best;
+  }
+  postpone(){
+    const s=this.state;
+    if(s.rules.trial||!s.built||s.delayed)return false;
+    s.next+=30;s.delayed=true;return true;
+  }
+  aura(u,type){
+    let level=0;
+    for(const v of this.state.buildings)if(v.type===type&&v.hp>0&&distance(u,v)<=this.reach(v))level=Math.max(level,v.level);
+    return level;
+  }
+  support(u,targets,range,heal,dt){
+    if(u.cool>0)return;
+    const v=this.nearest(u,targets.filter(t=>t.hp<t.maxHp&&t!==u),range);
+    if(!v)return;
+    v.hp=Math.min(v.maxHp,v.hp+heal);
+    u.cool=1;this.floatText(v,'+'+heal,'#8effba');
+    this.effects.push({kind:'beam',color:'#7affba',r:2,x:u.x,y:u.y,tx:v.x,ty:v.y,life:.15});
+  }
+  tower(b,targets){
+    if(b.cool>0)return;
+    const s=this.state,d=buildings[b.type],range=this.reach(b),t=this.nearest(b,targets,range);
+    if(!t)return;
+    b.fired=(b.fired||0)+1;
+    const gun=b.type!=='core',m=s.items;
+    const power=d.gun[0]*b.level*(gun&&b.fired%4===0?1+(m.linkgun||0):1);
+    const delay=d.gun[1]/(gun?1+.3*(m.coil||0)+.25*this.aura(b,'beacon'):1);
+    this.hit(b,t,power,delay,true);
+    if(b.type==='mortar'||b.type==='icegun'){
+      const ice=b.type==='icegun',r=ice?62:55;
+      this.effects.push({kind:'burst',color:ice?'#6cffff':'#ffba5d',x:t.x,y:t.y,r,life:.24});
+      for(const v of targets)if(distance(v,t)<=r&&v.hp>0){
+        if(ice)v.chill=Math.max(v.chill||0,2.5);
+        if(v!==t)this.damage(b,v,power*.6,true,'impact');
+      }
+    }
+    if(b.type==='tesla'){
+      const seen=[t];
+      for(let i=0;i<3;i++){
+        const last=seen.at(-1),v=this.nearest(last,targets.filter(k=>!seen.includes(k)),78);
+        if(!v)break;
+        seen.push(v);this.damage(b,v,power*.65,true,'impact');
+        this.effects.push({kind:'arc',x:last.x,y:last.y,tx:v.x,ty:v.y,life:.15});
+      }
+    }
+    if(b.type==='rail'){
+      const x=Math.cos(b.aim),y=Math.sin(b.aim);
+      this.effects.push({kind:'beam',color:'#db8aff',x:b.x,y:b.y,tx:b.x+range*x,ty:b.y+range*y,r:3,life:.18});
+      for(const v of targets){
+        const dx=v.x-b.x,dy=v.y-b.y;
+        if(v!==t&&v.hp>0&&dx*x+dy*y>0&&distance(b,v)<range&&Math.abs(dx*y-dy*x)<13)this.damage(b,v,power,true,'impact');
+      }
+    }
+  }
   rush(){
     const s=this.state;
     if(s.time>=s.next){
       const wave=++s.wave;
-      s.next=s.time+(s.rules.trial?36:Math.max(29,50-wave*2));
+      s.lastWave=s.time;s.delayed=false;
+      s.next=s.time+(s.rules.trial?45:(wave%7===0?145:75)*(s.rules.relaxed?1.5:1));
       this.waveItem();
+      if(s.items.convoy){s.ore+=75*s.items.convoy;s.metal+=12*s.items.convoy;if(s.items.squad)s.wood+=30;}
       const home=s.buildings.find(u=>u.type==='core');
       let pressure=1;
       if(s.rules.adaptive&&wave>1&&home){
@@ -376,7 +451,7 @@ export class Battle {
       s.pressure=pressure;s.lastHP=home?.hp;s.lastKills=s.kills;s.lastCount=0;
       s.unresolved.push(wave);
       for(const base of s.bases){
-        const count=Math.round(pressure*(s.rules.double?2:1)*(s.rules.trial?3+wave:Math.min(40,3+wave*2+(base.id===-2?2:0)+(wave%4===0?6:0))));
+        const count=Math.round(pressure*(s.rules.double?2:1)*(s.rules.trial?2+wave:Math.min(40,3+wave*2+(base.id===-2?2:0)+(wave%4===0?6:0))));
         s.lastCount+=count;
         for(let i=0;i<count;i++){
           let type='raider';
@@ -437,13 +512,18 @@ export class Battle {
     if(core&&distance(core,hero)<105)hero.hp=Math.min(hero.maxHp,hero.hp+4*(1+(s.items.heartwood||0))*dt);
     this.fireHero(keys);
     advance(this,dt);enemyFire(this,dt);
+    for(let j=s.drops.length-1;j>=0;j--){
+      const d=s.drops[j];
+      if(d.resource!=='ore'||(distance(hero,d)>84&&!s.friends.some(f=>f.type==='scout'&&distance(d,f)<110)))continue;
+      const amount=this.bundle(d);
+      s.ore+=amount;s.drops.splice(j,1);this.floatText(d,'광물 +'+amount,'#78ffcc');
+    }
+    const foes=[...s.enemies,...s.bases];
     for(const key of Object.keys(resources))s[key]+=this.income(key)*dt;
     for(const b of s.buildings){
       b.hp=Math.min(b.maxHp,b.hp+(3*(s.items.alloy??0)+(b.type==='wall'&&s.items.timber&&s.items.alloy?6:0))*dt);
-      if(b.type==='turret'||b.type==='core'){
-        const target=this.nearest(b,[...s.enemies,...s.bases],this.reach(b));
-        if(target)this.hit(b,target,(b.type==='core'?12:22)*b.level,b.type==='core'?.68:.45/(1+.3*(s.items.coil||0)),true);
-      }
+      if(buildings[b.type].gun)this.tower(b,foes);
+      if(b.type==='workshop')this.support(b,s.buildings,this.reach(b),12*b.level,dt);
       if(b.type==='barracks'&&b.queue.length){
         const job=b.queue[0];
         job.left-=dt*(1+.25*(b.level-1)+.35*(s.items.gear||0)+(s.items.gear&&s.items.reactor?.5:0));
@@ -462,13 +542,24 @@ export class Battle {
     }
     for(const unit of s.friends){
       unit.hp=Math.min(unit.maxHp,unit.hp+2*dt*(s.items.medic||0)*(s.items.twin?2:1));
+      if(unit.type==='doctor')this.support(unit,[hero,...s.friends],130,12,dt);
       const order=unit.order;
       const target=(order?.target!=null?[...s.enemies,...s.bases].find(u=>u.id===order.target&&u.hp>0):null);
       const attack=this.nearest(unit,[...s.enemies,...s.bases],unit.range);
       if(order?.move&&distance(unit,order)>7){this.walk(unit,order,dt,unit.speed);continue;}
       if(order?.move)unit.order=null;
       if(target&&distance(unit,target)>unit.range)this.walk(unit,target,dt,unit.speed);
-      else if(target||attack)this.hit(unit,target??attack,unit.power,troops[unit.type].delay,true);
+      else if(target||attack){
+        const victim=target??attack;
+        if(unit.cool<=0){
+          const power=unit.power*(1+.25*(s.items.squad||0)+.3*this.aura(unit,'depot'))*(unit.type==='lancer'&&victim.id<0?3:1);
+          this.hit(unit,victim,power,troops[unit.type].delay,true);
+          if(unit.type==='bomber'){
+            this.effects.push({kind:'burst',x:victim.x,y:victim.y,r:47,life:.24});
+            for(const v of foes)if(v!==victim&&v.hp>0&&distance(v,victim)<47)this.damage(unit,v,power*.7,true,'impact');
+          }
+        }
+      }
       else if(order?.follow&&distance(unit,hero)>36)this.walk(unit,hero,dt,unit.speed);
       else if(order&&!order.follow&&distance(unit,order)>6)this.walk(unit,order,dt,unit.speed);
     }
@@ -504,7 +595,13 @@ export class Battle {
     s.enemies=s.enemies.filter(u=>u.hp>0);
     s.unresolved=s.unresolved.filter(wave=>{
       if(s.pending.some(o=>o.wave===wave)||s.enemies.some(u=>u.wave===wave))return true;
-      
+      if(!s.rules.trial&&s.wave===wave){
+        const weekly=wave%7===0;
+        s.next=Math.max(s.next,s.time+(weekly?105:30));
+        s.restUntil=s.next;
+        s.ore+=weekly?240:55;
+        this.floatText(s.hero,weekly?'주간 정비 +240':'방어 성공 +55');
+      }
       return false;
     });
     s.friends=s.friends.filter(u=>u.hp>0);
@@ -516,12 +613,12 @@ export class Battle {
   }
   income(key='ore'){
     const s=this.state;
-    const rates={mine:1.8*(1+.35*(s.items.drill??0)),mill:1.3*(1+.4*(s.items.timber??0)),forge:.48*(1+.5*(s.items.reactor??0))};
+    const rates={mine:2.5*(1+.35*(s.items.drill??0)),mill:1.3*(1+.4*(s.items.timber??0)),forge:.48*(1+.5*(s.items.reactor??0))};
     const facility={ore:'mine',wood:'mill',metal:'forge'}[key];
     let total=0;
     for(const b of s.buildings){
-      if(b.type==='core')total+=({ore:1,wood:.28,metal:.1})[key];
-      if(b.type===facility)total+=rates[facility]*b.level;
+      if(b.type==='core')total+=({ore:2.5,wood:.28,metal:.1})[key];
+      if(b.type===facility)total+=rates[facility]*b.level*(facility==='mine'&&terrainAt(this.map,cell(b.x),cell(b.y))===tiles.ore?2:1);
     }
     return total;
   }

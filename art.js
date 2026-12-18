@@ -92,6 +92,38 @@ function landmark(ctx,b,t){
    panel(-14,-9,28,23,'#8b4351');
    r(ink,-10,-4,20,15);r('#f14e21',-8,0,16,8);
    for(let i=0;i<5;i++)r(i%2?gold:'#fff296',-7+i*3,4+Math.sin(t*9+i)*3,3,5);
+ }else if(b.type==='mortar'){
+   panel(-15,-4,30,17,'#92564d');
+   for(const x of [-14,8])panel(x,-8,7,20);
+   for(let i=0;i<5;i++)panel(-9+i,-9-i*3,17,11,'#a77853');
+   r(ink,-2,-18,11,5);r('#ff7d43',0,-17,6,2);
+ }else if(b.type==='rail'){
+   panel(-13,-6,26,19,'#71528c');
+   ctx.save();ctx.rotate(b.aim??-.82);
+   for(const y of [-6,2]){r(ink,-7,y,32,5);r('#c78dff',-4,y+1,27,2);}
+   panel(-11,-8,13,17,'#a685eb');r('#f0bcff',-5,-4,3,9);ctx.restore();
+ }else if(b.type==='icegun'||b.type==='tesla'){
+   const ice=b.type==='icegun',col=ice?'#55edff':'#ffe463';
+   panel(-11,0,22,14,ice?'#258fbb':'#ae6759');
+   panel(-6,-14,12,20);
+   if(ice){
+     const y=-15+Math.round(Math.sin(t*3)*2);
+     for(let i=-8;i<=8;i++){const z=8-Math.abs(i);r(col,-z,y+i,2*z+1,1);r('#e0ffff',-z,y+i,z,1);}
+     for(const side of [-12,8])r(col,side,-9,4,13);
+   }else{
+     for(let i=0;i<4;i++)r(col,-9+i,-3-i*5,18-2*i,3);
+     r('#fff4cd',-2,-25,4,7);r(col,-5,-23,10,3);
+     r('#fff',-5+Math.sin(t*9)*8,-29,3,3);
+   }
+ }else if(b.type==='beacon'){
+   panel(-12,2,24,11);r(ink,-3,-26,6,30);r(mint,-1,-24,2,25);
+   for(const k of [-1,1])for(let j=0;j<3;j++)r('#80ffd9',k*(5+j*4)-1,-20-j*2,2,6+4*j);
+   r('#ffee9d',-3,-28,6,6);
+ }else if(b.type==='depot'||b.type==='workshop'){
+   const fix=b.type==='workshop';
+   panel(-15,-7,30,21,fix?'#348576':'#a57843');panel(-11,-15,22,11);
+   if(fix){r('#9fffc4',-3,-11,6,19);r('#9fffc4',-9,-5,18,6);}
+   else{flag(5,-28,gold);for(let i=0;i<3;i++){panel(-12+i*8,0,9,12,'#c48c47');r(gold,-10+i*8,5,5,2);}}
  }else if(b.type==='turret'){
    panel(-10,-4,20,16);r(ink,-7,-12,14,16);
    ctx.save();ctx.translate(0,-4);ctx.rotate(b.aim??-.75);
@@ -162,6 +194,9 @@ function structure(ctx,b,battle){
   }
 }
 const suits={
+  doctor:['#297d69','#c7ffee','#5afcb9'],
+  bomber:['#ac4437','#ff9749','#feef90'],
+  lancer:['#495978','#a1aefe','#ffce68'],
   sniperBot:['#a31751','#fe588e','#fff9cf'],
 
   guard:['#4165ac','#94cfff','#ffffbb'],
@@ -218,6 +253,9 @@ function actor(ctx,u){
   rect(trim,-6,-11-size,3,3);
   rect('#293544',-5,-9+dy*2,10,5);
   if(dy>=0)rect(u.chill>0?'#59dfff':visor,-4+dx*2,-8+dy*2,8,2);
+  if(u.type==='doctor'){rect('#e84855',-2,-18,4,10);rect('#e84855',-5,-15,10,4);}
+  if(u.type==='bomber'){rect('#412c30',-12,-9,6,15);rect('#ffae49',-11,-8,4,7);}
+  if(u.type==='lancer'){rect('#b0b2f4',-12,-8,5,15);rect('#b0b2f4',7,-8,5,15);}
   if(u.type==='guard'){rect(ink,-11,-8,10,16);rect(trim,-10,-7,8,13);rect(armor,-8,-6,4,11);}
   if(u.type==='ranger'){rect(trim,-8,-14,16,2);rect(trim,4,-18,3,5);}
   if(u.type==='scout'){rect(trim,-9,-9,18,2);}
@@ -390,7 +428,7 @@ export function draw(ctx,mini,terrain,battle,cam,ui){
       line(e.x,e.y,e.tx,e.ty,'#fffce4',Math.max(1,e.r*e.life*6));
     }
     if(e.kind==='burst'){
-      ctx.lineWidth=2;ctx.strokeStyle='#ffba5d';ctx.beginPath();ctx.arc(e.x,e.y,e.r*(1-e.life/.25),0,Math.PI*2);ctx.stroke();
+      ctx.lineWidth=2;ctx.strokeStyle=e.color||'#ffba5d';ctx.beginPath();ctx.arc(e.x,e.y,e.r*(1-e.life/.25),0,Math.PI*2);ctx.stroke();
     }
   }
   ctx.restore();
@@ -413,6 +451,23 @@ export function draw(ctx,mini,terrain,battle,cam,ui){
   if(!ui.overview)for(let y=startY;y<Math.min(height,startY+Math.ceil(cam.h/32)+1);y++)for(let x=startX;x<Math.min(width,startX+Math.ceil(cam.w/32)+1);x++){
     const i=index(x,y);
     if(!battle.visible[i])block(ctx,s.seen[i]?'#10182187':'#10161de9',x*size,y*size,32,32);
+  }
+  if(ui.place){
+    for(let y=startY;y<=Math.min(height-1,startY+Math.ceil(cam.h/32));y++)
+      for(let x=startX;x<=Math.min(width-1,startX+Math.ceil(cam.w/32));x++){
+        if(!battle.visible[index(x,y)]||battle.canBuild(ui.place,x,y))continue;
+        const rich=ui.place==='mine'&&battle.map[index(x,y)]===4;
+        block(ctx,rich?'#ffcc556e':'#53ecb615',x*32+1,y*32+1,30,30);
+        ctx.strokeStyle=rich?'#ffdd66':'#8df8c347';
+        ctx.strokeRect(x*32+1.5,y*32+1.5,29,29);
+      }
+    const spot=battle.planSpot(ui.place);
+    if(spot){
+      ctx.strokeStyle='#fff4a4';ctx.lineWidth=2;
+      ctx.strokeRect(spot.x*32+2,spot.y*32+2,28,28);ctx.lineWidth=1;
+      block(ctx,'#fff4a4',spot.x*32+11,spot.y*32+15,11,2);
+      block(ctx,'#fff4a4',spot.x*32+15,spot.y*32+11,2,11);
+    }
   }
   if(ui.wallStart&&ui.pointer){
     let {ore,wood}=s;

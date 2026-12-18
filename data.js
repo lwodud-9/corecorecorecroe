@@ -114,6 +114,27 @@ export function wallPath(from,to){
 }
 
 export const arsenal={
+ haloShot:['A','해시계','사격마다 6방향으로 퍼지는 작은 별탄.','3c4281bd81423c'],
+ fork:['B','갈매기 날개','좌우로 벌어졌다 모이는 탄환 2발.','00422418814224'],
+ cannonball:['B','석양의 추','3회마다 느리고 거대한 관통탄 발사.','00386c7c381808'],
+ lace:['C','베틀','사격할 때 번갈아 좌우에서 대각선 사격.','81422418182442'],
+ coinShot:['C','채굴 탄피','개척자 탄환 명중 시 25% 확률로 광물 4 획득.','3c427a425e423c'],
+ kiln:['B','용광로 심장','5회마다 5갈래 불꽃탄으로 적을 태움.','08281c367e5a18'],
+ mirrorShot:['C','수면 반사','뒤쪽 양 갈래로 파란 탄환을 발사.','08142a49007e00'],
+ duel:['C','쌍포신','정면에 두 줄의 평행탄 추가.','24246666002424'],
+ spear:['B','황금 작살','2회마다 사거리 2배의 관통 작살 추가.','061e0e10204080'],
+ metronome:['D','엇박자','3회마다 0.25초 후 2배 피해의 후속탄.','183c181824427e'],
+ trap:['C','얼음 가루','네 번째 사격에 둔화 산탄 3개 추가.','24663c7e3c6624'],
+ helix:['A','극광','나선형 관통탄 두 줄을 발사.','42241824182442'],
+ counter:['B','복수의 별','개척자가 피격되면 8방향 반격. 재사용 2초.','5a247e18187e24'],
+ thrift:['D','작업 일지','시설을 지을 때 광물 비용 10% 환급. 최대 50%.','7e425a425a427e'],
+ convoy:['C','수송 열차','매 공세 시작 시 광물 75와 합금 12를 추가 공급.','007c54547e0024'],
+ linkgun:['B','동기화 장치','포탑이 4번째 사격마다 2배 피해.','66425a185a4266'],
+ squad:['C','출정 나팔','병영에서 생산된 병력과 기존 병력의 공격력 +25%.','02060e7e0e0602'],
+ nest:['A','파편 둥지','개척자 탄환에 맞은 적에서 4방향 파편 발생.','81423c18182481'],
+ comet:['C','푸른 꼬리','6회마다 세 방향으로 장거리 광선 발사.','03070c18306040'],
+ reserve:['D','예비 탄창','체력이 절반 이하일 때 연사 +70%.','3c24247e5a5a7e'],
+
  laser:['A','새벽 절단기','사격 시 모든 적을 관통하는 즉발 광선을 함께 발사. 중첩당 광선 피해 65%.','0040037eff4200'],
  guide:['B','나침반','날아가는 탄환을 방향키로 조종. 중첩 시 회전 가속.','18243cdb182418'],
  seeker:['A','추적 나방','탄환이 가까운 적을 추적. 중첩 시 회전 가속.','81425a3c5a4224'],
@@ -153,4 +174,40 @@ combos.push(
  ['저격수','sniper','needle','장거리 보너스 기준 60으로 감소'],
  ['과부하','static','pulse','정지 사격 시 연사 +50%'],
  ['추격전','seeker','sprint','추적 범위 2배']
+);
+
+Object.assign(buildings,{
+ mortar:{name:'박격포',cost:110,metal:20,hp:145,range:225,key:'8',gun:[56,1.85],hint:'반경 55에 폭발 피해'},
+ icegun:{name:'빙결탑',cost:75,metal:12,hp:135,range:148,key:'9',gun:[12,.85],hint:'주변 적을 2.5초 둔화'},
+ tesla:{name:'전격탑',cost:105,metal:22,hp:145,range:140,key:'0',gun:[27,.86],hint:'근처 적 3기까지 연쇄 감전'},
+ rail:{name:'궤도포',cost:135,metal:30,hp:130,range:263,key:'-',gun:[89,1.65],hint:'일직선 관통 · 장거리 저격'},
+ workshop:{name:'수리소',cost:95,wood:20,hp:140,range:115,key:'=',hint:'주변 시설 1곳을 매초 12 수리'},
+ beacon:{name:'중계탑',cost:85,wood:20,hp:120,range:125,key:'V',hint:'주변 포탑 연사 +25% · 최고 단계만 적용'},
+ depot:{name:'보급소',cost:75,wood:20,hp:150,range:128,key:'B',hint:'주변 병력 공격력 +30% · 최고 단계만 적용'}
+});
+buildings.core.gun=[12,.68];
+buildings.turret.gun=[22,.45];
+buildings.turret.hint='단일 표적 연속 사격';
+Object.assign(buildings.mine,{cost:30,wood:5,hint:'일반 지면 +2.5/초 · 광맥 +5/초'});
+buildings.wall.hint='드래그로 연속 배치 · 개척자 통과 가능';
+buildings.barracks.hint='7종 훈련 · 우클릭으로 집결지 지정';
+buildings.mill.hint='목재 +1.3/초';
+buildings.forge.hint='합금 +0.48/초';
+buildings.core.hint='광물 +2.5/초 · 주변 개척자 회복';
+Object.assign(troops,{
+ doctor:{name:'의무병',price:55,time:7,stats:[65,6,84,110],delay:.85,hint:'아군 1인 초당 12 회복'},
+ bomber:{name:'척탄병',price:65,time:9,stats:[85,31,63,126],delay:1.3,hint:'반경 47 폭발'},
+ lancer:{name:'공성병',price:90,time:12,stats:[145,27,59,100],delay:.92,hint:'적 건물 피해 3배'}
+});
+troops.guard.hint='받는 피해 35% 감소';
+troops.scout.hint='광물 상자 자동 회수';
+troops.soldier.hint='저비용 연속 사격';
+troops.ranger.hint='장거리 저격';
+combos.push(
+ ['광산 도시','coinShot','drill','광물 획득 확률 50%'],
+ ['점화탄','kiln','ember','불꽃탄 주기 5회 → 3회'],
+ ['쌍극성','helix','fork','나선탄 위력 2배'],
+ ['비상 포대','reserve','counter','반격 재사용 1초'],
+ ['유성 궤도','comet','laser','세 갈래 광선 주기 6회 → 4회'],
+ ['증원 작전','convoy','squad','공세마다 목재 30 추가']
 );
