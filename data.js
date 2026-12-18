@@ -82,9 +82,9 @@ export function dimensions(cols){
   width=cols;
   height=cols*2/3;
 }
-export function wildMap(){
+export function wildMap(rng=Math.random){
   const map=Array(width*height).fill(0);
-  const random=n=>Math.floor(Math.random()*n);
+  const random=n=>Math.floor(rng()*n);
   for(let k=0;k<width*height/36;k++){
     const x=random(width),y=random(height),tile=1+random(3);
     const radius=1+random(3);
@@ -112,3 +112,45 @@ export function wallPath(from,to){
   }
   return cells;
 }
+
+export const arsenal={
+ laser:['A','새벽 절단기','사격 시 모든 적을 관통하는 즉발 광선을 함께 발사. 중첩당 광선 피해 65%.','0040037eff4200'],
+ guide:['B','나침반','날아가는 탄환을 방향키로 조종. 중첩 시 회전 가속.','18243cdb182418'],
+ seeker:['A','추적 나방','탄환이 가까운 적을 추적. 중첩 시 회전 가속.','81425a3c5a4224'],
+ giant:['C','초거성','탄환 반경 +4, 피해 +5.','183c7eff7e3c18'],
+ back:['D','후방 거울','뒤로 피해 80% 추가 사격.','10247eff7e2410'],
+ cross:['B','분기 철도','좌우 직각으로 65% 탄환 발사.','185a3cff3c5a18'],
+ nova:['A','백야','네 번째 사격마다 12방향으로 65% 탄막 발사.','994224db244299'],
+ burst:['B','연발 래칫','최대 두 발까지 0.09초 간격의 후속탄 추가.','000049db924900'],
+ wavegun:['C','파동 발진기','두 개의 굽이치는 보조탄을 발사.','00324c00324c00'],
+ ember:['C','불씨','적을 3초간 불태워 초당 6 피해.','081c163e7e6c38'],
+ toxin:['C','녹슨 송곳','적을 5초간 부식시켜 초당 4 피해.','3c425aa57e2418'],
+ blast:['B','폭발 리벳','적중 지점 반경 50에 45% 추가 범위 피해.','2442187e184224'],
+ bounce:['C','고무 탄두','지형에서 한 번 반사되고 잔여 거리가 늘어남.','001122447e4000'],
+ returner:['B','갈고리달','최대 거리에서 돌아오며 다시 타격.','1c20604062241c'],
+ satellite:['A','위성 편대','발사할 때 회전하는 위성에서도 평행 사격.','1e214599a1827c'],
+ sniper:['B','철갑 말뚝','120 거리 이상 날아간 탄환 피해 +80%.','1800187e181818'],
+ drillbit:['C','나선촉','관통 +1, 관통한 적마다 피해 +30%.','7e183c18181808'],
+ lucky:['D','금빛 동전','탄환마다 20% 확률로 두 배 피해.','3c4299a599423c'],
+ fan:['B','부채꼴 탄창','매번 짧은 산탄 4발을 40% 위력으로 발사.','00815a24181818'],
+ flare:['C','구조 신호','여섯 번째 사격마다 3배 크기와 피해의 포탄 발사.','183c7e18182442'],
+ static:['D','정전기','정지 사격 중 피해 +45%.','00183c7e001818'],
+ sprint:['D','주행 발전기','이동 사격 중 55% 위력의 평행탄 추가.','00482412482400'],
+ finish:['C','붉은 표식','체력 35% 이하인 적에게 탄환 피해 +80%.','427e5a245a7e42'],
+ gravity:['B','특이점','탄환에 맞은 적을 0.35초 동안 속박.','3c42819981423c'],
+ vortex:['B','회전 코일','사격할 때마다 방향이 회전하는 2발 추가.','3c428d95b1423c'],
+ needle:['D','은바늘','탄속 +25%, 사거리 +40, 피해 +3.','01020408102040']
+};
+for(const [key,[tier,name,desc]] of Object.entries(arsenal))modules[key]={tier,name,desc};
+combos.push(
+ ['태양풍','laser','giant','광선 폭 2배'],
+ ['유성우','nova','burst','방사 주기 4회 → 3회'],
+ ['산성 폭풍','toxin','ember','부식과 화상이 겹치면 지속 피해 2배'],
+ ['산탄 제어','fan','guide','산탄 사거리 2배'],
+ ['천체 궤도','vortex','satellite','회전탄 2발 추가'],
+ ['반사광','laser','bounce','반대 방향으로 광선 추가'],
+ ['차원 균열','blast','gravity','폭발 반경 +30'],
+ ['저격수','sniper','needle','장거리 보너스 기준 60으로 감소'],
+ ['과부하','static','pulse','정지 사격 시 연사 +50%'],
+ ['추격전','seeker','sprint','추적 범위 2배']
+);
