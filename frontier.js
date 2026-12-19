@@ -58,7 +58,7 @@ export function weather(b,dt){
      const list=s.sky==='폭우'?[s.hero,...(s.others||[]),...s.enemies.slice(0,2)]:s.enemies.slice(-4);
      for(const u of list)if(u.hp>0)s.strikes.push({x:u.x,y:u.y,r:41,at:s.time+1.35,meteor:s.sky==='유성우'});
    }
-   if(s.sky==='자기 폭풍')for(const f of s.enemies)if(!f.boss)f.chill=2.5;
+   if(s.sky==='자기 폭풍')for(const f of s.enemies)f.chill=Math.max(f.chill||0,2.5);
  }
  s.strikes=s.strikes.filter(p=>{
    if(s.time<p.at)return true;

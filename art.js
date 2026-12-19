@@ -434,6 +434,16 @@ export function draw(ctx,mini,terrain,battle,cam,ui){
     for(const r of [p.r,p.r*Math.max(.01,Math.min(1,p.at-s.time))]){ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.stroke();}
   }
   for(const u of [...s.enemies,...s.bases]){
+    if(u.fracture>0)block(ctx,'#c3ef6c',u.x+6,u.y-23,6,3);
+    if(!u.boss){
+      const status=u.freeze>0?'빙결':u.stun>0?'기절':u.charm>0?'매혹':u.fear>0?'공포':u.root>0?'속박':'';
+      if(status){
+        ctx.save();ctx.font='11px Ash,monospace';ctx.textAlign='center';
+        block(ctx,'#10152ddc',u.x-14,u.y-38,28,13);
+        ctx.fillStyle=u.freeze>0?'#92f5ff':u.charm>0?'#ff9ddc':'#ffdb72';
+        ctx.fillText(status,u.x,u.y-28);ctx.restore();
+      }
+    }
     if(u.burn>0||u.acid>0)block(ctx,u.burn>0?'#ff6b35':'#bcff49',u.x-4,u.y-23,8,3);
     const w=u.wind;
     if(!w)continue;

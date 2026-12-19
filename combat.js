@@ -1,5 +1,30 @@
 import {index,loadouts,equipped} from './data.js';
 const tau=2*Math.PI;
+const disables=['freeze','root','stun','fear','charm'];
+export function slowFactor(t){
+ if(!(t.chill>0))return 1;
+ if(!t.boss)return .6;
+ return t.wave===50||t.zone||t.march||t.id===-2?.9:.8;
+}
+// Return a multiplier so a resisted freeze stays part of the original hit.
+export function inflict(t,kind,duration,source){
+ if(disables.includes(kind)){
+   if(t.boss)return kind==='freeze'?1.5:1;
+   if(t.id<0)return 1;
+   if(kind==='fear'){
+     t.flee=Math.atan2(t.y-source.y,t.x-source.x);
+   }
+   if(kind==='fear'||kind==='charm'){t.wind=null;t.dash=0;}
+ }
+ t[kind]=Math.max(t[kind]||0,duration);
+ return 1;
+}
+function ageEffects(t,dt){
+ for(const key of disables)if(t[key]>0)t[key]=t.boss?0:Math.max(0,t[key]-dt);
+ if(t.chill>0)t.chill=Math.max(0,t.chill-dt);
+ if(t.fracture>0)t.fracture=Math.max(0,t.fracture-dt);
+}
+
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function turn(p,a,step){
  const t=Math.atan2(p.dy,p.dx);
@@ -62,14 +87,14 @@ export function volley(b){
    if(key==='swarm'&&round%2===0)for(let j=-1;j<=1;j++)shoot(a+j*.85,1.3,{seekFast:true,color:'#befe79',left:st.range*1.6});
    if(key==='winter'&&round%5===0){
      b.effects.push({kind:'burst',color:'#91fbff',r:145,x:h.x,y:h.y,life:.23});
-     for(const u of s.enemies)if(u.hp>0&&dist(u,h)<145){u.root=1.2;b.damage(h,u,st.damage,true,'arc');}
+     for(const u of [...s.enemies,...s.bases])if(u.hp>0&&dist(u,h)<145)b.damage(h,u,st.damage*inflict(u,'freeze',1.2,h),true,'arc');
    }
    if(key==='sun'&&round%6===0)for(let j=0;j<8;j++)ray(b,h,a+j*tau/8,st.range*1.2,6,'#ffb546',st.damage*1.35);
  }
  const front=m.lure||m.needleRain||h.role==='tracker'?b.nearest(h,[...s.enemies,...s.bases],st.range):null;
  if(front){
    const angle=Math.atan2(front.y-h.y,front.x-h.x);
-   if(m.lure||h.role==='tracker')shoot(angle,.65*((m.lure||0)+(h.role==='tracker'?1:0)),{color:'#85ff98'});
+   if(m.lure||h.role==='tracker')shoot(angle,.65*((m.lure||0)+(h.role==='tracker'?1:0)),{color:m.lure&&m.orbit&&n%5===0?'#ff8cdb':'#85ff98',charm:!!(m.lure&&m.orbit&&n%5===0)});
    if(m.needleRain&&n%6===0)for(let i=0;i<5;i++)shoot(angle,.66*m.needleRain,{delay:i*.07,color:'#74d5ff',r:3});
  }
  if(m.sunwheel&&n%5===0)for(let i=0;i<16;i++)shoot(n+i*tau/16,.45*m.sunwheel,{delay:(i%2)*.13,bend:i%2?1:-1,color:i%2?'#ff855c':'#ffd855'});
@@ -78,7 +103,10 @@ export function volley(b){
  if(m.iris&&n%8===0)for(let i=0;i<(m.laser?8:4);i++)ray(b,h,a+i*tau/(m.laser?8:4),st.range,4,'#fc8aff',st.damage*m.iris);
  if(m.drum&&n%7===0){
    b.effects.push({kind:'burst',r:100,life:.24,x:h.x,y:h.y,color:'#ffd16b'});
-   for(const t of s.enemies)if(t.hp>0&&dist(t,h)<100)b.damage(h,t,55*m.drum,true,'impact');
+   for(const t of s.enemies)if(t.hp>0&&dist(t,h)<100){
+     if(m.nova)inflict(t,'fear',1.6,h);
+     b.damage(h,t,55*m.drum,true,'impact');
+   }
  }
  if(m.reverse&&n%3===0)ray(b,h,a+Math.PI,st.range*1.7,4,'#ffda76',st.damage*1.5*m.reverse);
  if(m.embershot)shoot(a,.55*m.embershot,{ignite:true,slow:.55,color:'#ff6c34',r:6});
@@ -107,7 +135,10 @@ export function volley(b){
  if(m.quakeShot&&n%5===0){
    const rad=m.gravity?195:115;
    b.effects.push({kind:'burst',r:rad,life:.24,x:h.x,y:h.y,color:'#ebacff'});
-   for(const t of s.enemies)if(t.hp>0&&dist(t,h)<rad)b.damage(h,t,st.damage*3*m.quakeShot,true,'impact');
+   for(const t of s.enemies)if(t.hp>0&&dist(t,h)<rad){
+     if(m.hammer)inflict(t,'stun',1,h);
+     b.damage(h,t,st.damage*3*m.quakeShot,true,'impact');
+   }
  }
  if(m.spindle&&n%(m.pulse?4:7)===0)for(let i=0;i<12;i++)shoot(a+i*tau/12,.64*m.spindle,{bend:1,delay:i*.04,color:'#fd78ef'});
  if(m.ricochetX&&n%2===0)shoot(a,m.ricochetX,{electric:true,pierce:2,color:'#a9ffff'});
@@ -127,7 +158,7 @@ export function volley(b){
  if(m.kiln&&n%(m.ember?3:5)===0)for(let i=-2;i<=2;i++)shoot(a+i*.33,.7*m.kiln,{ignite:true,color:'#ff582f'});
  if(m.spear&&n%2===0)shoot(a,1.3*m.spear,{left:st.range*2,pierce:6,slow:1.45,color:'#ffff56'});
  if(m.metronome&&n%3===0)shoot(a,2*m.metronome,{delay:.25,r:7,color:'#bbdaff'});
- if(m.trap&&n%4===0)for(let i=-1;i<=1;i++)shoot(a+i*.45,.7*m.trap,{freeze:true,color:'#b8fcff'});
+ if(m.trap&&n%4===0)for(let i=-1;i<=1;i++)shoot(a+i*.45,.7*m.trap,{slowHit:true,color:'#b8fcff'});
  if(m.comet&&n%(m.laser?4:6)===0)for(let i=-1;i<=1;i++)ray(b,h,a+i*.36,st.range*1.6,3,'#82baff',st.damage*m.comet);
 
  if(m.laser){
@@ -146,18 +177,22 @@ export function volley(b){
  if(m.sprint&&h.moving)shoot(a,.55*m.sprint,{x:h.x-13*Math.sin(a),y:h.y+13*Math.cos(a)});
  if(m.nova&&n%(m.burst?3:4)===0)for(let i=0;i<12;i++)shoot(i*tau/12,.65*m.nova);
  if(m.vortex)for(let i=0;i<(m.satellite?4:2);i++)shoot(n*.63+i*tau/(m.satellite?4:2),.6*m.vortex);
- if(m.satellite)shoot(a,m.satellite,{x:h.x+23*Math.cos(s.time*3),y:h.y+23*Math.sin(s.time*3)});
+ if(m.satellite){
+   const moon={x:h.x+23*Math.cos(s.time*3),y:h.y+23*Math.sin(s.time*3)};
+   shoot(a,m.satellite,moon);
+   if(m.laser)ray(b,moon,a,st.range,3,'#49ffbc',st.damage*.55*m.satellite);
+ }
  if(m.flare&&n%6===0)shoot(a,3*m.flare,{r:radius*3,color:'#ff4b28'});
 }
 export function advance(b,dt,extra=false){
- const s=b.state,m=s.items,h=s.hero,targets=[...s.enemies,...s.bases],speed=b.stats().velocity;
+ const s=b.state,m=s.items,h=s.hero,targets=[...s.enemies,...s.bases],speed=b.stats().velocity,stBoost=b.stats().boost;
  if(!extra)for(const t of targets){
    if(t.burn>0||t.acid>0){
      const both=t.burn>0&&t.acid>0;
      t.hp-=(t.id===-2?1-b.shield():1)*dt*((t.burn>0?6*(m.ember||1):0)+(t.acid>0?4*(m.toxin||1):0))*(both?2:1);
      t.burn=(t.burn||0)-dt;t.acid=(t.acid||0)-dt;
    }
-   t.root=Math.max(0,(t.root||0)-dt);
+   ageEffects(t,dt);
  }
  function detonate(p){
    const r=m.blast?68:42;
@@ -197,18 +232,32 @@ export function advance(b,dt,extra=false){
        if(p.warhead){p.dead=true;break;}
        const power=p.power*(1+(p.travel<85?.45*(m.pin||0):0))*(1+(t.chill>0?.6*(m.icepick||0)*(m.frost?2:1):0))*(1+(p.travel>=(m.needle?60:120)?.8*(m.sniper||0):0))*
          (1+.3*(m.drillbit||0)*p.hits.length)*(1+(t.hp/t.maxHp<=.35?.8*(m.finish||0):0));
-       b.damage(h,t,power,true,'impact');
+       const bonus=p.freeze?inflict(t,'freeze',.85,h):1;
+       if(p.charm)inflict(t,'charm',2.4,h);
+       if(p.slowHit||p.freeze)inflict(t,'chill',3,h);
+       if(m.gravity)inflict(t,'root',.35*m.gravity,h);
+       b.damage(h,t,power*bonus,true,'impact');
+       if(p.freeze&&m.split&&!p.iceChip){
+         const angle=Math.atan2(p.dy,p.dx);
+         for(const k of [-1,1])if(b.shots.length<320)b.shots.push({
+           x:t.x,y:t.y,dx:Math.cos(angle+k*.7),dy:Math.sin(angle+k*.7),power:power*.48,left:110,r:4,
+           color:'#99edff',bounce:0,hits:[t.id],travel:0,fragment:true,freeze:true,iceChip:true
+         });
+       }
        if(p.crystal)shards(b,t,p.power*.52,m.nest?12:7,t.id);
        if(p.electric)ray(b,t,Math.atan2(p.dy,p.dx),120,3,'#8cefff',p.power*(m.chain?1:.5));
        if(m.ember||p.ignite)t.burn=3;
-       if(p.freeze)t.chill=3;
+
        if(m.coinShot&&b.random()<(m.drill?.5:.25))s.ore+=4*m.coinShot;
        if(m.nest&&!p.fragment)shards(b,t,p.power*.36*m.nest,4,t.id);
        if(m.toxin)t.acid=5;
-       if(m.gravity)t.root=.35*m.gravity;
+       if(m.toxin&&m.auger)inflict(t,'fracture',4,h);
        if(m.blast){
          const radius=m.gravity?80:50;
-         for(const other of targets)if(other!==t&&other.hp>0&&dist(t,other)<radius)other.hp-=(other.id===-2?1-b.shield():1)*power*.45*m.blast*b.stats().boost;
+         for(const other of targets)if(other!==t&&other.hp>0&&dist(t,other)<radius){
+           other.hp-=(other.id===-2?1-b.shield():1)*power*.45*m.blast*stBoost*(other.fracture>0?1.2:1);
+           if(m.toxin)inflict(other,'acid',5,h);
+         }
          b.effects.push({kind:'burst',x:t.x,y:t.y,r:radius,life:.24});
        }
        p.hits.push(t.id);
@@ -220,6 +269,7 @@ export function advance(b,dt,extra=false){
    if(p.warhead&&(p.dead||p.left<=0)){detonate(p);continue;}
    if((p.left<=0||p.dead&&p.knife)&&(m.returner||p.knife)&&!p.returning&&(!p.dead||p.knife)){
      p.dead=false;p.returning=true;p.left=dist(h,p)+40;p.hits=[];
+     if(m.returner&&m.ember){p.power*=1.5;p.color='#ff5629';p.ignite=true;}
      p.power*=p.knife?1+(m.returner||0):m.returner;
    }
  }
@@ -230,7 +280,8 @@ export function hostile(b,u,target,dt){
  const s=b.state;
  if(u.dash>0){
    const ox=u.x,oy=u.y;
-   b.move(u,Math.cos(u.aim)*dt*350,Math.sin(u.aim)*dt*350);
+   const step=dt*350*slowFactor(u);
+   b.move(u,Math.cos(u.aim)*step,Math.sin(u.aim)*step);
    u.dash-=dt;
    const v=b.nearest(u,[...s.buildings,s.hero,...(s.others||[]),...s.friends],23);
    if(v){b.damage(u,v,u.power*1.35,false,'red');u.dash=0;}

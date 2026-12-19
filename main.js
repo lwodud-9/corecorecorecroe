@@ -436,7 +436,7 @@ function showOwned(event){
   if(!id)return;
   const items=battle.state.items;
   const links=battle.synergies().filter(([,a,b])=>a===id||b===id);
-  itemCard(detail,id,links.map(link=>link[0]).join(' · ')||'보유 ×'+items[id]);
+  itemCard(detail,id,links.map(link=>link[0]+' — '+link[3]).join(' · ')||'보유 ×'+items[id]);
 }
 lootElement.addEventListener('click',showOwned);
 lootElement.addEventListener('pointerover',showOwned);

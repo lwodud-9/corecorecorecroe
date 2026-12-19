@@ -1,5 +1,5 @@
 import {weather,siege,invasion} from './frontier.js';
-import {shards,advance,volley,hostile,enemyFire} from './combat.js';
+import {inflict,slowFactor,shards,advance,volley,hostile,enemyFire} from './combat.js';
 import {nextStep} from './routes.js';
 import {relics,loadouts,equipped,expansion,training,frontCount,arsenal,size,width,height,index,inMap,terrainAt,generateMap,buildings,tiles,modules,resources,combos,troops,dimensions,wildMap} from './data.js';
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -428,7 +428,8 @@ export class Battle {
       if(source.hp>0&&source.type==='hero'&&mods.heart&&mods.pulse)source.hp=Math.min(source.maxHp,source.hp+1);
     }
     const strike=(a,b,power,kind)=>{
-      if(kind==='arc'&&mods.frost)b.chill=2;
+      if(allied&&b.fracture>0)power*=1.2;
+      if(allied&&kind==='arc'&&mods.frost)inflict(b,'chill',2,a);
       if(b.id===-2)power*=1-this.shield();
       const dealt=Math.min(b.hp,power);b.hp-=dealt;
       this.floatText(b,Math.ceil(dealt),allied?'#ffdf96':'#ff786c');
@@ -437,7 +438,7 @@ export class Battle {
     };
     strike(source,target,damage,impact);
     if(!allied)return;
-    if(this.state.items.frost)target.chill=2*this.state.items.frost;
+    if(mods.frost)inflict(target,'chill',2*mods.frost,source);
     const items=this.state.items,targets=[...this.state.enemies,...this.state.bases];
     const secondary=this.nearest(target,targets.filter(u=>u!==target),69);
     if(secondary&&items.chain)strike(target,secondary,damage*.4*items.chain,'arc');
@@ -550,7 +551,7 @@ export class Battle {
       const ice=b.type==='icegun',r=ice?62:55;
       this.effects.push({kind:'burst',color:ice?'#6cffff':'#ffba5d',x:t.x,y:t.y,r,life:.24});
       for(const v of targets)if(distance(v,t)<=r&&v.hp>0){
-        if(ice)v.chill=Math.max(v.chill||0,2.5);
+        if(ice)inflict(v,'chill',2.5,b);
         if(v!==t)this.damage(b,v,power*.6,true,'impact');
       }
     }
@@ -727,21 +728,33 @@ export class Battle {
     for(const foe of s.enemies){
       if(foe.hp<=0)continue;
       if(foe.guardBase&&!s.bases.some(v=>v.id===foe.guardBase&&v.hp>0)){foe.hp=0;continue;}
-      foe.chill=Math.max(0,(foe.chill??0)-dt);
+      const pace=foe.speed*(s.sky==='질풍'?1.2:1)*slowFactor(foe);
+      if(!foe.boss){
+        if(foe.freeze>0||foe.stun>0||foe.root>0)continue;
+        if(foe.charm>0){
+          const victim=this.nearest(foe,s.enemies.filter(v=>v!==foe&&!(v.charm>0)),175);
+          if(victim)this.hit(foe,victim,foe.power,.65,true);
+          continue;
+        }
+        if(foe.fear>0){
+          this.move(foe,Math.cos(foe.flee)*pace*dt,Math.sin(foe.flee)*pace*dt);
+          continue;
+        }
+      }
       const targets=[hero,...(s.others||[]),...s.friends,...s.buildings];
       const adjacent=this.byCell.get(index(cell(hero.x),cell(hero.y)));
       const attack=adjacent?.type==='wall'&&distance(foe,adjacent)<foe.range?adjacent:this.nearest(foe,targets,foe.range);
       const radius={runner:134,heavy:126,raider:108,caster:164,sniperBot:192}[foe.type]||foe.range;
       const mark=this.nearest(foe,targets,Math.max(radius,foe.range));
-      if(foe.march&&core&&distance(foe,core)>270&&!foe.wind&&!foe.dash&&!this.nearest(foe,s.buildings,50)){this.walk(foe,core,dt,foe.speed,true);continue;}
-      if(foe.root>0||hostile(this,foe,mark,dt))continue;
+      if(foe.march&&core&&distance(foe,core)>270&&!foe.wind&&!foe.dash&&!this.nearest(foe,s.buildings,50)){this.walk(foe,core,dt,pace,true);continue;}
+      if(hostile(this,foe,mark,dt))continue;
       if(attack&&distance(attack,foe)<36)this.hit(foe,attack,foe.power,.82);
       else {
         const guard=foe.guardBase&&s.bases.find(v=>v.id===foe.guardBase);
 
         const goal=foe.hunter?(this.nearest(foe,[hero,...(s.others||[])],Infinity)||core):foe.march?core:guard?(distance(foe,guard)>205?guard:this.nearest(foe,targets.filter(v=>distance(guard,v)<240),265)):this.nearest(foe,[hero,...(s.others||[]),...s.friends],108)??core??hero;
         if(!goal)continue;
-        this.walk(foe,goal,dt,foe.speed*(s.sky==="질풍"?1.2:1)*(foe.chill>0?.6:1),true);
+        this.walk(foe,goal,dt,pace,true);
       }
     }
     siege(this);
