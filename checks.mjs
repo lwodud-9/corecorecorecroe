@@ -4,7 +4,7 @@ import {modules,terrainAt} from './data.js';
 const keys=new Set();
 const step=(b,n)=>{for(let i=0;i<n;i++)b.tick(1/30,keys);};
 const late=new Battle();
-step(late,749);assert.equal(late.state.status,'playing');step(late,1);assert(late.state.timeout);
+step(late,749);assert.equal(late.state.status,'playing');step(late,1);assert(late.state.hunted);assert(late.state.enemies.length>=4);assert.equal(late.state.status,'playing');step(late,1200);assert.equal(late.state.status,'lost');
 const b=new Battle(),s=b.state;
 for(const d of [...s.bases,...s.drops])assert(b.ground(Math.floor(d.x/32),Math.floor(d.y/32)),JSON.stringify(d));
 assert(!b.build('core',9,15));assert(!b.build('wall',10,16));
@@ -12,7 +12,7 @@ assert(!b.passable(10,16));
 keys.add('d');step(b,16);keys.clear();assert(s.hero.x>352);
 assert(!b.build('mill',10,17));assert(!b.build('forge',11,17));
 assert.equal(b.income('wood'),1.58);assert.equal(b.income('metal'),.58);
-assert.equal(Object.keys(modules).length,100);
+assert.equal(Object.keys(modules).length,120);
 for(const id of Object.keys(modules))assert('ABCD'.includes(modules[id].tier));
 for(const n of [0,2,4]){
   const test=new Battle(),v=test.state;

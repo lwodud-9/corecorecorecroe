@@ -318,11 +318,36 @@ aside section[hidden]{display:none!important}
 #log{background:#0b1220;padding:8px;min-height:90px}
 #room [hidden],#radio[hidden],#rank[hidden],#coop[hidden]{display:none}
 @media(max-height:540px){#overlay .modal-actions{gap:4px}#overlay .dialog p{margin:3px 0}#overlay .modal-actions button{min-height:29px;padding:4px}}
+#stats{background:#080f1a5c;border-color:#9ae6cc70;text-shadow:0 1px 2px #07111d,1px 0 2px #07111d;opacity:.85}
+#overlay #sync{font-size:12px;color:#83e2cb;margin:4px 0 8px}
+#hazards{position:absolute;top:32px;left:50%;translate:-50% 0;pointer-events:none;width:min(46%,360px);font:12px Ash,monospace;text-align:center;color:white;z-index:4}
+#climate:not(:empty){display:inline-block;background:#142332de;padding:4px;color:#ffdc8b}
+#bossBars div{background:#160e1eec;margin-top:3px;padding:4px 0 9px;position:relative;text-shadow:1px 1px #1b1122}
+#bossBars div:after{content:"";position:absolute;bottom:1px;left:1%;height:5px;width:98%;background:linear-gradient(90deg,var(--tint) var(--hp),#46263b var(--hp))}
+.map #item-preview[data-grade]:not([data-grade=""]){position:absolute;top:25%;bottom:auto;right:auto;left:50%;translate:-50% 0;pointer-events:none;width:min(310px,64%);padding:10px;background:#101327e6;text-align:center;border:1px solid var(--edge);border-block-width:3px;z-index:8;color:#fff;font-size:13px}
+#item-preview[data-grade=D]{--edge:#aeb9c8}
+#item-preview[data-grade=C]{--edge:#6af4c0;box-shadow:0 0 10px #7bffce44}
+#item-preview[data-grade=B]{--edge:#c296ff;box-shadow:0 0 22px #be75ff88}
+#item-preview[data-grade=A]{--edge:#ffda8c;box-shadow:0 0 34px #ffaf5599,inset 0 0 22px #ed851c42}
+#item-preview[data-grade] strong{font-size:16px;color:var(--edge)}
+.spark{position:absolute;top:30%;left:50%;width:4px;height:4px;background:#fff3b6;box-shadow:0 0 5px #ffc767;z-index:9;pointer-events:none}
+@media(max-width:900px){#radio{top:28px}#radio button{font-size:10px;padding:4px}#hazards{left:4px;translate:0;top:31px;font-size:10px;width:52%}.map #item-preview[data-grade]:not([data-grade=""]){top:30%;padding:5px}}
+#radio{top:auto;bottom:7px;right:8px}
+#hazards{display:flex;flex-direction:column;align-items:center}
+#bossBars{width:100%}
+@media(max-width:950px),(pointer:coarse){
+ #hazards{top:54px;left:4px;translate:none;width:min(47%,280px)}
+ #stats{top:auto;bottom:20%}
+ #hazards:has(#bossBars div)~#stats{bottom:12%}
+ #radio{bottom:4px}
+ #radio button{font-size:11px;padding:5px}
+ #tips{max-width:55%}
+}
 </style></head>
 <body>
 <header><div class="brand"><i>▰</i><div><small>ASHLAND • 01</small><h1>고아지키기</h1></div></div><div class="resources"><div><small><i id="res-ore"></i>광물</small><strong id="ore">0</strong><em id="income"></em></div><div><small><i id="res-wood"></i>목재</small><strong id="wood"></strong><em id="woodRate"></em></div><div><small><i id="res-metal"></i>합금</small><strong id="metal"></strong><em id="metalRate"></em></div><div><small>개척자</small><strong id="health">100 / 100</strong></div><div><small>웨이브</small><strong id="wave">대기 중</strong></div></div><div class="actions"><button id="speed">1×</button><button id="pause">일시정지</button><button id="help">조작법 · H</button><button id="menu">메뉴</button></div></header>
-<main><section class="map"><canvas id="field" width="768" height="512" aria-label="전장"></canvas><div id="radio" hidden><button id="talk">팀 채팅</button><button id="ping">내 위치</button></div><div id="stats"></div><div class="map-top"><span>01 / 잿빛 변경</span><span id="alert" hidden></span><span id="clock">00:00</span></div><div id="planner"><button id="quick">추천 설치</button><button id="defer">공세 +30초</button><button id="summon">조기 출격</button></div><div id="tips"></div><div class="viewTools"><button id="zoom">1.0× 보기</button><button id="screen">전체화면</button><button id="consume">Q 사용</button><button id="pads">조작 설정</button></div>
-<progress id="rushBar" max="1" value="0"></progress><div id="item-preview" class="item-card" hidden></div><div id="toast" role="status"></div><div class="modal" id="overlay"><canvas id="sunset" width="480" height="270"></canvas><div class="dialog"><small>ASHLAND　 /　 잿빛 변경　 v1.0</small><h2 id="headline">고아지키기</h2><p id="intro">25초 안에 본진을 세우세요. 전초기지를 점령해 보호막을 약화하고 동쪽 적 본진을 파괴하세요.</p><div class="modal-actions"><button id="start">새 작전</button><button id="trial">동아리 · 5분 방어전</button><button id="resume">이어하기</button><button id="tutorial">조작법</button><button id="camp">캠프</button><button id="coop" hidden>친구와 협동 ↗</button><button id="rank" hidden>로그인 · 회원가입</button></div></div></div></section>
+<main><section class="map"><canvas id="field" width="768" height="512" aria-label="전장"></canvas><div id="radio" hidden><button id="talk">팀 채팅</button><button id="ping">내 위치</button></div><div id="hazards"><div id="climate"></div><div id="bossBars"></div></div><div id="stats"></div><div class="map-top"><span>01 / 잿빛 변경</span><span id="alert" hidden></span><span id="clock">00:00</span></div><div id="planner"><button id="quick">추천 설치</button><button id="defer">공세 +30초</button><button id="summon">조기 출격</button></div><div id="tips"></div><div class="viewTools"><button id="zoom">1.0× 보기</button><button id="screen">전체화면</button><button id="consume">Q 사용</button><button id="pads">조작 설정</button></div>
+<progress id="rushBar" max="1" value="0"></progress><div id="item-preview" class="item-card" hidden></div><div id="toast" role="status"></div><div class="modal" id="overlay"><canvas id="sunset" width="480" height="270"></canvas><div class="dialog"><small>ASHLAND　 /　 잿빛 변경　 v1.1</small><h2 id="headline">고아지키기</h2><p id="intro">25초 안에 본진을 세우세요. 늦으면 추격대가 몰려옵니다. 전초기지를 점령해 보호막을 약화하고 동쪽 적 본진을 파괴하세요.</p><p id="sync">손님 · 기기 저장</p><div class="modal-actions"><button id="start">새 작전</button><button id="trial">동아리 · 5분 방어전</button><button id="resume">이어하기</button><button id="tutorial">조작법</button><button id="camp">캠프</button><button id="coop" hidden>친구와 협동 ↗</button><button id="rank" hidden>로그인 · 회원가입</button></div></div></div></section>
 <aside><section><div class="section-title">전술 지도</div><canvas id="mini" width="192" height="128" aria-label="미니맵"></canvas></section><section><div class="section-title">현재 목표</div><p id="objective"></p></section><section><div class="section-title">선택 정보</div><div id="inspect">건물이나 병력을 선택하세요.</div></section><section><div class="section-title">획득 모듈</div><div id="links"></div><div id="loot"></div><div id="item-detail" class="item-card" hidden></div></section></aside>
 <section class="bar"><div class="section-title">건설 <span id="build-info"></span></div><div id="filters"></div><div id="build"></div><div class="controls">Space 정지 · T 추천 설치 · G 전군 · H 도움말</div></section><div id="touch">
   <div class="stick" id="walkPad"><span>이동</span><i></i></div>
@@ -360,11 +385,11 @@ aside section[hidden]{display:none!important}
 <form id="joinRoom"><input id="code" inputmode="numeric" placeholder="방 코드 6자리" aria-label="방 코드" pattern="[0-9]{6}" maxlength="6" required><button>참가</button></form>
 <p>같은 기지와 자원, 병력을 공유합니다. 공세마다 각자 장비를 받습니다. 협동에서는 모든 대원을 체험할 수 있습니다.</p></section>
 <section hidden id="waiting"><small>친구에게 이 코드를 알려 주세요</small><h2 id="number"></h2><div id="roster"></div><button id="launch">작전 시작</button></section>
-<p id="roomStatus" role="status"></p><p>한 명이라도 살아 있으면 12초 후 부활합니다. 방장이 나가면 작전이 끝납니다. 싱글 저장과 보상은 그대로 유지됩니다.</p></dialog>
+<p id="roomStatus" role="status"></p><p>한 명이라도 살아 있으면 12초 후 부활합니다. 방장이 나가면 작전이 끝납니다. 가장 낮은 변이로 출전합니다. 승리 시 각자 변이 +1, 싱글 진행은 유지됩니다.</p></dialog>
 <dialog id="comms"><button id="mute">닫기</button><h3>팀 채팅</h3><div id="log"></div><form id="radioForm"><input id="line" maxlength="90" aria-label="팀 메시지" required><button>전송</button></form></dialog>
 <dialog id="board">
 <button id="dismiss">닫기</button><h2>계정 · 변경 순위</h2>
-<p>승리 5,000점 + 방어 차수 × 100 + 처치 수</p>
+<p>첫 로그인 시 이 기기의 손님 기록을 가져옵니다. 로그인하면 싱글 작전과 캠프를 자동 저장합니다. 승리 5,000점 + 방어 차수 × 100 + 처치 수</p>
 <form id="auth"><input id="nick" aria-label="아이디" placeholder="아이디 2~16자" autocomplete="username" required minlength="2" maxlength="16">
 <input id="secret" aria-label="비밀번호" type="password" placeholder="비밀번호 8자 이상" autocomplete="current-password" minlength="8" maxlength="128" required>
 <button value="login">로그인</button><button value="register">회원가입</button></form>
@@ -372,6 +397,8 @@ aside section[hidden]{display:none!important}
 <p id="result" role="status"></p><section id="lobby" hidden><h3>공개 대기실</h3><div id="messages"></div><form id="say"><input id="message" placeholder="메시지 입력" required maxlength="120"><button>보내기</button></form></section><ol id="leaders"></ol></dialog>
 <dialog id="settings"><h3>조이스틱 설정</h3><label>크기 <input id="padSize" type="range" min="65" max="100" value="100"></label><label>투명도 <input type="range" id="fade" min="0" max="70" value="0"></label><button id="done">닫기</button></dialog>
 <dialog id="guide" aria-labelledby="guide-title">
+<p>7차마다 중간 보스가 출격합니다. 50차에는 변이에 따른 군주가 나타납니다. 동쪽 붉은샛에 진입해 최종 보스를 격파하세요. 100차까지 버티면 최종 보스가 체력과 공격력 2배로 직접 진격합니다.</p>
+<p>붉은샛에 먼저 진입해도 됩니다. 폭우의 낙뢰와 지진의 진원은 원으로 표시됩니다. 알약은 작전 내내 유지되는 능력치 상승 또는 하락을 일으킬 수 있습니다.</p>
   <div class="guide-heading"><h2 id="guide-title">작전 조작법</h2><button id="close-guide" type="button" autofocus>닫기 · Esc</button></div>
   <p class="touchHelp">왼쪽 원을 밀어 이동하고 오른쪽 원을 밀어 연사하세요. 빈 땅을 탭해 본진을 설치하고 건설 메뉴에서 시설을 골라 배치하세요. 방벽은 드래그로 이어집니다. 취소 후 건물을 탭하면 강화·수리·철거·생산 메뉴가 열립니다. 전군 또는 드래그로 보병을 선택하고 지시를 누른 뒤 목표를 탭하세요. 정보에서 미니맵과 모듈을 확인하세요.</p><p>적이 떨어뜨린 알약·기어는 E로 줍고 Q로 사용합니다. 부대 선택 후 R을 누르고 지점을 지정하면 공격하며 이동합니다. Ctrl+숫자 1~3으로 부대 지정, Shift+숫자로 불러옵니다.</p><dl>
     <dt><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dt><dd>개척자 이동</dd>
@@ -505,6 +532,26 @@ function wallPath(from,to){
 }
 
 const expansion={
+ loom:['B','무지개 베틀','나선으로 교차하는 색실 탄 2발. 파동과 만나면 4발.','81422418244281'],
+ sickle:['A','달을 베는 낫','2회마다 다중 관통 초승달. 귀환 장치와 결합하면 매번 발사.','1c3060c060301c'],
+ relay:['B','궤도 송신기','세 번째 공격마다 가장 가까운 표적에 광선. 연쇄 시 두 번째 표적도 조준.','1866a55a18183c'],
+ fuse:['B','도화선','매 4번째 사격에 소이탄 3발. 폭발 모듈이 있으면 5발.','0810267e7e7e3c'],
+ orbit:['B','유랑 위성','좌우 회전 포대에서 번갈아 발사. 위성 보유 시 동시 발사.','3c42811981423c'],
+ duet:['C','쌍둥이 별','2회마다 양옆에 평행탄. 복제 사격과 만나면 상시 발동.','66662400246666'],
+ quasar:['A','붉은 성운','6회마다 부채꼴 광선 3줄. 레이저로 5줄까지 확장.','102854fe542810'],
+ prismBomb:['A','유리 핵','3회마다 적중 시 7조각으로 깨지는 탄. 파편이 있으면 12조각.','18bd5a3c5abd18'],
+ rivet:['C','못 주머니','다섯 발마다 전방에 짧은 산탄 7발. 렌즈 장착 시 사거리 2배.','92542810285492'],
+ tide:['B','역류','3회마다 후방에 2발 발사. 유도 장착 시 곧장 표적으로 회전.','7c820e102040fe'],
+ skip:['C','물수제비','추가탄이 벽에 3번 반사. 도탄 장착 시 크기가 커짐.','0204885020807e'],
+ quakeShot:['A','진동추','5회마다 근거리 충격파. 중력 장착 시 범위 증가.','24185abd5a1824'],
+ wick:['D','잔불','네 발마다 대각선 불씨. 화염과 만나면 매번 발사.','08182c543c1824'],
+ spindle:['B','방적기','7회마다 시간차로 뻗는 12갈래 소용돌이. 연사 장착 시 4회.','32498552894926'],
+ ricochetX:['B','초전도 못','짝수 공격의 관통탄이 적중 시 보조 광선을 방출. 감전 시 피해 2배.','183c7e18341830'],
+ snowbell:['C','서리꽃','6회마다 8방향 빙결탄. 냉각과 만나면 12방향.','92447cb67c4492'],
+ eclipseRay:['A','흑점','7회마다 적의 위치에서 십자 광선. 거대탄으로 굵기 증가.','183c66c3663c18'],
+ compass:['C','방위침','3회마다 네 방향을 동시 사격. 십자와 만나면 사선도 발사.','18245abd5a2418'],
+ tooth:['D','송곳니','3회마다 빠른 추가탄. 바늘과 조합 시 관통 5회.','7e7e5a5a422424'],
+ raincoat:['B','먹구름','5회마다 전방에 5발 연속 낙하. 조종 장치로 9발.','0c327eff004a92'],
  sunwheel:['A','일식의 바퀴','사격 5회마다 두 겹의 회전 탄막을 방출.','5a24db81db245a'],
  pin:['C','쐐기','가까운 적에게 탄환 피해 +45%.','183c3c18180808'],
  phalanx:['B','방진','사격 3회마다 평행한 관통탄 5개 발사.','aa55aa55aa55aa'],
@@ -637,6 +684,13 @@ combos.push(
  ['증원 작전','convoy','squad','공세마다 목재 30 추가']
 );
 const classes={
+ weaver:['직조사',120,'색실 쌍탄으로 시작 · 교차 사격 특화'],
+ reaper:['월광 사냥꾼',190,'관통 낫으로 시작 · 체력이 절반 이하면 매번 낫 발사'],
+ oracle:['관측자',170,'송신기 장착 · 정지 중 자동 조준 주기 단축'],
+ pyro:['화공',135,'도화선 장착 · 소이탄을 두 배 자주 발사'],
+ nomad:['방랑자',145,'회전 포대 장착 · 이동 중 좌우 동시 사격'],
+ wardenX:['쌍성 기사',155,'평행탄 장착 · 5회마다 양쪽 추가 광선'],
+ 
  hero:['개척자',0,'첫 제재소 무료 · 목재 상자 수량 2배'],
  warden:['수호자',100,'체력 150 · 본진에서 체력 100%로 1회 부활'],
  tracker:['추적자',140,'사거리 +90 · 가장 가까운 적에게 추가 사격'],
@@ -650,6 +704,14 @@ combos.push(['영구 동토','icepick','frost','둔화된 적에게 추가 피�
  ['벌채반','mulch','spruce','목재 회수량 2배'],['포위망','auger','siegekit','병력의 기지 피해 추가 +60%'],
  ['향유','salt','spring','소모품 무적 시간 +3초'],['비상 소집','nestegg','squad','공세 보병 대신 방패병 배치'],
  ['이중성','iris','laser','홍채 광선이 8방향으로 발사']);
+
+combos.push(...[
+ ['색실 폭풍','loom','wavegun','나선탄 4발'],['삭월','sickle','returner','매번 관통 낫 발사'],['낙뢰망','relay','chain','두 적에게 광선'],['화약고','fuse','blast','화염탄 5발'],
+ ['쌍궤도','orbit','satellite','회전 포대 동시 발사'],['겹별','duet','echo','매번 평행탄'],['홍련','quasar','laser','광선 5줄'],['산산조각','prismBomb','nest','유리 핵 파편 12개'],
+ ['장총열','rivet','lens','산탄 사거리 2배'],['역방향 추적','tide','seeker','후방 탄 고속 유도'],['돌팔매','skip','bounce','도탄 크기 증가'],['지각 붕괴','quakeShot','gravity','충격파 범위 증가'],
+ ['산불','wick','ember','매번 불씨 발사'],['급류','spindle','pulse','회전탄 주기 단축'],['뇌관','ricochetX','chain','광선 피해 2배'],['겨울 정원','snowbell','frost','빙결탄 12방향'],
+ ['개기일식','eclipseRay','giant','굵은 십자 광선'],['팔방진','compass','cross','8방향 발사'],['상어 이빨','tooth','needle','관통 5회'],['소나기','raincoat','guide','9발 낙하']
+]);
 
 const tau=2*Math.PI;
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -703,6 +765,36 @@ function volley(b){
  if(m.scissor)for(const k of [-1,1])shoot(a-k*.23,.8*m.scissor,{x:h.x-k*19*Math.sin(a),y:h.y+k*19*Math.cos(a),pierce:2,color:'#84ffe1'});
 
  const pair=[-1,1];
+ const aimList=m.relay||m.eclipseRay||m.tide?[...s.enemies,...s.bases]:[];
+ const lock=b.nearest(h,aimList,st.range+60);
+ if(m.loom)for(const i of m.wavegun?[-2,-1,1,2]:pair)shoot(a+.08*i,.52*m.loom,{wave:i,color:i>0?'#ff75c4':'#65fff7'});
+ if(m.sickle&&(n%2===0||m.returner||h.role==='reaper'&&h.hp<h.maxHp/2))shoot(a,1.45*m.sickle,{r:12,pierce:10,bend:n%2?.4:-.4,blade:true,color:'#d3baff'});
+ if(m.relay&&lock&&n%(h.role==='oracle'&&!h.moving?2:3)===0){
+   for(const t of [lock,m.chain&&b.nearest(h,aimList.filter(v=>v!==lock),st.range+60)])if(t)ray(b,h,Math.atan2(t.y-h.y,t.x-h.x),st.range+60,3,'#83feff',st.damage*m.relay);
+ }
+ if(m.fuse&&n%(h.role==='pyro'?2:4)===0)for(let i=-2;i<=2;i++)if(m.blast||Math.abs(i)<2)shoot(a+i*.28,.86*m.fuse,{ignite:true,color:'#ff9440'});
+ for(const k of pair){
+   if(m.orbit&&(m.satellite||h.role==='nomad'&&h.moving||k===(n%2?1:-1)))shoot(a,.6*m.orbit,{x:h.x+k*29*Math.cos(s.time*4),y:h.y+k*29*Math.sin(s.time*4),color:'#fe94ff'});
+   if(m.duet&&(m.echo||n%2===0))shoot(a,.62*m.duet,{x:h.x-16*k*Math.sin(a),y:h.y+16*k*Math.cos(a),color:'#fef690'});
+   if(h.role==='wardenX'&&n%5===0)ray(b,h,a+k*.45,st.range,3,'#ffd981',st.damage);
+   if(m.tide&&n%3===0)shoot(a+Math.PI+k*.35,m.tide,{seekFast:true,color:'#66cfff'});
+   if(m.wick&&(m.ember||n%4===0))shoot(a+k*.76,.46*m.wick,{ignite:true,color:'#ff6741'});
+ }
+ if(m.quasar&&n%6===0)for(let i=-2;i<=2;i++)if(m.laser||Math.abs(i)<2)ray(b,h,a+i*.35,st.range*1.4,7,'#ff366e',st.damage*1.7*m.quasar);
+ if(m.prismBomb&&n%3===0)shoot(a,m.prismBomb,{crystal:true,r:10,color:'#7ffffa'});
+ if(m.rivet&&n%5===0)for(let i=-3;i<=3;i++)shoot(a+i*.16,.72*m.rivet,{left:st.range*(m.lens?1:.5),r:3});
+ if(m.skip)shoot(a+.19*(n%2?1:-1),.5*m.skip,{bounce:3,r:m.bounce?10:4,color:'#69dbfa'});
+ if(m.quakeShot&&n%5===0){
+   const rad=m.gravity?195:115;
+   b.effects.push({kind:'burst',r:rad,life:.24,x:h.x,y:h.y,color:'#ebacff'});
+   for(const t of s.enemies)if(t.hp>0&&dist(t,h)<rad)b.damage(h,t,st.damage*3*m.quakeShot,true,'impact');
+ }
+ if(m.spindle&&n%(m.pulse?4:7)===0)for(let i=0;i<12;i++)shoot(a+i*tau/12,.64*m.spindle,{bend:1,delay:i*.04,color:'#fd78ef'});
+ if(m.ricochetX&&n%2===0)shoot(a,m.ricochetX,{electric:true,pierce:2,color:'#a9ffff'});
+ for(const [mod,count,gap] of [['snowbell',m.frost?12:8,6],['compass',m.cross?8:4,3]])if(m[mod]&&n%gap===0)for(let j=0;j<count;j++)shoot(a+tau*j/count,.65*m[mod],{freeze:mod==='snowbell',color:mod==='snowbell'?'#8dffff':'#ffde65'});
+ if(m.eclipseRay&&lock&&n%7===0)for(let i=0;i<4;i++)ray(b,lock,i*tau/4,130,m.giant?10:4,'#e066ff',st.damage*.65*m.eclipseRay);
+ if(m.tooth&&n%3===0)shoot(a,m.tooth,{slow:1.7,pierce:m.needle?5:0,r:3});
+ if(m.raincoat&&n%5===0)for(let i=0;i<(m.guide?9:5);i++)shoot(Math.PI/2,.7*m.raincoat,{x:h.x+110*Math.cos(a)+(i%5-2)*18,y:h.y+110*Math.sin(a)-60,delay:i*.055,left:135,color:'#79b8ff'});
  if(m.haloShot)for(let i=0;i<6;i++)shoot(a+n*.25+i*tau/6,.36*m.haloShot,{color:'#ffe291',r:3});
  for(const k of pair){
    if(m.fork)shoot(a+k*.45,.68*m.fork,{bend:-k,color:'#feeab4'});
@@ -754,7 +846,7 @@ function advance(b,dt,extra=false){
      if(m.guide&&h.firing)turn(p,h.aim,dt*7*m.guide);
      if(m.seeker){
        const t=b.nearest(p,targets.filter(v=>!p.hits.includes(v.id)),m.sprint?300:150);
-       if(t)turn(p,Math.atan2(t.y-p.y,t.x-p.x),dt*6*m.seeker);
+       if(t)turn(p,Math.atan2(t.y-p.y,t.x-p.x),dt*(p.seekFast?18:6)*m.seeker);
      }
      if(p.bend)turn(p,Math.atan2(p.dy,p.dx)+p.bend*dt*2,1);
      if(p.wave)turn(p,Math.atan2(p.dy,p.dx)+dt*10*p.wave*Math.cos(p.travel/24),1);
@@ -776,6 +868,8 @@ function advance(b,dt,extra=false){
        const power=p.power*(1+(p.travel<85?.45*(m.pin||0):0))*(1+(t.chill>0?.6*(m.icepick||0)*(m.frost?2:1):0))*(1+(p.travel>=(m.needle?60:120)?.8*(m.sniper||0):0))*
          (1+.3*(m.drillbit||0)*p.hits.length)*(1+(t.hp/t.maxHp<=.35?.8*(m.finish||0):0));
        b.damage(h,t,power,true,'impact');
+       if(p.crystal)shards(b,t,p.power*.52,m.nest?12:7,t.id);
+       if(p.electric)ray(b,t,Math.atan2(p.dy,p.dx),120,3,'#8cefff',p.power*(m.chain?1:.5));
        if(m.ember||p.ignite)t.burn=3;
        if(p.freeze)t.chill=3;
        if(m.coinShot&&b.random()<(m.drill?.5:.25))s.ore+=4*m.coinShot;
@@ -813,21 +907,34 @@ function hostile(b,u,target,dt){
    const w=u.wind;
    w.left-=dt;
    if(w.left>0)return true;
-   u.wind=null;u.cool=w.type==='beam'?2.2:1.45;
+   u.wind=null;u.cool=u.boss?(u.hp<u.maxHp*.45?.42:.82):w.type==='beam'?2.2:1.45;
    if(w.type==='dash'){u.dash=w.len/350;return true;}
+   if(u.boss&&w.type==='beam')for(const k of [-1,1])ray(b,u,u.aim+k*.36,w.len,4,u.tint,u.power*.7,true);
    if(w.type==='beam'){ray(b,u,u.aim,w.len,6,'#ff3056',u.power,true);return true;}
-   const count=w.type==='ring'?10:w.type==='fan'?3:1;
+   const ring=w.type==='ring',count=ring?(u.boss?18:10):w.type==='fan'?(u.boss?7:3):1;
    for(let j=0;j<count&&s.bolts.length<400;j++){
-     const angle=u.aim+(count===10?j*tau/10:(j-(count-1)/2)*.32);
-     s.bolts.push({x:u.x,y:u.y,dx:Math.cos(angle),dy:Math.sin(angle),speed:count===10?92:count===1?145:115,
-       left:count===10?260:310,power:u.power*(count===1?1:.7),ring:count===10});
+     const angle=u.aim+(ring?j*tau/count:(j-(count-1)/2)*.32);
+     s.bolts.push({x:u.x,y:u.y,dx:Math.cos(angle),dy:Math.sin(angle),color:u.tint,speed:ring?92:count===1?145:115,
+       left:u.boss?400:ring?260:310,power:u.power*(count===1?1:.7),ring});
    }
    return true;
  }
  if(!target)return false;
  if(u.cool>0)return false;
  u.aim=Math.atan2(target.y-u.y,target.x-u.x);
- const patterns={runner:'dash',caster:'fan',heavy:'ring',sniperBot:'beam',outpost:'fan',raider:'single'};
+ if(u.boss){
+   const phase=u.hp/u.maxHp<.45,seq=u.pattern;
+   let type=seq[u.cycle++%seq.length];
+   if(u.boss==='flux'||u.boss==='eclipse')type=seq[Math.floor(b.random()*seq.length)];
+   if(u.id===-2&&type==='dash')type='fan';
+   if(phase&&u.cycle%2===0)for(let i=0;i<12&&s.bolts.length<390;i++){
+     const ang=i*tau/12+s.time;
+     s.bolts.push({x:u.x,y:u.y,dx:Math.cos(ang),dy:Math.sin(ang),speed:88,left:340,power:u.power*.55,color:u.tint});
+   }
+   const time=(type==='beam'?1.25:.87)*(phase?.8:1);
+   u.wind={type,left:time,time,len:type==='dash'?185:365};return true;
+ }
+ const patterns={medusa:'ring',siegebot:'beam',stalker:'dash',runner:'dash',caster:'fan',heavy:'ring',sniperBot:'beam',outpost:'fan',raider:'single'};
  const type=u.type==='outpost'&&!s.rules.trial?['fan','beam','ring'][(u.cycle=(u.cycle||0)+1)%3]:patterns[u.type]||['ring','beam','fan'][(u.cycle=(u.cycle||0)+1)%3];
  const time=type==='beam'?1.05:type==='dash'?.78:.55;
  u.wind={type,left:time,time,len:type==='dash'?152:type==='beam'?255:170};
@@ -923,6 +1030,103 @@ function nextStep(b,start,end,siege){
  return id==null?null:[id%width-start%width,Math.floor(id/width)-Math.floor(start/width)];
 }
 
+const skies=['폭우','질풍','지진','폭염','유성우','자기 폭풍'];
+const skyNear=(u,v,d)=>Math.hypot(u.x-v.x,u.y-v.y)<d;
+const monarchs={
+ ram:['철갑 산군','#d89652','dash ring dash fan'],
+ eye:['흑요 감시자','#bb87ff','beam fan beam ring'],
+ wasp:['독침 여왕','#a7e96c','fan dash fan ring'],
+ abyss:['잿불의 군주','#ff604a','ring dash fan beam dash'],
+ dawn:['백야의 세라핌','#ffea9a','beam fan ring beam fan'],
+ heart:['맥동하는 성채','#ff4985','ring ring fan dash ring'],
+ flux:['천의 얼굴','#9eeafa','fan dash beam ring'],
+ eclipse:['대식의 황제','#fa375a','dash beam ring fan dash ring beam']
+};
+function bossKind(level,wave,final=false){
+ if(final)return level>=2?'eclipse':'flux';
+ if(wave===50)return ['abyss','dawn','heart'][Math.min(2,level)];
+ const pool=['ram','eye','wasp',...['abyss','dawn'].slice(0,level)];
+ return pool[(wave/7-1)%pool.length];
+}
+function crownBoss(s,t,final){
+ const lv=s.rules.clears||0,kind=bossKind(lv,s.wave,final);
+ const [title,tint,pattern]=monarchs[kind];
+ const hp=Math.round((final?6800:s.wave===50?16500:850+s.wave*115)*(1+.27*lv)*(1+.6*((s.rules.players||1)-1)));
+ Object.assign(t,{boss:kind,title,tint,pattern:pattern.split(' '),maxHp:hp,hp,cool:.35,wind:null,cycle:0,power:final?30+lv*4:s.wave===50?48+4*lv:17+s.wave*.44+lv*2,range:275});
+ if(final){s.red=true;t.zone='붉은샛';}
+}
+function siege(b){
+ const s=b.state;
+ if(s.rules.trial)return;
+ const citadel=s.bases.find(t=>t.id===-2);
+ if(!citadel)return;
+ if(!citadel.boss&&(citadel.hp<=0||[s.hero,...(s.others||[]),...s.friends].some(v=>v.hp>0&&skyNear(v,citadel,235))))crownBoss(s,citadel,true);
+ if((s.wave%7===0||s.wave===50)&&s.wave>0&&s.lastBossWave!==s.wave){
+   if(!b.spawn(citadel,'enemies','heavy'))return;
+   const boss=s.enemies.at(-1);boss.wave=s.lastBossWave=s.wave;
+   crownBoss(s,boss,false);boss.speed=68;
+ }
+}
+function weather(b,dt){
+ const s=b.state;
+ if(s.rules.trial)return;
+ s.nextSky??=100;s.strikes??=[];
+ if(s.time>=s.nextSky){
+   const list=skies.filter(v=>v!==s.lastSky);
+   s.sky=s.lastSky=list[Math.floor(b.random()*list.length)];s.skyEnd=s.time+22;s.nextSky=s.time+105;s.nextStrike=s.time+2;
+ }
+ if(s.time>=s.skyEnd)s.sky=null;
+ if(s.sky&&s.time>=s.nextStrike){
+   s.nextStrike+=4;
+   if(s.sky==='지진'){
+     s.nextStrike=s.skyEnd+1;
+     const pool=s.buildings.filter(v=>v.type!=='core'&&v.hp>0);
+     for(let i=0,n=Math.ceil(pool.length*.09);i<n;i++){
+       const t=pool.splice(Math.floor(b.random()*pool.length),1)[0];
+       s.strikes.push({x:t.x,y:t.y,r:20,at:s.time+2,quake:t.id});
+     }
+   }
+   if(s.sky==='폭우'||s.sky==='유성우'){
+     const list=s.sky==='폭우'?[s.hero,...(s.others||[]),...s.enemies.slice(0,2)]:s.enemies.slice(-4);
+     for(const u of list)if(u.hp>0)s.strikes.push({x:u.x,y:u.y,r:41,at:s.time+1.35,meteor:s.sky==='유성우'});
+   }
+   if(s.sky==='자기 폭풍')for(const f of s.enemies)if(!f.boss)f.chill=2.5;
+ }
+ s.strikes=s.strikes.filter(p=>{
+   if(s.time<p.at)return true;
+   b.effects.push({kind:'burst',r:p.r,x:p.x,y:p.y,life:.27,color:'#93ffff'});
+   if(p.quake){const t=s.buildings.find(v=>v.id===p.quake&&v.type!=='core');if(t)t.hp=0;}
+   else{
+     for(const t of s.enemies)if(skyNear(t,p,p.r))t.hp-=p.meteor?140:70;
+     if(!p.meteor)for(const t of [s.hero,...(s.others||[]),...s.friends])if(t.hp>0&&skyNear(t,p,p.r)&&!(t.safe>s.time))t.hp-=18;
+     b.effects.push({kind:'beam',x:p.x-38,y:p.y-410,tx:p.x,ty:p.y,color:'#baffff',r:5,life:.17});
+   }
+   return false;
+ });
+}
+function invasion(b){
+ const s=b.state;
+ if(!s.built&&!s.rules.trial&&s.time+1e-8>=s.deadline)s.hunted=true;
+ if(s.hunted&&s.time>=(s.huntAt||0)){
+   s.huntAt=s.time+.47;
+   for(const base of s.bases){
+     if(s.enemies.length>=200)break;
+     if(b.spawn(base,'enemies',b.random()<.7?'stalker':'siegebot',s.id)){
+       const u=s.enemies.at(-1);
+       u.hunter=true;u.speed=199;u.power=65;u.hp=u.maxHp=420;
+     }
+   }
+ }
+ if(s.wave<100||s.march||s.rules.trial)return;
+ const base=s.bases.find(v=>v.id===-2);
+ if(!base)return;
+ s.bases=s.bases.filter(u=>u!==base);b.grid();
+ crownBoss(s,base,true);
+ base.id=s.id++;base.type='heavy';base.march=s.march=true;
+ base.maxHp*=2;base.hp=base.maxHp;base.power*=2;base.speed=84;base.wave=100;
+ s.enemies.push(base);
+}
+
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const cell=(value)=>Math.floor(value/size);
 const center=(value)=>value*size+size/2;
@@ -969,14 +1173,16 @@ class Battle {
       const slots=[[30+rand(9),6+rand(6)],[16+rand(10),height-8],[width-7,Math.floor(height/2)+rand(7)]];
       if(!s.rules.trial){
         const rank=options.clears||0;
+        const extra=2*((options.players||1)-1);
         const posts=[[width-18,height-8],[width-17,6],[4,height-11],[6,4],[width-6,height-10],[width-30,Math.floor(height/2)],[width-7,5]];
-        for(const [x,y] of posts.slice(0,frontCount(rank)-2)){
+        const placements=posts.slice(0,frontCount(rank)-2).concat([[46,11],[48,49],[65,18],[26,55],[76,42],[51,30]].slice(0,extra));
+        for(const [x,y] of placements){
           slots.push([x+rand(3)-1,y+rand(3)-1]);
           s.bases.push({id:-slots.length,type:'outpost'});
         }
         for(const base of s.bases){
           const main=base.id===-2;
-          base.hp=base.maxHp=Math.round((main?3850:1050)*(1+.13*rank));
+          base.hp=base.maxHp=Math.round((main?3850:1050)*(1+.13*rank)*(1+.09*extra));
           base.reinforce=0;
         }
       }
@@ -985,7 +1191,7 @@ class Battle {
         base.x=center(x);base.y=center(y);
         for(let j=y-2;j<=y+2;j++)for(let k=x-2;k<=x+2;k++)this.map[index(k,j)]=0;
         for(let k=x;k>=x-x%10;k--)this.map[index(k,y)]=0;
-        if(!options.trial&&options.clears){
+        if(!options.trial&&(options.clears||options.coop)){
           const corridor=y<16?10:Math.floor((height-1)/10)*10;
           for(let v=Math.min(y,corridor);v<=Math.max(y,corridor);v++)this.map[index(x+1,v)]=0;
         }
@@ -1006,6 +1212,7 @@ class Battle {
         }
       }
       for(let i=0;i<this.map.length;i++)if(!visited.has(i)&&[0,4,5].includes(this.map[i]))this.map[i]=2;
+      this.specialist({role:options.role},s.items);
       s.hero.skin=options.skin;
       s.hero.role=options.role||'hero';
       if(options.role==='chemist')s.pocket.push('알약');
@@ -1028,6 +1235,10 @@ class Battle {
     }
     this.grid();
     this.reveal();
+  }
+  specialist(h,items){
+    const gift={weaver:'loom',reaper:'sickle',oracle:'relay',pyro:'fuse',nomad:'orbit',wardenX:'duet'}[h.role];
+    if(gift)items[gift]=1;
   }
   floatText(unit,label,color='#fff4bd'){
     if(this.effects.length<240)this.effects.push({kind:'text',x:unit.x,y:unit.y,label,color,life:.75});
@@ -1122,6 +1333,16 @@ class Battle {
       return '약제사 · 이동 가속 18초 + 연사 2배 15초';
     }
     if(kind==='알약'){
+      const h=s.hero,k=Math.floor(this.random()*11);
+      if(k<8){
+        const sign=k<4?1:-1;
+        if(k>=4&&this.random()<.55){h.hp=Math.min(h.maxHp,h.hp+24);return '체력 24 회복';}
+        const stat=k%4,key=['maxHp','haste','reachPlus','stridePlus'][stat],step=[20,12,30,10][stat];
+        const old=h[key]||0;
+        h[key]=Math.max([40,-55,-90,-50][stat],old+sign*step);
+        if(!stat)h.hp=Math.max(1,Math.min(h.maxHp,h.hp+h[key]-old));
+        return ['최대 체력','공격 속도','사거리','이동 속도'][stat]+' '+(sign>0?'+':'')+(h[key]-old)+(stat%2?'%':'')+' · 이번 작전';
+      }
       if(!roll){
         const heal=Math.min(45,s.hero.maxHp-s.hero.hp);
         s.hero.hp+=heal;return '회복 +'+Math.ceil(heal);
@@ -1171,9 +1392,9 @@ class Battle {
     const moving=this.state.hero.moving&&m.boots&&m.feather;
     return {
       damage:(23+5*(m.giant||0)+3*(m.needle||0)+8*(m.hammer||0)+5*Math.max(0,(m.echo||0)-1))*(this.state.hero.moving?1:1+.45*(m.static||0)),
-      boost:1+.25*(m.crown||0),speed:133*(this.state.effectsUntil.fast>this.state.time?1.5:1)*(1+.15*(m.boots||0)),
-      rate:(this.state.hero.hp<this.state.hero.maxHp/2?1+.7*(m.reserve||0):1)*(this.state.effectsUntil.rapid>this.state.time?2:1)*(1+.35*(m.pulse||0)+(moving?.4:0)+(!this.state.hero.moving&&m.static&&m.pulse?.5:0))/.37,
-      range:210+40*(m.needle||0)+(this.state.hero.role==='tracker'?90:0)+75*(m.lens||0),velocity:320*(1+.25*(m.needle||0)+.3*(m.feather||0))
+      boost:1+.25*(m.crown||0),speed:133*(1+(this.state.hero.stridePlus||0)/100)*(this.state.effectsUntil.fast>this.state.time?1.5:1)*(1+.15*(m.boots||0)),
+      rate:(1+(this.state.hero.haste||0)/100)*(this.state.hero.hp<this.state.hero.maxHp/2?1+.7*(m.reserve||0):1)*(this.state.effectsUntil.rapid>this.state.time?2:1)*(1+.35*(m.pulse||0)+(moving?.4:0)+(!this.state.hero.moving&&m.static&&m.pulse?.5:0))/.37,
+      range:210+(this.state.hero.reachPlus||0)+40*(m.needle||0)+(this.state.hero.role==='tracker'?90:0)+75*(m.lens||0),velocity:320*(1+.25*(m.needle||0)+.3*(m.feather||0))
     };
   }
   reach(b){
@@ -1327,7 +1548,7 @@ class Battle {
   shield(){
     if(this.state.rules.trial)return 0;
     const posts=this.state.bases.filter(v=>v.type==='outpost'&&v.hp>0).length;
-    return .15*Math.min(4,posts)+.05*Math.max(0,posts-4);
+    return .15*Math.min(4,posts)+.036*Math.max(0,posts-4);
   }
   waveItem(){
     const s=this.state;
@@ -1345,7 +1566,7 @@ class Battle {
     const options=places.map(([px,py])=>[cell(base.x)+px,cell(base.y)+py]).filter(([x,y])=>this.passable(x,y));
     if(!options.length)return false;
     const [x,y]=options[offset%options.length];
-    const stats=troops[type]?.stats??{raider:[50,13,70,28],runner:[36,10,112,26],heavy:[170,30,49,35],caster:[68,13,54,164],sniperBot:[79,24,55,192]}[type];
+    const stats=troops[type]?.stats??{raider:[50,13,70,28],runner:[36,10,112,26],heavy:[170,30,49,35],caster:[68,13,54,164],medusa:[88,14,62,180],siegebot:[220,38,41,190],stalker:[67,19,124,90],sniperBot:[79,24,55,192]}[type];
     s[side].push({id:s.id++,type,x:center(x),y:center(y),hp:stats[0],maxHp:stats[0],power:stats[1],speed:stats[2],range:stats[3],cool:0,order:null});
     const unit=s[side].at(-1);
     if(side==='friends'&&base.rally)unit.order={...base.rally};
@@ -1443,7 +1664,7 @@ class Battle {
       for(const base of s.bases){
         const flank=base.id<=-4;
         if(flank&&wave<2)continue;
-        const count=Math.round((flank?.52:1)*pressure*(1+.55*(s.others?.length||0))*(s.rules.double?2:1)*(s.rules.trial?2+wave:Math.min(40,3+wave*2+(base.id===-2?2:0)+(wave%4===0?6:0))));
+        const count=Math.round((flank?.52:1)*pressure*(1+.55*(s.others?.length||0))*(s.rules.double?2:1)*(s.rules.trial?2+wave:Math.min(s.rules.coop?24:40,3+wave*2+(base.id===-2?2:0)+(wave%4===0?6:0))));
         s.lastCount+=count;
         for(let i=0;i<count;i++){
           let type='raider';
@@ -1452,6 +1673,11 @@ class Battle {
           if(i%7===2)type='sniperBot';
           if(i%6===3)type='caster';
           if(s.rules.elite&&i%3===0)type=wave%2?'heavy':'caster';
+          if(!s.rules.trial){
+            if(wave>=3&&i%9===4)type='medusa';
+            if(wave>=5&&i%11===6)type='siegebot';
+            if(wave>=4&&i%8===5)type='stalker';
+          }
           s.pending.push({wave,base:base.id,type,i,at:s.time+.45*i+(i>=Math.ceil(count/2)?3:0)});
         }
       }
@@ -1459,7 +1685,7 @@ class Battle {
     s.pending=s.pending.filter(order=>{
       const base=s.bases.find(b=>b.id===order.base&&b.hp>0);
       if(!base)return false;
-      if(order.at>s.time)return true;
+      if(order.at>s.time||s.enemies.length>=260)return true;
       if(this.spawn(base,'enemies',order.type,order.i)){
         const unit=s.enemies.at(-1);
         unit.wave=order.wave;
@@ -1492,9 +1718,7 @@ class Battle {
     const s=this.state;
     if(s.status!=='playing')return;
     s.time+=dt;
-    if(!s.built&&s.time+1e-8>=s.deadline){
-      s.status='lost';s.timeout=true;return;
-    }
+    if(s.rules.trial&&!s.built&&s.time+1e-8>=s.deadline){s.status='lost';s.timeout=true;return;}
     const hero=s.hero,core=s.buildings.find(u=>u.type==='core');
     let dx=Number(keys.has('d'))-Number(keys.has('a')),dy=Number(keys.has('s'))-Number(keys.has('w'));
     hero.moving=!!(dx||dy);
@@ -1527,12 +1751,12 @@ class Battle {
         }
       }
     }
-    this.rush();
+    this.rush();invasion(this);weather(this,dt);siege(this);
     for(const base of s.bases){
       if(base.hp<=0)continue;
       base.cool=(base.cool??0)-dt;
-      const target=this.nearest(base,[hero,...(s.others||[]),...s.friends,...s.buildings],220);
-      base.power=(base.id===-2?22:13)*(s.rules.trial?1:1.2+.07*(s.rules.clears||0));
+      const target=this.nearest(base,[hero,...(s.others||[]),...s.friends,...s.buildings],base.boss?320:220);
+      if(!base.boss)base.power=(base.id===-2?22:13)*(s.rules.trial?1:1.2+.07*(s.rules.clears||0));
       if(!s.rules.trial&&target&&s.time>=(base.reinforce||0)&&s.enemies.length<220){
         base.reinforce=s.time+18;
         const guards=s.enemies.filter(v=>v.guardBase===base.id).length;
@@ -1548,9 +1772,9 @@ class Battle {
       const order=unit.order;
       const target=(order?.target!=null?[...s.enemies,...s.bases].find(u=>u.id===order.target&&u.hp>0):null);
       const attack=this.nearest(unit,[...s.enemies,...s.bases],unit.range);
-      if(order?.move&&distance(unit,order)>7){this.walk(unit,order,dt,unit.speed);continue;}
+      if(order?.move&&distance(unit,order)>7){this.walk(unit,order,dt,unit.speed*(s.sky==="폭염"?.85:1));continue;}
       if(order?.move)unit.order=null;
-      if(target&&distance(unit,target)>unit.range)this.walk(unit,target,dt,unit.speed);
+      if(target&&distance(unit,target)>unit.range)this.walk(unit,target,dt,unit.speed*(s.sky==="폭염"?.85:1));
       else if(target||attack){
         const victim=target??attack;
         if(unit.cool<=0){
@@ -1562,8 +1786,8 @@ class Battle {
           }
         }
       }
-      else if(order?.follow){const leader=s.others?.find(v=>v.id===order.leader)||hero;if(distance(unit,leader)>36)this.walk(unit,leader,dt,unit.speed);}
-      else if(order&&!order.follow&&distance(unit,order)>6)this.walk(unit,order,dt,unit.speed);
+      else if(order?.follow){const leader=s.others?.find(v=>v.id===order.leader)||hero;if(distance(unit,leader)>36)this.walk(unit,leader,dt,unit.speed*(s.sky==="폭염"?.85:1));}
+      else if(order&&!order.follow&&distance(unit,order)>6)this.walk(unit,order,dt,unit.speed*(s.sky==="폭염"?.85:1));
     }
     for(const foe of s.enemies){
       if(foe.hp<=0)continue;
@@ -1572,21 +1796,24 @@ class Battle {
       const targets=[hero,...(s.others||[]),...s.friends,...s.buildings];
       const adjacent=this.byCell.get(index(cell(hero.x),cell(hero.y)));
       const attack=adjacent?.type==='wall'&&distance(foe,adjacent)<foe.range?adjacent:this.nearest(foe,targets,foe.range);
-      const radius={runner:134,heavy:126,raider:108,caster:164,sniperBot:192}[foe.type];
+      const radius={runner:134,heavy:126,raider:108,caster:164,sniperBot:192}[foe.type]||foe.range;
       const mark=this.nearest(foe,targets,Math.max(radius,foe.range));
+      if(foe.march&&core&&distance(foe,core)>270&&!foe.wind&&!foe.dash&&!this.nearest(foe,s.buildings,50)){this.walk(foe,core,dt,foe.speed,true);continue;}
       if(foe.root>0||hostile(this,foe,mark,dt))continue;
       if(attack&&distance(attack,foe)<36)this.hit(foe,attack,foe.power,.82);
       else {
         const guard=foe.guardBase&&s.bases.find(v=>v.id===foe.guardBase);
 
-        const goal=guard?(distance(foe,guard)>205?guard:this.nearest(foe,targets.filter(v=>distance(guard,v)<240),265)):this.nearest(foe,[hero,...(s.others||[]),...s.friends],108)??core??hero;
+        const goal=foe.hunter?(this.nearest(foe,[hero,...(s.others||[])],Infinity)||core):foe.march?core:guard?(distance(foe,guard)>205?guard:this.nearest(foe,targets.filter(v=>distance(guard,v)<240),265)):this.nearest(foe,[hero,...(s.others||[]),...s.friends],108)??core??hero;
         if(!goal)continue;
-        this.walk(foe,goal,dt,foe.speed*(foe.chill>0?.6:1),true);
+        this.walk(foe,goal,dt,foe.speed*(s.sky==="질풍"?1.2:1)*(foe.chill>0?.6:1),true);
       }
     }
+    siege(this);
     for(const u of [...s.enemies,...s.buildings,...s.bases].filter(u=>u.hp<=0)){
       this.effects.push({kind:'debris',x:u.x,y:u.y,life:.75});
       this.effects.push({kind:'ring',x:u.x,y:u.y,life:.5});
+      if(u.boss&&u.id>0){this.reward(u.title+' 격파');s.ore+=150;}
       if(u.type==='outpost'){s.ore+=105;this.reward('전초기지 점령');}
       if(u.id>0&&s.enemies.includes(u)&&(!u.guardBase||s.bases.some(v=>v.id===u.guardBase&&v.hp>0))){
         if(this.random()<.07)s.drops.push({x:u.x,y:u.y,part:this.random()<.5?'알약':'기어'});
@@ -1627,7 +1854,7 @@ class Battle {
     }
     this.teamRevive?.(core);
     if((hero.hp<=0&&!s.others?.some(h=>h.hp>0))||(s.built&&!s.buildings.some(u=>u.type==='core')))s.status='lost';
-    else if((s.rules.trial&&s.time>=300)||!s.bases.some(u=>u.type==='enemycore'))s.status='won';
+    else if((s.rules.trial&&s.time>=300)||(!s.bases.some(u=>u.type==='enemycore')&&!s.enemies.some(v=>v.boss&&(v.wave===50||v.march))))s.status='won';
     for(const e of this.effects)e.life-=dt;
     this.effects=this.effects.filter(e=>e.life>0);
     this.reveal();
@@ -1845,6 +2072,9 @@ function structure(ctx,b,battle){
   }
 }
 const suits={
+  weaver:['#614a91','#f598fb','#beffff'],reaper:['#343047','#bf97ff','#faedff'],oracle:['#2c6178','#67f2ff','#fffbbe'],
+  pyro:['#933836','#ffa045','#ffeeb8'],nomad:['#277a76','#acffb9','#ffffff'],wardenX:['#937432','#ffe588','#fffdca'],
+  stalker:['#692657','#ff6995','#fffadc'],siegebot:['#5e2935','#ff722f','#ffdc91'],medusa:['#5c369d','#ab85ea','#dfff6c'],
   chemist:['#54946a','#b5ff7d','#ffffff'],
   builder:['#c05731','#ffe883','#b9ffea'],
   captain:['#74489d','#ffba73','#fffec6'],
@@ -1918,6 +2148,11 @@ function actor(ctx,u){
   if(u.role==='captain'){rect('#452966',-9,-17,18,5);rect('#ffdb81',-6,-13,15,2);rect('#e64769',-10,-4,3,12);}
   if(u.role==='warden'){rect('#6aa0ea',-12,-7,6,15);rect('#eaffff',-10,-6,2,10);}
   if(u.role==='tracker'){rect('#d7f35a',-8,-11,16,2);rect('#87bd3a',-9,-17,3,9);}
+  if(u.role==='weaver'||u.type==='medusa')for(let i=-2;i<=2;i++)rect(trim,i*4,-17+Math.abs(i)*2,2,6);
+  if(u.role==='pyro'||u.type==='siegebot'){rect(ink,-12,-15,6,16);rect(trim,-11,-13,4,10);rect(trim,6,-15,7,7);}
+  if(u.role==='reaper'||u.type==='stalker'){rect(trim,-10,-17,3,10);rect(trim,-7,-18,8,3);rect(ink,-5,-5,10,8);}
+  if(u.role==='oracle'){rect(trim,-10,-20,20,2);rect(visor,-2,-22,4,6);}
+  if(u.role==='nomad'||u.role==='wardenX')for(const k of [-1,1]){rect(trim,k*12-2,-14,5,7);rect(visor,k*12-1,-12,3,3);}
   if(u.skin==='halo')rect('#ffda64',-8,-19,16,2);
   if(u.skin==='ice'){rect('#83faff',-10,-13,3,8);rect('#83faff',7,-13,3,8);}
   if(u.variant){
@@ -2045,7 +2280,7 @@ function draw(ctx,mini,terrain,battle,cam,ui){
       block(ctx,'#282f34',o.x-6,o.y,12,3);
       block(ctx,tint,o.x-1,o.y-2,3,6);
     } else {
-      if(o.level||o.id<0)structure(ctx,o,battle);else actor(ctx,o);
+      if(o.boss)monarchArt(ctx,o,s.time);else if(o.level||o.id<0)structure(ctx,o,battle);else actor(ctx,o);
       if(o.id===-2&&battle.shield()>0||o.safe>s.time){
         ctx.save();ctx.strokeStyle='#81f5ff';ctx.setLineDash([5,3]);ctx.beginPath();ctx.arc(o.x,o.y-6,o.id===-2?34:19,0,2*Math.PI);ctx.stroke();ctx.restore();
       }
@@ -2064,6 +2299,18 @@ function draw(ctx,mini,terrain,battle,cam,ui){
   function line(x,y,tx,ty,color,w){
     ctx.strokeStyle=color;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(tx,ty);ctx.stroke();
   }
+  if(s.sky){
+    const wet=s.sky==='폭우',color=wet?'#3295c333':s.sky==='폭염'?'#eb702927':'#846abb16';
+    block(ctx,color,cam.x,cam.y,cam.w,cam.h);
+    for(let j=0;j<90;j++){
+      const x=cam.x+(hash(j,3)+s.time*(wet?60:195))%cam.w,y=cam.y+(hash(3,j)+s.time*(wet?515:28))%cam.h;
+      line(x,y,x+(wet?2:10),y+(wet?12:1),wet?'#74bffa99':'#ffe9b344',1);
+    }
+  }
+  for(const p of s.strikes||[]){
+    ctx.strokeStyle=p.quake?'#ff7546':'#ffff9c';ctx.lineWidth=2;
+    for(const r of [p.r,p.r*Math.max(.01,Math.min(1,p.at-s.time))]){ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.stroke();}
+  }
   for(const u of [...s.enemies,...s.bases]){
     if(u.burn>0||u.acid>0)block(ctx,u.burn>0?'#ff6b35':'#bcff49',u.x-4,u.y-23,8,3);
     const w=u.wind;
@@ -2072,7 +2319,7 @@ function draw(ctx,mini,terrain,battle,cam,ui){
     const progress=1-w.left/w.time;
     if(w.type==='ring'){
       for(let j=0;j<10;j++)block(ctx,red,u.x+Math.cos(u.aim+j*Math.PI/5)*(13+progress*12),u.y+Math.sin(u.aim+j*Math.PI/5)*(13+progress*12),4,4);
-    }else for(const d of w.type==='fan'?[-.32,0,.32]:[0]){
+    }else for(const d of u.boss&&w.type==='beam'?[-.36,0,.36]:w.type==='fan'?(u.boss?[-.96,-.64,-.32,0,.32,.64,.96]:[-.32,0,.32]):[0]){
       const x=u.x+w.len*Math.cos(u.aim+d),y=u.y+w.len*Math.sin(u.aim+d);
       line(u.x,u.y,x,y,red+'42',w.type==='dash'?26:w.type==='beam'?14:5);
       ctx.setLineDash([6,4]);line(u.x,u.y,x,y,progress>.75?'#fff1bc':red,2);ctx.setLineDash([]);
@@ -2089,7 +2336,8 @@ function draw(ctx,mini,terrain,battle,cam,ui){
     if(p.delay>0)continue;
     const color=p.color||(p.ring?'#ff4285':'#ff3636');
     line(p.x,p.y,p.x-p.dx*15,p.y-p.dy*15,color+'82',p.r||6);
-    orb(p.x,p.y,p.r||6,color);
+    if(p.blade){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(s.time*9);for(let i=-4;i<=4;i++)block(ctx,color,i*i*.6-8,i*3,6,4);ctx.restore();}
+    else orb(p.x,p.y,p.r||6,color);
   }
   if(s.items.satellite)orb(s.hero.x+23*Math.cos(s.time*3),s.hero.y+23*Math.sin(s.time*3),5,'#58f6dc');
   for(const e of battle.effects){
@@ -2189,6 +2437,7 @@ function draw(ctx,mini,terrain,battle,cam,ui){
     if(!battle.visible[index(Math.floor(u.x/32),Math.floor(u.y/32))])continue;
     block(mini,u===s.hero?'#f9c57a':u.id<0||s.enemies.includes(u)?'#f48471':'#7bd1bd',u.x/8-1,u.y/8-1,3,3);
   }
+  for(const u of s.enemies)if(u.boss)block(mini,u.tint,u.x/8-4,u.y/8-4,9,9);
   for(const base of s.bases){
     const x=base.x/8,y=base.y/8;
     block(mini,'#421f29',x-4,y-4,9,9);
@@ -2252,6 +2501,40 @@ function skyline(canvas){
  c.save();c.translate(302,211);c.scale(3,3);
  actor(c,{type:'hero',heading:-.35,x:0,y:0});c.restore();
 }
+function monarchArt(ctx,u,t){
+ const wings=['dawn','wasp','flux'].includes(u.boss);
+ const phase=u.hp<u.maxHp*.45;
+ const tint=phase?'#ff4066':u.tint;
+ const gold='#ffeab4',ink='#160f26',dark='#4c213c';
+ const heart=u.boss==='heart',size=u.march?4:u.zone||u.wave===50?3:2;
+ ctx.save();ctx.translate(Math.round(u.x),Math.round(u.y)-Math.round(Math.sin(t*4)*3));ctx.scale(size,size);
+ const px=(color,x,y,w,h)=>block(ctx,color,x,y,w,h);
+ px('#100d2377',-10,5,20,3);
+ for(const k of [-1,1]){
+   ctx.save();ctx.scale(k,1);
+   if(wings){
+     for(let i=0;i<5;i++){
+       const y=-6+i*2+Math.round(Math.sin(t*6+i*.3)*2);
+       px(ink,4,y-1,13-i*2,4);px(tint,5,y,11-i*2,2);px(gold,13-i*2,y,3,1);
+     }
+   }else if(!heart){
+     px(ink,3,-10,6,8);px(ink,7,-15,3,8);px(tint,8,-13,1,6);px(tint,5,-9,4,4);
+     px(ink,7,0,4,6);px(tint,8,1,2,4);px(gold,9,4,1,3);
+   }
+   if(heart){px(dark,1,-12,3,9);px(tint,2,-13,3,6);px(ink,1,-8,6,9);px(tint,2,-7,4,7);}
+   ctx.restore();
+ }
+ for(let i=-6;i<=5;i++){
+   const w=heart?Math.min(7,7-i):Math.min(8,10-Math.abs(i));
+   px(ink,-w-1,i,2*w+2,1);px(i<-3?tint:dark,-w,i,2*w,1);px(tint,-w,i,1,1);
+ }
+ if(u.boss==='ram'||u.boss==='eclipse')for(let i=-2;i<=2;i++)px(gold,i*3,-10+Math.abs(i),1,5);
+ if(u.boss==='dawn'||u.boss==='eye'){px(gold,-7,-11,14,1);px(gold,-5,-13,10,1);}
+ px(ink,-6,-4,12,6);px(tint,-5,-3,10,4);px(gold,-2,-4,4,6);px(ink,-1,-3,2,4);
+ for(let i=-2;i<=2;i++)px(phase?gold:tint,i*2,3,1,2);
+ if(u.boss==='flux'||phase)for(let i=0;i<6;i++)px(tint,Math.round(12*Math.cos(t*2+i*1.05)),Math.round(11*Math.sin(t*2+i*1.05)),2,2);
+ ctx.restore();
+}
 
 // In-memory rotation only. No participants or measurements persisted.
 let deck=[];
@@ -2277,7 +2560,68 @@ function summary(s){
 
 const $=id=>document.getElementById(id);
 const field=$('field'),ctx=field.getContext('2d'),mini=$('mini').getContext('2d');
-const saveKey='goa-frontier-v1';
+const guestKey='goa-frontier-v1';
+let saveKey=guestKey,account=null,revision=0,loadingCloud=false,uploading=false,pendingSlot=null;
+const emptyProfile=()=>({cores:0,clears:0,role:'hero',skin:'plain',owned:['hero','plain']});
+try{account=JSON.parse(sessionStorage.getItem('frontier-account'));}catch{}
+if(account)saveKey=guestKey+'-'+account.name;
+function applySlot(file){
+ profile=file?.profile||emptyProfile();
+ saved=file?.state?.status==='playing'?file.state:null;
+ $('resume').disabled=!saved;
+}
+function statusCloud(t){$('sync').textContent=t;}
+async function upload(){
+ if(uploading||loadingCloud||!pendingSlot||!account)return;
+ uploading=true;
+ const owner=account,slot=pendingSlot,key=saveKey;
+ pendingSlot=null;
+ try{
+   const res=await api('save',{slot,rev:revision});
+   if(account!==owner)return;
+   if(res.rev==null){loadingCloud=true;statusCloud('다른 기기에서 저장됨 · 새로고침 필요');return;}
+   revision=res.rev;
+   if(!pendingSlot)localStorage.removeItem(key+'-pending');
+   statusCloud('☁ '+owner.name+' · 저장 완료');
+ }catch(e){
+   if(owner===account){pendingSlot=pendingSlot||slot;statusCloud('기기에 저장됨 · '+e.message);}
+ }finally{uploading=false;}
+}
+function persist(){
+ const slot={version:1,profile,state:saved};
+ const raw=JSON.stringify(slot);
+ localStorage.setItem(saveKey,raw);
+ if(account){
+   pendingSlot=JSON.parse(raw);
+   localStorage.setItem(saveKey+'-pending',JSON.stringify({revision,slot:pendingSlot}));
+   upload();
+ }
+}
+async function loadCloud(){
+ if(!account)return;
+ const owner=account;
+ loadingCloud=true;
+ statusCloud('☁ 저장 불러오는 중');
+ for(const id of ['start','resume','camp','coop'])$(id).disabled=true;
+ try{
+   const res=await api('load');
+   if(owner!==account)return;
+   revision=res.rev;
+   const pending=JSON.parse(localStorage.getItem(saveKey+'-pending'));
+   const useLocal=pending&&pending.revision===revision;
+   const file=useLocal?pending.slot:res.slot||JSON.parse(localStorage.getItem(saveKey))||JSON.parse(localStorage.getItem(guestKey));
+   applySlot(file);
+   loadingCloud=false;
+   statusCloud('☁ '+owner.name+' · 동기화 완료');
+   if(useLocal||!res.slot)persist();
+   else localStorage.setItem(saveKey,JSON.stringify(file));
+ }catch(e){
+   if(owner===account){applySlot(JSON.parse(localStorage.getItem(saveKey)));statusCloud('동기화 중단 · 다시 로그인하세요');}
+ }finally{
+   if(account===owner){for(const id of ['start','camp','coop'])$(id).disabled=false;$('resume').disabled=!saved;}
+ }
+}
+setInterval(upload,12000);
 const keys=new Set();
 let socket=null,host=false,online=false;
 let commandMode=false;
@@ -2319,8 +2663,7 @@ function notify(message){
 function save(){
   if(!active||battle.state.rules.trial||battle.state.rules.coop)return;
   try {
-    localStorage.setItem(saveKey,JSON.stringify({version:1,state:battle.state,profile}));
-    saved=battle.state.status==='playing'?battle.state:null;
+    saved=battle.state.status==='playing'?battle.state:null;persist();
   } catch {
     notify('브라우저에서 진행 상황을 저장할 수 없습니다.');
   }
@@ -2621,6 +2964,20 @@ function itemCard(element,id,hint=''){
   element.hidden=!id;
   if(!id){element.replaceChildren();return;}
   const item=modules[id];
+  if(element.id==='item-preview'){
+    element.dataset.grade=hint.includes('획득')?item.tier:'';
+    element.getAnimations().forEach(a=>a.cancel());
+    if(element.dataset.grade){
+      const level='DCBA'.indexOf(item.tier);
+      element.animate([{opacity:0,scale:.85},{opacity:1,scale:1.03,offset:.15},{opacity:1,scale:1,offset:.88},{opacity:0,scale:1}],{duration:2500,fill:'forwards'});
+      for(let n=0;n<level*7;n++){
+        const spark=document.createElement('i'),a=n*2.4;
+        spark.className='spark';element.parentElement.append(spark);
+        const radius=45+(n%6)*13;
+        spark.animate([{opacity:1,transform:'translate(0,0)'},{opacity:0,transform:'translate('+Math.cos(a)*radius+'px,'+Math.sin(a)*radius+'px)'}],{duration:550+level*160}).onfinish=()=>spark.remove();
+      }
+    }
+  }
   element.innerHTML='<strong data-tier="'+item.tier+'">'+glyph(id)+item.tier+' · '+item.name+'</strong><p>'+item.desc+'</p>'+
     (item.combo?'<p>'+item.combo+'</p>':'')+(hint?'<small>'+hint+'</small>':'');
 }
@@ -2739,7 +3096,18 @@ function update(){
   $('planner').hidden=!active;
   document.body.classList.toggle('planning',paused&&active);
   banner.hidden=!active||(s.built&&countdown>10&&!s.pending.length);
-  banner.textContent=!s.built?'빈 땅에 본진 설치  '+Math.ceil(s.deadline-s.time)+'초':
+  const region=s.sky&&({'폭우':'낙뢰 예고','질풍':'적 이속 +20%','폭염':'병력 이속 −15%','지진':'본진 외 시설 일부 붕괴','자기 폭풍':'적 주기적 둔화','유성우':'적에게 운석 낙하'})[s.sky];
+  $('climate').textContent=s.sky?s.sky+' · '+region+' '+Math.ceil(s.skyEnd-s.time)+'초':'';
+  const bars=$('bossBars');
+  bars.replaceChildren();
+  if(active)for(const u of [...s.enemies,...s.bases].filter(t=>t.boss&&t.hp>0).slice(-3)){
+    const el=document.createElement('div');
+    el.textContent=(u.march?'침공 ×2':u.zone||u.wave+'차')+' · '+u.title+'   '+Math.ceil(u.hp)+' / '+u.maxHp;
+    el.style.setProperty('--hp',(100*u.hp/u.maxHp)+'%');el.style.setProperty('--tint',u.tint);
+    bars.append(el);
+  }
+  if(s.hunted)banner.hidden=false;
+  banner.textContent=s.hunted?'추격대 출격 · 무한 증원':!s.built?'빈 땅에 본진 설치  '+Math.ceil(s.deadline-s.time)+'초':
     s.pending.length?s.wave+'차 공세 진행 중':(s.wave+1)+'차 공세  '+countdown+'초';
   $('health').textContent=s.rules.blind?'???':Math.max(0,Math.ceil(s.hero.hp))+' / '+s.hero.maxHp;
   $('rushBar').value=Math.max(0,1-(s.next-s.time)/Math.max(1,s.next-(s.lastWave||0)));
@@ -2754,7 +3122,7 @@ function update(){
   $('pause').textContent=paused?'계속':'일시정지';$('pause').disabled=!active||(online&&!host);
   $('objective').textContent=!s.built?'25초 안에 빈 땅에 본진을 설치하세요.':s.bases.some(b=>b.type==='outpost')?'전초기지 '+s.bases.filter(b=>b.type==='outpost').length+'곳 생존 · 점령하면 해당 방향의 공세가 멈춥니다.':'동쪽 적 본진을 파괴하세요.';
   if(rest)$('objective').textContent=(s.wave%7===0?'주간 정비':'방어 성공')+' · '+countdown+'초 동안 기지를 정비하세요.';
-  if(!s.rules.trial&&s.built&&!rest)$('objective').textContent='변이 '+(s.rules.clears||0)+' · 전초기지 '+s.bases.filter(v=>v.type==='outpost').length+'곳 · 적 본진 피해 감소 '+Math.round(battle.shield()*100)+'%';
+  if(!s.rules.trial&&s.built&&!rest)$('objective').textContent='변이 '+((s.rules.clears||0)+1)+' · 전초기지 '+s.bases.filter(v=>v.type==='outpost').length+'곳 · 적 본진 피해 감소 '+Math.round(battle.shield()*100)+'%';
   if(s.rules.trial)$('objective').textContent='본진과 개척자를 지켜 5분간 생존하세요.';
   $('build-info').textContent=ui.place?'· '+buildings[ui.place].name+(ui.place==='wall'?' 선택 · 드래그로 연속 설치':' 선택'):'';
   for(const button of $('build').children){
@@ -2789,8 +3157,8 @@ function update(){
   }else if(active&&cache&&!reward){
     itemCard(preview,cache.id,'E · 수거');
   }else if(active&&reward){
-    reward.until??=s.time+6;
-    itemCard(preview,reward.id,reward.reason+' · 자동 장착');
+    reward.until??=s.time+2.6;
+    itemCard(preview,reward.id,reward.reason+' · 획득 및 자동 장착');
     if(s.time>=reward.until)s.rewards.shift();
   }else{
     itemCard(preview,null);
@@ -2859,7 +3227,8 @@ function finish(){
   submitRun(battle.state);
   const won=battle.state.status==='won';
   $('headline').textContent=won?'잿빛 변경 확보':'작전 실패';
-  $('intro').textContent=battle.state.timeout?'25초 안에 본진을 설치하지 못했습니다. 새 작전에서 빈 땅을 클릭하세요.':won?'적 본진을 파괴했습니다. 방어선을 넘어 변경을 탈환했습니다.':'개척자 또는 본진을 잃었습니다. 새 작전에서 다른 위치에 기지를 세워 보세요.';
+  $('intro').textContent=s.hunted&&!won?'추격대에 포위됐습니다. 다음에는 25초 안에 본진을 지어 보세요.':battle.state.timeout?'25초 안에 본진을 설치하지 못했습니다. 새 작전에서 빈 땅을 클릭하세요.':won?'적 본진을 파괴했습니다. 방어선을 넘어 변경을 탈환했습니다.':'개척자 또는 본진을 잃었습니다. 새 작전에서 다른 위치에 기지를 세워 보세요.';
+  if(won)$('intro').textContent='붉은샛 탈환 · 다음 변이 '+(profile.clears+1)+'단계';
   $('intro').textContent+=' · 코어 +'+payout;
   $('resume').disabled=true;$('overlay').hidden=false;
   update();
@@ -2963,8 +3332,7 @@ requestAnimationFrame(frame);
 // Set this to the HTTPS origin of the ranking service when publishing.
 const API_ORIGIN='https://goa-ashland-9.onrender.com';
 $('rank').hidden=$('coop').hidden=!API_ORIGIN;
-let account=null;
-try{account=JSON.parse(sessionStorage.getItem('frontier-account'));}catch{}
+if(account){$('rank').textContent='순위 · 내 계정';loadCloud();}
 async function api(path,payload={}){
   if(!API_ORIGIN)throw Error('순위 서버 연결 전입니다. 개인 플레이가 가능합니다.');
   const headers={'Content-Type':'application/json'};
@@ -3007,13 +3375,16 @@ $('auth').onsubmit=async event=>{
   try{
     account=await api(event.submitter?.value||'login',{name:$('nick').value.trim(),password:$('secret').value});
     try{sessionStorage.setItem('frontier-account',JSON.stringify(account));}catch{}
-    await rankings();
+    saveKey=guestKey+'-'+account.name;pendingSlot=null;revision=0;
+    await loadCloud();await rankings();
   }catch(error){$('result').textContent=error.message;}
   finally{$('secret').value='';delete form.dataset.busy;}
 };
 $('logout').onclick=async()=>{
   const pending=api('logout');
-  account=null;
+  account=null;saveKey=guestKey;pendingSlot=null;revision=0;loadingCloud=false;
+  for(const id of ['start','camp','coop'])$(id).disabled=false;
+  applySlot(JSON.parse(localStorage.getItem(guestKey)));statusCloud('손님 · 기기 저장');
   try{sessionStorage.removeItem('frontier-account');}catch{}
   accountUI();
   try{await pending;}catch{$('result').textContent='이 기기에서 로그아웃했습니다. 서버 세션 만료 대기 중';}
@@ -3039,7 +3410,7 @@ const catalog=[
   ['ice','빙하 날개','skin',65,'청록색 날개']
 ];
 function camp(){
-  $('wealth').textContent=profile.cores+' 코어 · '+profile.clears+'회 승리 · 다음 작전 변이 '+profile.clears+'단계 · 전초기지 '+frontCount(profile.clears)+'곳';
+  $('wealth').textContent=profile.cores+' 코어 · '+profile.clears+'회 승리 · 다음 작전 변이 '+(profile.clears+1)+'단계 · 전초기지 '+frontCount(profile.clears)+'곳';
   $('shop').replaceChildren();
   for(const [id,name,slot,cost,description] of catalog){
     const owned=profile.owned.includes(id);
@@ -3058,10 +3429,7 @@ function camp(){
         next.owned=[...profile.owned,id];
       }
       try{
-        const file=JSON.parse(localStorage.getItem(saveKey))||{version:1};
-        file.profile=next;
-        localStorage.setItem(saveKey,JSON.stringify(file));
-        profile=next;
+        profile=next;persist();
         camp();
       }catch{$('wealth').textContent='저장할 수 없어 구매가 취소되었습니다.';}
     };
@@ -3142,8 +3510,11 @@ function receive(m){
  battle.shots=m.shots;battle.effects=m.effects;
  if(m.state.status!=='playing'){
    $('menu').click();
+   const win=m.state.status==='won',bonus=(win?100:0)+4*(m.state.wave-m.state.unresolved.length)+Math.floor(m.state.kills/10);
+   if(win)profile.clears++;
+   profile.cores+=bonus;persist();
    $('headline').textContent=m.state.status==='won'?'협동 승리':'협동 종료';
-   $('intro').textContent=m.state.wave+'차 공세 · 팀 처치 '+m.state.kills+' · '+Math.floor(m.state.time)+'초';
+   $('intro').textContent=m.state.wave+'차 공세 · 팀 처치 '+m.state.kills+' · '+Math.floor(m.state.time)+'초 · 코어 +'+bonus+' · 다음 변이 '+(profile.clears+1);
  }
 }
 async function joinRoom(code){
@@ -3153,7 +3524,7 @@ async function joinRoom(code){
  try{
    await api('rank');if(socket!==attempt)return;
    const ws=socket=new WebSocket(API_ORIGIN.replace(/^http/,'ws')+'/coop');
-   ws.onopen=()=>{if(socket===ws)transmit('join',{code,role:$('role').value,token:account?.session});};
+   ws.onopen=()=>{if(socket===ws)transmit('join',{code,clears:profile.clears,role:$('role').value,token:account?.session});};
    ws.onmessage=e=>{if(socket===ws)receive(JSON.parse(e.data));};
    ws.onclose=()=>{if(socket===ws)failure('연결이 끊겼습니다. 방을 다시 열어 주세요.');};
    setTimeout(()=>{if(ws===socket&&$('waiting').hidden&&!online)failure('연결 시간 초과 · 다시 시도하세요.');},20000);

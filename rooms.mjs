@@ -6,7 +6,7 @@ import {classes,buildings,troops,inMap,wallPath} from './data.js';
 const send=(p,v)=>{if(p.ws.readyState===1)p.ws.send(JSON.stringify(v));};
 const tell=(p,msg)=>send(p,{msg});
 const broadcast=(r,v)=>r.players.forEach(p=>send(p,v));
-const roster=r=>broadcast(r,{room:r.code,names:r.players.map(p=>p.name+' · '+classes[p.role][0])});
+const roster=r=>broadcast(r,{room:r.code,names:r.players.map(p=>p.name+' · '+classes[p.role][0]+' · 변이 '+(p.clears+1))});
 const privateKeys=['hero','items','pocket','effectsUntil','rewards'];
 function asPlayer(b,p,fn){
  if(!p.index)return fn();
@@ -18,7 +18,8 @@ function asPlayer(b,p,fn){
 }
 export function launch(r){
  const [host,...guests]=r.players;
- const b=r.game=new Battle(null,{coop:true,role:host.role}),s=b.state;
+ const clears=Math.min(...r.players.map(p=>p.clears||0));
+ const b=r.game=new Battle(null,{coop:true,wide:true,players:r.players.length,clears,role:host.role}),s=b.state;
  s.hero.tag=host.name;host.hero=s.hero;s.others=[];
  s.freeMill=r.players.some(p=>p.role==='hero');
  const spot=b.planSpot('core');
@@ -32,6 +33,7 @@ export function launch(r){
    }
    s.others.push(h);
    Object.assign(p,{items:{},effectsUntil:{},rewards:[],pocket:role==='chemist'?['알약']:[],shots:[]});
+   b.specialist(h,p.items);
    if(role==='captain'){b.spawn(s.buildings[0],'friends','guard');b.spawn(s.buildings[0],'friends','soldier',1);}
  }
  b.teamWave=()=>{for(const p of guests)if(!p.left)asPlayer(b,p,()=>{
@@ -72,7 +74,7 @@ function snapshot(r,p){
    const {land,seen,pending,rewards,...state}=s;
    if(!p.ready)Object.assign(state,{land,seen});
    const reward=rewards[0];
-   if(reward){reward.until??=s.time+6;if(reward.until<=s.time)rewards.shift();}
+   if(reward){reward.until??=s.time+2.6;if(reward.until<=s.time)rewards.shift();}
    send(p,{state:{...state,pending:pending.length?[1]:[],rewards,suspended:r.paused},shots,effects:b.effects});
    p.ready=true;
  });
@@ -124,7 +126,7 @@ function act(r,p,m){
    const [job]=t.queue.splice(m.slot,1);if(job){s.wood+=job.wood;s.metal+=job.metal;s.ore+=troops[job.type].price;s.metrics.spent-=troops[job.type].price;}
  }
 }
-export function rooms(server,allowed,lookup){
+export function rooms(server,allowed,lookup,scoreRun){
  const wss=new WebSocketServer({server,path:'/coop',maxPayload:4096,perMessageDeflate:true,verifyClient:i=>allowed(i.origin)});
  const rooms=new Map();
  const end=r=>{rooms.delete(r.code);for(const p of r.players){p.room=null;p.ws.close();}};
@@ -150,6 +152,7 @@ export function rooms(server,allowed,lookup){
        if(!code){do{code=String(randomInt(100000,1000000));}while(rooms.has(code));rooms.set(code,{code,players:[]});}
        const room=rooms.get(code);
        if(!room||room.game||room.players.length>=4||user&&room.players.some(v=>v.name===user.name))return send(p,{bye:'코드, 정원, 중복 접속 또는 진행 여부를 확인하세요.'});
+       p.logged=!!user;p.clears=Number.isSafeInteger(m.clears)?Math.max(0,Math.min(m.clears,999)):0;
        p.index=room.players.length;p.room=room;p.role=typeof m.role==='string'&&Object.hasOwn(classes,m.role)?m.role:'hero';
        p.name=user?.name||'손님#'+randomInt(1000,10000);room.players.push(p);
        send(p,{host:!p.index,self:p.name});return roster(room);
@@ -180,7 +183,11 @@ export function rooms(server,allowed,lookup){
        if(!r.paused)r.game.tick(1/30,r.players[0].keys);
        const done=r.game.state.status!=='playing';
        if(done||ticks%3===0)for(const p of r.players)snapshot(r,p);
-       if(done)end(r);
+       if(done){
+         const s=r.game.state,score=(s.status==='won'?5000:0)+100*(s.wave-s.unresolved.length)+s.kills;
+         for(const p of r.players)if(p.logged)scoreRun(p.name,score);
+         end(r);
+       }
      }catch(e){console.error(e.name,e.stack?.split('\n')[1]);broadcast(r,{bye:'전투 처리 오류'});end(r);}
    }
  },1000/30).unref();

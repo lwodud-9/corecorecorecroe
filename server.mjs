@@ -26,6 +26,12 @@ async function authenticate(action,name,password){
  if(!response.ok)return 503;
  return (await response.json()).status;
 }
+db.exec('CREATE TABLE IF NOT EXISTS slots(name TEXT PRIMARY KEY, rev INTEGER, slot TEXT)');
+async function record(op,player,payload={}){
+ const res=await fetch(remote.replace(/goa-account$/,'goa-record'),{method:'POST',headers:{'Content-Type':'application/json','x-game-key':process.env.GOA_KEY},body:JSON.stringify({op,player,payload}),signal:AbortSignal.timeout(15000)});
+ if(!res.ok)throw Error('저장 서버 응답 오류');
+ return res.json();
+}
 const server=createServer(async(req,res)=>{
   if(req.method==='GET'&&['/','/index.html'].includes(req.url)){
     res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
@@ -44,10 +50,11 @@ const server=createServer(async(req,res)=>{
   try{
     let body='';
     req.setEncoding('utf8');
-    for await(const chunk of req){body+=chunk;if(body.length>2048)return fail('입력이 너무 깁니다.');}
+    for await(const chunk of req){body+=chunk;if(body.length>(req.url==='/save'?550000:2048))return fail('입력이 너무 깁니다.');}
     const data=JSON.parse(body);
     const now=Date.now();
     if(req.url==='/rank'){
+      if(remote)return send(await record('rank',''));
       return send(db.prepare('SELECT name,score FROM players WHERE score>=0 ORDER BY score DESC,name LIMIT 30').all());
     }
     if(req.url==='/login'||req.url==='/register'){
@@ -77,6 +84,19 @@ const server=createServer(async(req,res)=>{
     const auth=digest((req.headers.authorization||'').replace(/^Bearer /,''));
     const user=db.prepare('SELECT name FROM sessions WHERE token=? AND expires>?').get(auth,now);
     if(!user)return fail('다시 로그인하세요.');
+    if(req.url==='/load'||req.url==='/save'){
+      const write=req.url==='/save';
+      if(write){
+        const v=data.slot,p=v?.profile,s=v?.state;
+        if(!Number.isSafeInteger(data.rev)||!p||!Array.isArray(p.owned)||![p.clears,p.cores].every(n=>Number.isSafeInteger(n)&&n>=0)||s&&(![48,72,96].includes(s.cols)||s.rules?.coop||s.status!=='playing'||s.land?.length!==s.cols*s.cols*2/3))return fail('저장 형식 오류');
+      }
+      if(remote)return send(await record(write?'save':'load',user.name,data));
+      const row=db.prepare('SELECT * FROM slots WHERE name=?').get(user.name);
+      const rev=row?.rev||0;
+      if(!write)return send({rev,slot:row?JSON.parse(row.slot):null});
+      if(data.rev!==rev)return send({rev:null});
+      db.prepare('INSERT OR REPLACE INTO slots VALUES(?,?,?)').run(user.name,rev+1,JSON.stringify(data.slot));return send({rev:rev+1});
+    }
     if(req.url==='/messages'){
       return send(db.prepare('SELECT id,name,body FROM messages ORDER BY id DESC LIMIT 40').all().reverse());
     }
@@ -95,11 +115,17 @@ const server=createServer(async(req,res)=>{
     }
     if(req.url==='/start'){
       const id=token();
+      if(remote)return send(await record('start',user.name,{id}));
       db.prepare('INSERT INTO runs VALUES(?,?,?,NULL)').run(id,user.name,now);
       return send({id});
     }
     if(req.url!=='/finish')return fail('요청 오류');
     const {id,wave,kills,won,seconds}=data;
+    if(remote){
+      if(typeof id!=='string'||![wave,kills,seconds].every(n=>Number.isSafeInteger(n)&&n>=0)||typeof won!=='boolean'||wave>seconds/3||kills>(wave+1)*1200||won&&seconds<12)return fail('기록 검증 실패');
+      const result=await record('finish',user.name,{id,seconds,score:(won?5000:0)+wave*100+kills});
+      return result.error?fail(result.error):send(result);
+    }
     const run=db.prepare('SELECT * FROM runs WHERE id=? AND name=?').get(id,user.name);
     if(!run)return fail('작전 기록이 만료되었습니다.');
     if(run.score!==null)return send({score:run.score});
@@ -115,5 +141,8 @@ const server=createServer(async(req,res)=>{
     send({score});
   }catch{fail('요청을 처리하지 못했습니다.');}
 });
-rooms(server,allowed,t=>db.prepare('SELECT name FROM sessions WHERE token=? AND expires>?').get(digest(t),Date.now()));
+rooms(server,allowed,t=>db.prepare('SELECT name FROM sessions WHERE token=? AND expires>?').get(digest(t),Date.now()),(name,score)=>{
+ if(remote)record('coop',name,{score}).catch(()=>console.warn('co-op score unavailable'));
+ else db.prepare('UPDATE players SET score=max(score,?) WHERE name=?').run(score,name);
+});
 server.listen(Number(process.env.PORT||8787),'0.0.0.0');

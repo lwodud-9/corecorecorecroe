@@ -316,3 +316,28 @@ aside section[hidden]{display:none!important}
 #log{background:#0b1220;padding:8px;min-height:90px}
 #room [hidden],#radio[hidden],#rank[hidden],#coop[hidden]{display:none}
 @media(max-height:540px){#overlay .modal-actions{gap:4px}#overlay .dialog p{margin:3px 0}#overlay .modal-actions button{min-height:29px;padding:4px}}
+#stats{background:#080f1a5c;border-color:#9ae6cc70;text-shadow:0 1px 2px #07111d,1px 0 2px #07111d;opacity:.85}
+#overlay #sync{font-size:12px;color:#83e2cb;margin:4px 0 8px}
+#hazards{position:absolute;top:32px;left:50%;translate:-50% 0;pointer-events:none;width:min(46%,360px);font:12px Ash,monospace;text-align:center;color:white;z-index:4}
+#climate:not(:empty){display:inline-block;background:#142332de;padding:4px;color:#ffdc8b}
+#bossBars div{background:#160e1eec;margin-top:3px;padding:4px 0 9px;position:relative;text-shadow:1px 1px #1b1122}
+#bossBars div:after{content:"";position:absolute;bottom:1px;left:1%;height:5px;width:98%;background:linear-gradient(90deg,var(--tint) var(--hp),#46263b var(--hp))}
+.map #item-preview[data-grade]:not([data-grade=""]){position:absolute;top:25%;bottom:auto;right:auto;left:50%;translate:-50% 0;pointer-events:none;width:min(310px,64%);padding:10px;background:#101327e6;text-align:center;border:1px solid var(--edge);border-block-width:3px;z-index:8;color:#fff;font-size:13px}
+#item-preview[data-grade=D]{--edge:#aeb9c8}
+#item-preview[data-grade=C]{--edge:#6af4c0;box-shadow:0 0 10px #7bffce44}
+#item-preview[data-grade=B]{--edge:#c296ff;box-shadow:0 0 22px #be75ff88}
+#item-preview[data-grade=A]{--edge:#ffda8c;box-shadow:0 0 34px #ffaf5599,inset 0 0 22px #ed851c42}
+#item-preview[data-grade] strong{font-size:16px;color:var(--edge)}
+.spark{position:absolute;top:30%;left:50%;width:4px;height:4px;background:#fff3b6;box-shadow:0 0 5px #ffc767;z-index:9;pointer-events:none}
+@media(max-width:900px){#radio{top:28px}#radio button{font-size:10px;padding:4px}#hazards{left:4px;translate:0;top:31px;font-size:10px;width:52%}.map #item-preview[data-grade]:not([data-grade=""]){top:30%;padding:5px}}
+#radio{top:auto;bottom:7px;right:8px}
+#hazards{display:flex;flex-direction:column;align-items:center}
+#bossBars{width:100%}
+@media(max-width:950px),(pointer:coarse){
+ #hazards{top:54px;left:4px;translate:none;width:min(47%,280px)}
+ #stats{top:auto;bottom:20%}
+ #hazards:has(#bossBars div)~#stats{bottom:12%}
+ #radio{bottom:4px}
+ #radio button{font-size:11px;padding:5px}
+ #tips{max-width:55%}
+}

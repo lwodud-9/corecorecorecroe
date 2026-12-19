@@ -51,6 +51,36 @@ export function volley(b){
  if(m.scissor)for(const k of [-1,1])shoot(a-k*.23,.8*m.scissor,{x:h.x-k*19*Math.sin(a),y:h.y+k*19*Math.cos(a),pierce:2,color:'#84ffe1'});
 
  const pair=[-1,1];
+ const aimList=m.relay||m.eclipseRay||m.tide?[...s.enemies,...s.bases]:[];
+ const lock=b.nearest(h,aimList,st.range+60);
+ if(m.loom)for(const i of m.wavegun?[-2,-1,1,2]:pair)shoot(a+.08*i,.52*m.loom,{wave:i,color:i>0?'#ff75c4':'#65fff7'});
+ if(m.sickle&&(n%2===0||m.returner||h.role==='reaper'&&h.hp<h.maxHp/2))shoot(a,1.45*m.sickle,{r:12,pierce:10,bend:n%2?.4:-.4,blade:true,color:'#d3baff'});
+ if(m.relay&&lock&&n%(h.role==='oracle'&&!h.moving?2:3)===0){
+   for(const t of [lock,m.chain&&b.nearest(h,aimList.filter(v=>v!==lock),st.range+60)])if(t)ray(b,h,Math.atan2(t.y-h.y,t.x-h.x),st.range+60,3,'#83feff',st.damage*m.relay);
+ }
+ if(m.fuse&&n%(h.role==='pyro'?2:4)===0)for(let i=-2;i<=2;i++)if(m.blast||Math.abs(i)<2)shoot(a+i*.28,.86*m.fuse,{ignite:true,color:'#ff9440'});
+ for(const k of pair){
+   if(m.orbit&&(m.satellite||h.role==='nomad'&&h.moving||k===(n%2?1:-1)))shoot(a,.6*m.orbit,{x:h.x+k*29*Math.cos(s.time*4),y:h.y+k*29*Math.sin(s.time*4),color:'#fe94ff'});
+   if(m.duet&&(m.echo||n%2===0))shoot(a,.62*m.duet,{x:h.x-16*k*Math.sin(a),y:h.y+16*k*Math.cos(a),color:'#fef690'});
+   if(h.role==='wardenX'&&n%5===0)ray(b,h,a+k*.45,st.range,3,'#ffd981',st.damage);
+   if(m.tide&&n%3===0)shoot(a+Math.PI+k*.35,m.tide,{seekFast:true,color:'#66cfff'});
+   if(m.wick&&(m.ember||n%4===0))shoot(a+k*.76,.46*m.wick,{ignite:true,color:'#ff6741'});
+ }
+ if(m.quasar&&n%6===0)for(let i=-2;i<=2;i++)if(m.laser||Math.abs(i)<2)ray(b,h,a+i*.35,st.range*1.4,7,'#ff366e',st.damage*1.7*m.quasar);
+ if(m.prismBomb&&n%3===0)shoot(a,m.prismBomb,{crystal:true,r:10,color:'#7ffffa'});
+ if(m.rivet&&n%5===0)for(let i=-3;i<=3;i++)shoot(a+i*.16,.72*m.rivet,{left:st.range*(m.lens?1:.5),r:3});
+ if(m.skip)shoot(a+.19*(n%2?1:-1),.5*m.skip,{bounce:3,r:m.bounce?10:4,color:'#69dbfa'});
+ if(m.quakeShot&&n%5===0){
+   const rad=m.gravity?195:115;
+   b.effects.push({kind:'burst',r:rad,life:.24,x:h.x,y:h.y,color:'#ebacff'});
+   for(const t of s.enemies)if(t.hp>0&&dist(t,h)<rad)b.damage(h,t,st.damage*3*m.quakeShot,true,'impact');
+ }
+ if(m.spindle&&n%(m.pulse?4:7)===0)for(let i=0;i<12;i++)shoot(a+i*tau/12,.64*m.spindle,{bend:1,delay:i*.04,color:'#fd78ef'});
+ if(m.ricochetX&&n%2===0)shoot(a,m.ricochetX,{electric:true,pierce:2,color:'#a9ffff'});
+ for(const [mod,count,gap] of [['snowbell',m.frost?12:8,6],['compass',m.cross?8:4,3]])if(m[mod]&&n%gap===0)for(let j=0;j<count;j++)shoot(a+tau*j/count,.65*m[mod],{freeze:mod==='snowbell',color:mod==='snowbell'?'#8dffff':'#ffde65'});
+ if(m.eclipseRay&&lock&&n%7===0)for(let i=0;i<4;i++)ray(b,lock,i*tau/4,130,m.giant?10:4,'#e066ff',st.damage*.65*m.eclipseRay);
+ if(m.tooth&&n%3===0)shoot(a,m.tooth,{slow:1.7,pierce:m.needle?5:0,r:3});
+ if(m.raincoat&&n%5===0)for(let i=0;i<(m.guide?9:5);i++)shoot(Math.PI/2,.7*m.raincoat,{x:h.x+110*Math.cos(a)+(i%5-2)*18,y:h.y+110*Math.sin(a)-60,delay:i*.055,left:135,color:'#79b8ff'});
  if(m.haloShot)for(let i=0;i<6;i++)shoot(a+n*.25+i*tau/6,.36*m.haloShot,{color:'#ffe291',r:3});
  for(const k of pair){
    if(m.fork)shoot(a+k*.45,.68*m.fork,{bend:-k,color:'#feeab4'});
@@ -102,7 +132,7 @@ export function advance(b,dt,extra=false){
      if(m.guide&&h.firing)turn(p,h.aim,dt*7*m.guide);
      if(m.seeker){
        const t=b.nearest(p,targets.filter(v=>!p.hits.includes(v.id)),m.sprint?300:150);
-       if(t)turn(p,Math.atan2(t.y-p.y,t.x-p.x),dt*6*m.seeker);
+       if(t)turn(p,Math.atan2(t.y-p.y,t.x-p.x),dt*(p.seekFast?18:6)*m.seeker);
      }
      if(p.bend)turn(p,Math.atan2(p.dy,p.dx)+p.bend*dt*2,1);
      if(p.wave)turn(p,Math.atan2(p.dy,p.dx)+dt*10*p.wave*Math.cos(p.travel/24),1);
@@ -124,6 +154,8 @@ export function advance(b,dt,extra=false){
        const power=p.power*(1+(p.travel<85?.45*(m.pin||0):0))*(1+(t.chill>0?.6*(m.icepick||0)*(m.frost?2:1):0))*(1+(p.travel>=(m.needle?60:120)?.8*(m.sniper||0):0))*
          (1+.3*(m.drillbit||0)*p.hits.length)*(1+(t.hp/t.maxHp<=.35?.8*(m.finish||0):0));
        b.damage(h,t,power,true,'impact');
+       if(p.crystal)shards(b,t,p.power*.52,m.nest?12:7,t.id);
+       if(p.electric)ray(b,t,Math.atan2(p.dy,p.dx),120,3,'#8cefff',p.power*(m.chain?1:.5));
        if(m.ember||p.ignite)t.burn=3;
        if(p.freeze)t.chill=3;
        if(m.coinShot&&b.random()<(m.drill?.5:.25))s.ore+=4*m.coinShot;
@@ -161,21 +193,34 @@ export function hostile(b,u,target,dt){
    const w=u.wind;
    w.left-=dt;
    if(w.left>0)return true;
-   u.wind=null;u.cool=w.type==='beam'?2.2:1.45;
+   u.wind=null;u.cool=u.boss?(u.hp<u.maxHp*.45?.42:.82):w.type==='beam'?2.2:1.45;
    if(w.type==='dash'){u.dash=w.len/350;return true;}
+   if(u.boss&&w.type==='beam')for(const k of [-1,1])ray(b,u,u.aim+k*.36,w.len,4,u.tint,u.power*.7,true);
    if(w.type==='beam'){ray(b,u,u.aim,w.len,6,'#ff3056',u.power,true);return true;}
-   const count=w.type==='ring'?10:w.type==='fan'?3:1;
+   const ring=w.type==='ring',count=ring?(u.boss?18:10):w.type==='fan'?(u.boss?7:3):1;
    for(let j=0;j<count&&s.bolts.length<400;j++){
-     const angle=u.aim+(count===10?j*tau/10:(j-(count-1)/2)*.32);
-     s.bolts.push({x:u.x,y:u.y,dx:Math.cos(angle),dy:Math.sin(angle),speed:count===10?92:count===1?145:115,
-       left:count===10?260:310,power:u.power*(count===1?1:.7),ring:count===10});
+     const angle=u.aim+(ring?j*tau/count:(j-(count-1)/2)*.32);
+     s.bolts.push({x:u.x,y:u.y,dx:Math.cos(angle),dy:Math.sin(angle),color:u.tint,speed:ring?92:count===1?145:115,
+       left:u.boss?400:ring?260:310,power:u.power*(count===1?1:.7),ring});
    }
    return true;
  }
  if(!target)return false;
  if(u.cool>0)return false;
  u.aim=Math.atan2(target.y-u.y,target.x-u.x);
- const patterns={runner:'dash',caster:'fan',heavy:'ring',sniperBot:'beam',outpost:'fan',raider:'single'};
+ if(u.boss){
+   const phase=u.hp/u.maxHp<.45,seq=u.pattern;
+   let type=seq[u.cycle++%seq.length];
+   if(u.boss==='flux'||u.boss==='eclipse')type=seq[Math.floor(b.random()*seq.length)];
+   if(u.id===-2&&type==='dash')type='fan';
+   if(phase&&u.cycle%2===0)for(let i=0;i<12&&s.bolts.length<390;i++){
+     const ang=i*tau/12+s.time;
+     s.bolts.push({x:u.x,y:u.y,dx:Math.cos(ang),dy:Math.sin(ang),speed:88,left:340,power:u.power*.55,color:u.tint});
+   }
+   const time=(type==='beam'?1.25:.87)*(phase?.8:1);
+   u.wind={type,left:time,time,len:type==='dash'?185:365};return true;
+ }
+ const patterns={medusa:'ring',siegebot:'beam',stalker:'dash',runner:'dash',caster:'fan',heavy:'ring',sniperBot:'beam',outpost:'fan',raider:'single'};
  const type=u.type==='outpost'&&!s.rules.trial?['fan','beam','ring'][(u.cycle=(u.cycle||0)+1)%3]:patterns[u.type]||['ring','beam','fan'][(u.cycle=(u.cycle||0)+1)%3];
  const time=type==='beam'?1.05:type==='dash'?.78:.55;
  u.wind={type,left:time,time,len:type==='dash'?152:type==='beam'?255:170};

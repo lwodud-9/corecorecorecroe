@@ -7,7 +7,7 @@ source = root
 html = (root / "game.html").read_text(encoding="utf-8")
 style = (source / "style.css").read_text(encoding="utf-8")
 script = []
-for name in ("data.js", "combat.js", "routes.js", "sim.js", "art.js", "study.js", "main.js"):
+for name in ("data.js", "combat.js", "routes.js", "frontier.js", "sim.js", "art.js", "study.js", "main.js"):
     code = (source / name).read_text(encoding="utf-8")
     code = re.sub(r"^import .*?;\n", "", code, flags=re.M)
     script.append(re.sub(r"^export ", "", code, flags=re.M))

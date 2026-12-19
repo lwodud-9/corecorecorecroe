@@ -6,7 +6,68 @@ import {terrainArt,draw,buildingIcon} from './art.js';
 
 const $=id=>document.getElementById(id);
 const field=$('field'),ctx=field.getContext('2d'),mini=$('mini').getContext('2d');
-const saveKey='goa-frontier-v1';
+const guestKey='goa-frontier-v1';
+let saveKey=guestKey,account=null,revision=0,loadingCloud=false,uploading=false,pendingSlot=null;
+const emptyProfile=()=>({cores:0,clears:0,role:'hero',skin:'plain',owned:['hero','plain']});
+try{account=JSON.parse(sessionStorage.getItem('frontier-account'));}catch{}
+if(account)saveKey=guestKey+'-'+account.name;
+function applySlot(file){
+ profile=file?.profile||emptyProfile();
+ saved=file?.state?.status==='playing'?file.state:null;
+ $('resume').disabled=!saved;
+}
+function statusCloud(t){$('sync').textContent=t;}
+async function upload(){
+ if(uploading||loadingCloud||!pendingSlot||!account)return;
+ uploading=true;
+ const owner=account,slot=pendingSlot,key=saveKey;
+ pendingSlot=null;
+ try{
+   const res=await api('save',{slot,rev:revision});
+   if(account!==owner)return;
+   if(res.rev==null){loadingCloud=true;statusCloud('다른 기기에서 저장됨 · 새로고침 필요');return;}
+   revision=res.rev;
+   if(!pendingSlot)localStorage.removeItem(key+'-pending');
+   statusCloud('☁ '+owner.name+' · 저장 완료');
+ }catch(e){
+   if(owner===account){pendingSlot=pendingSlot||slot;statusCloud('기기에 저장됨 · '+e.message);}
+ }finally{uploading=false;}
+}
+function persist(){
+ const slot={version:1,profile,state:saved};
+ const raw=JSON.stringify(slot);
+ localStorage.setItem(saveKey,raw);
+ if(account){
+   pendingSlot=JSON.parse(raw);
+   localStorage.setItem(saveKey+'-pending',JSON.stringify({revision,slot:pendingSlot}));
+   upload();
+ }
+}
+async function loadCloud(){
+ if(!account)return;
+ const owner=account;
+ loadingCloud=true;
+ statusCloud('☁ 저장 불러오는 중');
+ for(const id of ['start','resume','camp','coop'])$(id).disabled=true;
+ try{
+   const res=await api('load');
+   if(owner!==account)return;
+   revision=res.rev;
+   const pending=JSON.parse(localStorage.getItem(saveKey+'-pending'));
+   const useLocal=pending&&pending.revision===revision;
+   const file=useLocal?pending.slot:res.slot||JSON.parse(localStorage.getItem(saveKey))||JSON.parse(localStorage.getItem(guestKey));
+   applySlot(file);
+   loadingCloud=false;
+   statusCloud('☁ '+owner.name+' · 동기화 완료');
+   if(useLocal||!res.slot)persist();
+   else localStorage.setItem(saveKey,JSON.stringify(file));
+ }catch(e){
+   if(owner===account){applySlot(JSON.parse(localStorage.getItem(saveKey)));statusCloud('동기화 중단 · 다시 로그인하세요');}
+ }finally{
+   if(account===owner){for(const id of ['start','camp','coop'])$(id).disabled=false;$('resume').disabled=!saved;}
+ }
+}
+setInterval(upload,12000);
 const keys=new Set();
 let socket=null,host=false,online=false;
 let commandMode=false;
@@ -48,8 +109,7 @@ function notify(message){
 function save(){
   if(!active||battle.state.rules.trial||battle.state.rules.coop)return;
   try {
-    localStorage.setItem(saveKey,JSON.stringify({version:1,state:battle.state,profile}));
-    saved=battle.state.status==='playing'?battle.state:null;
+    saved=battle.state.status==='playing'?battle.state:null;persist();
   } catch {
     notify('브라우저에서 진행 상황을 저장할 수 없습니다.');
   }
@@ -350,6 +410,20 @@ function itemCard(element,id,hint=''){
   element.hidden=!id;
   if(!id){element.replaceChildren();return;}
   const item=modules[id];
+  if(element.id==='item-preview'){
+    element.dataset.grade=hint.includes('획득')?item.tier:'';
+    element.getAnimations().forEach(a=>a.cancel());
+    if(element.dataset.grade){
+      const level='DCBA'.indexOf(item.tier);
+      element.animate([{opacity:0,scale:.85},{opacity:1,scale:1.03,offset:.15},{opacity:1,scale:1,offset:.88},{opacity:0,scale:1}],{duration:2500,fill:'forwards'});
+      for(let n=0;n<level*7;n++){
+        const spark=document.createElement('i'),a=n*2.4;
+        spark.className='spark';element.parentElement.append(spark);
+        const radius=45+(n%6)*13;
+        spark.animate([{opacity:1,transform:'translate(0,0)'},{opacity:0,transform:'translate('+Math.cos(a)*radius+'px,'+Math.sin(a)*radius+'px)'}],{duration:550+level*160}).onfinish=()=>spark.remove();
+      }
+    }
+  }
   element.innerHTML='<strong data-tier="'+item.tier+'">'+glyph(id)+item.tier+' · '+item.name+'</strong><p>'+item.desc+'</p>'+
     (item.combo?'<p>'+item.combo+'</p>':'')+(hint?'<small>'+hint+'</small>':'');
 }
@@ -468,7 +542,18 @@ function update(){
   $('planner').hidden=!active;
   document.body.classList.toggle('planning',paused&&active);
   banner.hidden=!active||(s.built&&countdown>10&&!s.pending.length);
-  banner.textContent=!s.built?'빈 땅에 본진 설치  '+Math.ceil(s.deadline-s.time)+'초':
+  const region=s.sky&&({'폭우':'낙뢰 예고','질풍':'적 이속 +20%','폭염':'병력 이속 −15%','지진':'본진 외 시설 일부 붕괴','자기 폭풍':'적 주기적 둔화','유성우':'적에게 운석 낙하'})[s.sky];
+  $('climate').textContent=s.sky?s.sky+' · '+region+' '+Math.ceil(s.skyEnd-s.time)+'초':'';
+  const bars=$('bossBars');
+  bars.replaceChildren();
+  if(active)for(const u of [...s.enemies,...s.bases].filter(t=>t.boss&&t.hp>0).slice(-3)){
+    const el=document.createElement('div');
+    el.textContent=(u.march?'침공 ×2':u.zone||u.wave+'차')+' · '+u.title+'   '+Math.ceil(u.hp)+' / '+u.maxHp;
+    el.style.setProperty('--hp',(100*u.hp/u.maxHp)+'%');el.style.setProperty('--tint',u.tint);
+    bars.append(el);
+  }
+  if(s.hunted)banner.hidden=false;
+  banner.textContent=s.hunted?'추격대 출격 · 무한 증원':!s.built?'빈 땅에 본진 설치  '+Math.ceil(s.deadline-s.time)+'초':
     s.pending.length?s.wave+'차 공세 진행 중':(s.wave+1)+'차 공세  '+countdown+'초';
   $('health').textContent=s.rules.blind?'???':Math.max(0,Math.ceil(s.hero.hp))+' / '+s.hero.maxHp;
   $('rushBar').value=Math.max(0,1-(s.next-s.time)/Math.max(1,s.next-(s.lastWave||0)));
@@ -483,7 +568,7 @@ function update(){
   $('pause').textContent=paused?'계속':'일시정지';$('pause').disabled=!active||(online&&!host);
   $('objective').textContent=!s.built?'25초 안에 빈 땅에 본진을 설치하세요.':s.bases.some(b=>b.type==='outpost')?'전초기지 '+s.bases.filter(b=>b.type==='outpost').length+'곳 생존 · 점령하면 해당 방향의 공세가 멈춥니다.':'동쪽 적 본진을 파괴하세요.';
   if(rest)$('objective').textContent=(s.wave%7===0?'주간 정비':'방어 성공')+' · '+countdown+'초 동안 기지를 정비하세요.';
-  if(!s.rules.trial&&s.built&&!rest)$('objective').textContent='변이 '+(s.rules.clears||0)+' · 전초기지 '+s.bases.filter(v=>v.type==='outpost').length+'곳 · 적 본진 피해 감소 '+Math.round(battle.shield()*100)+'%';
+  if(!s.rules.trial&&s.built&&!rest)$('objective').textContent='변이 '+((s.rules.clears||0)+1)+' · 전초기지 '+s.bases.filter(v=>v.type==='outpost').length+'곳 · 적 본진 피해 감소 '+Math.round(battle.shield()*100)+'%';
   if(s.rules.trial)$('objective').textContent='본진과 개척자를 지켜 5분간 생존하세요.';
   $('build-info').textContent=ui.place?'· '+buildings[ui.place].name+(ui.place==='wall'?' 선택 · 드래그로 연속 설치':' 선택'):'';
   for(const button of $('build').children){
@@ -518,8 +603,8 @@ function update(){
   }else if(active&&cache&&!reward){
     itemCard(preview,cache.id,'E · 수거');
   }else if(active&&reward){
-    reward.until??=s.time+6;
-    itemCard(preview,reward.id,reward.reason+' · 자동 장착');
+    reward.until??=s.time+2.6;
+    itemCard(preview,reward.id,reward.reason+' · 획득 및 자동 장착');
     if(s.time>=reward.until)s.rewards.shift();
   }else{
     itemCard(preview,null);
@@ -588,7 +673,8 @@ function finish(){
   submitRun(battle.state);
   const won=battle.state.status==='won';
   $('headline').textContent=won?'잿빛 변경 확보':'작전 실패';
-  $('intro').textContent=battle.state.timeout?'25초 안에 본진을 설치하지 못했습니다. 새 작전에서 빈 땅을 클릭하세요.':won?'적 본진을 파괴했습니다. 방어선을 넘어 변경을 탈환했습니다.':'개척자 또는 본진을 잃었습니다. 새 작전에서 다른 위치에 기지를 세워 보세요.';
+  $('intro').textContent=s.hunted&&!won?'추격대에 포위됐습니다. 다음에는 25초 안에 본진을 지어 보세요.':battle.state.timeout?'25초 안에 본진을 설치하지 못했습니다. 새 작전에서 빈 땅을 클릭하세요.':won?'적 본진을 파괴했습니다. 방어선을 넘어 변경을 탈환했습니다.':'개척자 또는 본진을 잃었습니다. 새 작전에서 다른 위치에 기지를 세워 보세요.';
+  if(won)$('intro').textContent='붉은샛 탈환 · 다음 변이 '+(profile.clears+1)+'단계';
   $('intro').textContent+=' · 코어 +'+payout;
   $('resume').disabled=true;$('overlay').hidden=false;
   update();
@@ -692,8 +778,7 @@ requestAnimationFrame(frame);
 // Set this to the HTTPS origin of the ranking service when publishing.
 const API_ORIGIN='https://goa-ashland-9.onrender.com';
 $('rank').hidden=$('coop').hidden=!API_ORIGIN;
-let account=null;
-try{account=JSON.parse(sessionStorage.getItem('frontier-account'));}catch{}
+if(account){$('rank').textContent='순위 · 내 계정';loadCloud();}
 async function api(path,payload={}){
   if(!API_ORIGIN)throw Error('순위 서버 연결 전입니다. 개인 플레이가 가능합니다.');
   const headers={'Content-Type':'application/json'};
@@ -736,13 +821,16 @@ $('auth').onsubmit=async event=>{
   try{
     account=await api(event.submitter?.value||'login',{name:$('nick').value.trim(),password:$('secret').value});
     try{sessionStorage.setItem('frontier-account',JSON.stringify(account));}catch{}
-    await rankings();
+    saveKey=guestKey+'-'+account.name;pendingSlot=null;revision=0;
+    await loadCloud();await rankings();
   }catch(error){$('result').textContent=error.message;}
   finally{$('secret').value='';delete form.dataset.busy;}
 };
 $('logout').onclick=async()=>{
   const pending=api('logout');
-  account=null;
+  account=null;saveKey=guestKey;pendingSlot=null;revision=0;loadingCloud=false;
+  for(const id of ['start','camp','coop'])$(id).disabled=false;
+  applySlot(JSON.parse(localStorage.getItem(guestKey)));statusCloud('손님 · 기기 저장');
   try{sessionStorage.removeItem('frontier-account');}catch{}
   accountUI();
   try{await pending;}catch{$('result').textContent='이 기기에서 로그아웃했습니다. 서버 세션 만료 대기 중';}
@@ -768,7 +856,7 @@ const catalog=[
   ['ice','빙하 날개','skin',65,'청록색 날개']
 ];
 function camp(){
-  $('wealth').textContent=profile.cores+' 코어 · '+profile.clears+'회 승리 · 다음 작전 변이 '+profile.clears+'단계 · 전초기지 '+frontCount(profile.clears)+'곳';
+  $('wealth').textContent=profile.cores+' 코어 · '+profile.clears+'회 승리 · 다음 작전 변이 '+(profile.clears+1)+'단계 · 전초기지 '+frontCount(profile.clears)+'곳';
   $('shop').replaceChildren();
   for(const [id,name,slot,cost,description] of catalog){
     const owned=profile.owned.includes(id);
@@ -787,10 +875,7 @@ function camp(){
         next.owned=[...profile.owned,id];
       }
       try{
-        const file=JSON.parse(localStorage.getItem(saveKey))||{version:1};
-        file.profile=next;
-        localStorage.setItem(saveKey,JSON.stringify(file));
-        profile=next;
+        profile=next;persist();
         camp();
       }catch{$('wealth').textContent='저장할 수 없어 구매가 취소되었습니다.';}
     };
@@ -871,8 +956,11 @@ function receive(m){
  battle.shots=m.shots;battle.effects=m.effects;
  if(m.state.status!=='playing'){
    $('menu').click();
+   const win=m.state.status==='won',bonus=(win?100:0)+4*(m.state.wave-m.state.unresolved.length)+Math.floor(m.state.kills/10);
+   if(win)profile.clears++;
+   profile.cores+=bonus;persist();
    $('headline').textContent=m.state.status==='won'?'협동 승리':'협동 종료';
-   $('intro').textContent=m.state.wave+'차 공세 · 팀 처치 '+m.state.kills+' · '+Math.floor(m.state.time)+'초';
+   $('intro').textContent=m.state.wave+'차 공세 · 팀 처치 '+m.state.kills+' · '+Math.floor(m.state.time)+'초 · 코어 +'+bonus+' · 다음 변이 '+(profile.clears+1);
  }
 }
 async function joinRoom(code){
@@ -882,7 +970,7 @@ async function joinRoom(code){
  try{
    await api('rank');if(socket!==attempt)return;
    const ws=socket=new WebSocket(API_ORIGIN.replace(/^http/,'ws')+'/coop');
-   ws.onopen=()=>{if(socket===ws)transmit('join',{code,role:$('role').value,token:account?.session});};
+   ws.onopen=()=>{if(socket===ws)transmit('join',{code,clears:profile.clears,role:$('role').value,token:account?.session});};
    ws.onmessage=e=>{if(socket===ws)receive(JSON.parse(e.data));};
    ws.onclose=()=>{if(socket===ws)failure('연결이 끊겼습니다. 방을 다시 열어 주세요.');};
    setTimeout(()=>{if(ws===socket&&$('waiting').hidden&&!online)failure('연결 시간 초과 · 다시 시도하세요.');},20000);

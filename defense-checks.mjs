@@ -17,7 +17,7 @@ b.build('mine',10,16);assert.equal(b.income(),1.9);
 b.map[index(11,16)]=4;b.build('mine',11,16);assert(Math.abs(b.income()-3.7)<1e-6);
 const balance=s.ore;
 s.drops.push({x:s.hero.x,y:s.hero.y,resource:'ore'});tick(b,1);assert(s.ore>=balance+65);
-s.wave=7;s.next=15;s.unresolved=[7];tick(b,1);assert(s.next-s.time>=104.99);
+s.wave=7;s.next=15;s.unresolved=[7];tick(b,1);const boss=s.enemies.find(u=>u.boss);assert(boss);boss.hp=0;tick(b,1);assert(s.next-s.time>=104.99);
 assert.equal(variant('D').astar,true);assert.equal(variant('D').adaptive,true);
 assert.equal(variant('A').adaptive,false);
 for(const id of Object.keys(buildings)){
