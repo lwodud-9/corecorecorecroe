@@ -352,7 +352,10 @@ export function draw(ctx,mini,terrain,battle,cam,ui){
     ctx.restore();
   }
   const objs=[...s.drops,...s.buildings,...s.bases,...s.friends,...s.enemies].sort((a,b)=>a.y-b.y);
-  objs.push(s.hero);
+  objs.push(...(s.others||[]),s.hero);
+  if(s.ping?.until>s.time){
+    ctx.save();ctx.strokeStyle='#ffd767';ctx.lineWidth=3;ctx.beginPath();ctx.arc(s.ping.x,s.ping.y,12+12*(s.time%1),0,Math.PI*2);ctx.stroke();ctx.restore();
+  }
   if(ui.overview){
     structure(ctx,{x:355,y:435,type:'core',level:3,id:1},battle);
     structure(ctx,{x:400,y:459,type:'turret',level:2,id:2},battle);
@@ -360,6 +363,12 @@ export function draw(ctx,mini,terrain,battle,cam,ui){
   for(const o of objs){
     const i=index(Math.floor(o.x/size),Math.floor(o.y/size));
     if(!battle.visible[i]&&!ui.overview)continue;
+    if(o.type==='hero'&&o.tag){
+      ctx.save();ctx.font='bold 11px monospace';ctx.textAlign='center';ctx.fillStyle=o===s.hero?'#ffdb86':'#76ffe2';
+      const label=o.hp<=0?'부활 '+Math.ceil((o.back||s.time)-s.time):o.tag;
+      ctx.strokeStyle='#101523';ctx.lineWidth=3;ctx.strokeText(label,o.x,o.y-27);ctx.fillText(label,o.x,o.y-27);ctx.restore();
+      if(o.hp<=0)continue;
+    }
     if(o.id<0){
       const phase=Math.floor(s.time*4)%2;
       block(ctx,'#371f26',o.x-12,o.y-24,24,5);
@@ -525,9 +534,9 @@ export function draw(ctx,mini,terrain,battle,cam,ui){
     const i=index(x,y);
     block(mini,s.seen[i]?colors[battle.map[i]]:'#202732',x*4,y*4,4,4);
   }
-  for(const u of [...s.buildings,...s.bases,...s.enemies,...s.friends,s.hero]){
+  for(const u of [...s.buildings,...s.bases,...s.enemies,...s.friends,...(s.others||[]),s.hero]){
     if(!battle.visible[index(Math.floor(u.x/32),Math.floor(u.y/32))])continue;
-    block(mini,u.id===0?'#f9c57a':u.id<0||s.enemies.includes(u)?'#f48471':'#7bd1bd',u.x/8-1,u.y/8-1,3,3);
+    block(mini,u===s.hero?'#f9c57a':u.id<0||s.enemies.includes(u)?'#f48471':'#7bd1bd',u.x/8-1,u.y/8-1,3,3);
   }
   for(const base of s.bases){
     const x=base.x/8,y=base.y/8;
@@ -535,6 +544,7 @@ export function draw(ctx,mini,terrain,battle,cam,ui){
     block(mini,base.id===-2?'#ff6057':'#ffa271',x-3,y-3,7,7);
     block(mini,'#421f29',x-1,y-1,3,3);
   }
+  if(s.ping?.until>s.time)block(mini,'#ffff50',s.ping.x/8-3,s.ping.y/8-3,6,6);
   mini.strokeStyle='#9ca8af';mini.strokeRect(cam.x/8+.5,cam.y/8+.5,cam.w/8-1,cam.h/8-1);mini.restore();
 }
 

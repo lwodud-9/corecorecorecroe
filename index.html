@@ -299,11 +299,30 @@ aside section[hidden]{display:none!important}
 #shop .portrait{height:42px;width:35px}
 #wealth{color:#ffd182}
 #inspect .train small:first-of-type{color:#f1ca89}
+#coop{color:#83f7cf;border-left:3px solid #68d9b5}
+#rank{grid-column:1/-1;text-align:center;color:#ffd697}
+#room,#comms{width:min(430px,94vw);max-height:90dvh;overflow:auto;padding:20px;background:#141e30;border:2px solid #78c9bb;color:#e9eeee;line-height:1.55}
+#exitRoom,#mute{float:right}
+#room small,#identity,#roster{color:#83edcd}
+#room h2{margin:6px 0;font-size:26px}
+#room p{font-size:14px}
+#roomStatus,#number{color:#ffd18b}
+#room #number{font:700 34px monospace;letter-spacing:.16em}
+#room select,#room input,#comms input{min-width:0;background:#0b1220;border:1px solid #546782;color:white;font:inherit;padding:8px}
+#joinRoom,#radioForm{display:flex;gap:6px;margin:10px 0}
+#joinRoom input,#radioForm input{flex:1}
+#createRoom,#launch{width:100%;background:#246052;padding:10px;margin-top:10px}
+#radio{position:absolute;z-index:9;right:5px;top:36px}
+#radio button{font-size:12px;padding:6px;background:#142434db}
+#log,#roster{white-space:pre-wrap;overflow-wrap:anywhere;max-height:34vh;overflow:auto}
+#log{background:#0b1220;padding:8px;min-height:90px}
+#room [hidden],#radio[hidden],#rank[hidden],#coop[hidden]{display:none}
+@media(max-height:540px){#overlay .modal-actions{gap:4px}#overlay .dialog p{margin:3px 0}#overlay .modal-actions button{min-height:29px;padding:4px}}
 </style></head>
 <body>
 <header><div class="brand"><i>▰</i><div><small>ASHLAND • 01</small><h1>고아지키기</h1></div></div><div class="resources"><div><small><i id="res-ore"></i>광물</small><strong id="ore">0</strong><em id="income"></em></div><div><small><i id="res-wood"></i>목재</small><strong id="wood"></strong><em id="woodRate"></em></div><div><small><i id="res-metal"></i>합금</small><strong id="metal"></strong><em id="metalRate"></em></div><div><small>개척자</small><strong id="health">100 / 100</strong></div><div><small>웨이브</small><strong id="wave">대기 중</strong></div></div><div class="actions"><button id="speed">1×</button><button id="pause">일시정지</button><button id="help">조작법 · H</button><button id="menu">메뉴</button></div></header>
-<main><section class="map"><canvas id="field" width="768" height="512" aria-label="전장"></canvas><div id="stats"></div><div class="map-top"><span>01 / 잿빛 변경</span><span id="alert" hidden></span><span id="clock">00:00</span></div><div id="planner"><button id="quick">추천 설치</button><button id="defer">공세 +30초</button><button id="summon">조기 출격</button></div><div id="tips"></div><div class="viewTools"><button id="zoom">1.0× 보기</button><button id="screen">전체화면</button><button id="consume">Q 사용</button><button id="pads">조작 설정</button></div>
-<progress id="rushBar" max="1" value="0"></progress><div id="item-preview" class="item-card" hidden></div><div id="toast" role="status"></div><div class="modal" id="overlay"><canvas id="sunset" width="480" height="270"></canvas><div class="dialog"><small>ASHLAND　 /　 잿빛 변경　 v0.9</small><h2 id="headline">고아지키기</h2><p id="intro">25초 안에 본진을 세우세요. 전초기지를 점령해 보호막을 약화하고 동쪽 적 본진을 파괴하세요.</p><div class="modal-actions"><button id="start">새 작전</button><button id="trial">동아리 · 5분 방어전</button><button id="resume">이어하기</button><button id="tutorial">조작법</button><button id="camp">캠프</button><button id="rank" hidden>순위·채팅</button></div></div></div></section>
+<main><section class="map"><canvas id="field" width="768" height="512" aria-label="전장"></canvas><div id="radio" hidden><button id="talk">팀 채팅</button><button id="ping">내 위치</button></div><div id="stats"></div><div class="map-top"><span>01 / 잿빛 변경</span><span id="alert" hidden></span><span id="clock">00:00</span></div><div id="planner"><button id="quick">추천 설치</button><button id="defer">공세 +30초</button><button id="summon">조기 출격</button></div><div id="tips"></div><div class="viewTools"><button id="zoom">1.0× 보기</button><button id="screen">전체화면</button><button id="consume">Q 사용</button><button id="pads">조작 설정</button></div>
+<progress id="rushBar" max="1" value="0"></progress><div id="item-preview" class="item-card" hidden></div><div id="toast" role="status"></div><div class="modal" id="overlay"><canvas id="sunset" width="480" height="270"></canvas><div class="dialog"><small>ASHLAND　 /　 잿빛 변경　 v1.0</small><h2 id="headline">고아지키기</h2><p id="intro">25초 안에 본진을 세우세요. 전초기지를 점령해 보호막을 약화하고 동쪽 적 본진을 파괴하세요.</p><div class="modal-actions"><button id="start">새 작전</button><button id="trial">동아리 · 5분 방어전</button><button id="resume">이어하기</button><button id="tutorial">조작법</button><button id="camp">캠프</button><button id="coop" hidden>친구와 협동 ↗</button><button id="rank" hidden>로그인 · 회원가입</button></div></div></div></section>
 <aside><section><div class="section-title">전술 지도</div><canvas id="mini" width="192" height="128" aria-label="미니맵"></canvas></section><section><div class="section-title">현재 목표</div><p id="objective"></p></section><section><div class="section-title">선택 정보</div><div id="inspect">건물이나 병력을 선택하세요.</div></section><section><div class="section-title">획득 모듈</div><div id="links"></div><div id="loot"></div><div id="item-detail" class="item-card" hidden></div></section></aside>
 <section class="bar"><div class="section-title">건설 <span id="build-info"></span></div><div id="filters"></div><div id="build"></div><div class="controls">Space 정지 · T 추천 설치 · G 전군 · H 도움말</div></section><div id="touch">
   <div class="stick" id="walkPad"><span>이동</span><i></i></div>
@@ -332,12 +351,23 @@ aside section[hidden]{display:none!important}
 <p id="wealth"></p><h3>일반 작전 속도</h3><label><input type="checkbox" id="relaxed"> 느긋한 작전 · 공세 간격 1.5배</label><p>첫 공세 80초 → 120초. 설정은 다음 새 작전에 적용됩니다.</p><h3>챌린지</h3><p>다음 새 작전에 적용 · 하나당 승리 보상 +25%</p>
 <div id="modes"><label><input type="checkbox" id="blind">내 체력 숨김</label><label><input type="checkbox" id="wide">광역 지도</label><label><input type="checkbox" id="elite">정예 증원</label><label><input type="checkbox" id="double">공세 병력 2배</label></div>
 <h3>대원과 치장</h3><p>코어로 구매하면 다음 일반 작전에 바로 장착됩니다. 전초기지를 점령하면 적 본진의 피해 감소율이 낮아집니다. 승리마다 전초기지가 한 곳씩 추가되며 최대 8곳까지 늘어납니다.</p><div id="shop"></div></dialog>
+<dialog id="room">
+<button id="exitRoom">나가기</button><small>CO-OP　/　02 — 04</small>
+<h2>친구와 협동</h2><p id="identity"></p>
+<section id="setup">
+<label>대원 <select id="role"></select></label><p id="ability"></p>
+<button id="createRoom">새 방 만들기</button>
+<form id="joinRoom"><input id="code" inputmode="numeric" placeholder="방 코드 6자리" aria-label="방 코드" pattern="[0-9]{6}" maxlength="6" required><button>참가</button></form>
+<p>같은 기지와 자원, 병력을 공유합니다. 공세마다 각자 장비를 받습니다. 협동에서는 모든 대원을 체험할 수 있습니다.</p></section>
+<section hidden id="waiting"><small>친구에게 이 코드를 알려 주세요</small><h2 id="number"></h2><div id="roster"></div><button id="launch">작전 시작</button></section>
+<p id="roomStatus" role="status"></p><p>한 명이라도 살아 있으면 12초 후 부활합니다. 방장이 나가면 작전이 끝납니다. 싱글 저장과 보상은 그대로 유지됩니다.</p></dialog>
+<dialog id="comms"><button id="mute">닫기</button><h3>팀 채팅</h3><div id="log"></div><form id="radioForm"><input id="line" maxlength="90" aria-label="팀 메시지" required><button>전송</button></form></dialog>
 <dialog id="board">
-<button id="dismiss">닫기</button><h2>변경 순위</h2>
+<button id="dismiss">닫기</button><h2>계정 · 변경 순위</h2>
 <p>승리 5,000점 + 방어 차수 × 100 + 처치 수</p>
-<form id="auth"><input id="nick" aria-label="닉네임" placeholder="닉네임 2~16자" autocomplete="username" required minlength="2" maxlength="16">
+<form id="auth"><input id="nick" aria-label="아이디" placeholder="아이디 2~16자" autocomplete="username" required minlength="2" maxlength="16">
 <input id="secret" aria-label="비밀번호" type="password" placeholder="비밀번호 8자 이상" autocomplete="current-password" minlength="8" maxlength="128" required>
-<button value="login">로그인</button><button value="register">가입</button></form>
+<button value="login">로그인</button><button value="register">회원가입</button></form>
 <button id="logout">로그아웃</button><button id="reload">새로고침</button>
 <p id="result" role="status"></p><section id="lobby" hidden><h3>공개 대기실</h3><div id="messages"></div><form id="say"><input id="message" placeholder="메시지 입력" required maxlength="120"><button>보내기</button></form></section><ol id="leaders"></ol></dialog>
 <dialog id="settings"><h3>조이스틱 설정</h3><label>크기 <input id="padSize" type="range" min="65" max="100" value="100"></label><label>투명도 <input type="range" id="fade" min="0" max="70" value="0"></label><button id="done">닫기</button></dialog>
@@ -630,7 +660,7 @@ function turn(p,a,step){
 }
 function ray(b,u,a,len,r,color,power,hostile=false){
  const s=b.state,dx=Math.cos(a),dy=Math.sin(a);
- const candidates=hostile?[...s.buildings,...s.friends,s.hero]:[...s.enemies,...s.bases];
+ const candidates=hostile?[...s.buildings,...s.friends,s.hero,...(s.others||[])]:[...s.enemies,...s.bases];
  for(let d=0;d<len;d+=4){
    const x=Math.floor((u.x+dx*d)/32),y=Math.floor((u.y+dy*d)/32);
    if(!b.ground(x,y)){len=d;break;}
@@ -707,12 +737,12 @@ function volley(b){
  if(m.satellite)shoot(a,m.satellite,{x:h.x+23*Math.cos(s.time*3),y:h.y+23*Math.sin(s.time*3)});
  if(m.flare&&n%6===0)shoot(a,3*m.flare,{r:radius*3,color:'#ff4b28'});
 }
-function advance(b,dt){
+function advance(b,dt,extra=false){
  const s=b.state,m=s.items,h=s.hero,targets=[...s.enemies,...s.bases],speed=b.stats().velocity;
- for(const t of targets){
+ if(!extra)for(const t of targets){
    if(t.burn>0||t.acid>0){
      const both=t.burn>0&&t.acid>0;
-     t.hp-=(t.id===-2?1-b.shield():1)*dt*((t.burn>0?6*(m.ember||1):0)+(t.acid>0?4*m.toxin:0))*(both?2:1);
+     t.hp-=(t.id===-2?1-b.shield():1)*dt*((t.burn>0?6*(m.ember||1):0)+(t.acid>0?4*(m.toxin||1):0))*(both?2:1);
      t.burn=(t.burn||0)-dt;t.acid=(t.acid||0)-dt;
    }
    t.root=Math.max(0,(t.root||0)-dt);
@@ -774,7 +804,7 @@ function hostile(b,u,target,dt){
    const ox=u.x,oy=u.y;
    b.move(u,Math.cos(u.aim)*dt*350,Math.sin(u.aim)*dt*350);
    u.dash-=dt;
-   const v=b.nearest(u,[...s.buildings,s.hero,...s.friends],23);
+   const v=b.nearest(u,[...s.buildings,s.hero,...(s.others||[]),...s.friends],23);
    if(v){b.damage(u,v,u.power*1.35,false,'red');u.dash=0;}
    if(Math.hypot(u.x-ox,u.y-oy)<2)u.dash=0;
    return true;
@@ -804,7 +834,7 @@ function hostile(b,u,target,dt){
  return true;
 }
 function enemyFire(b,dt){
- const s=b.state,targets=[...s.buildings,...s.friends,s.hero];
+ const s=b.state,targets=[...s.buildings,...s.friends,s.hero,...(s.others||[])];
  for(const p of s.bolts){
    p.x+=p.dx*dt*p.speed;p.y+=p.dy*dt*p.speed;p.left-=dt*p.speed;
    if(!b.ground(Math.floor(p.x/32),Math.floor(p.y/32))){p.left=0;continue;}
@@ -1023,7 +1053,7 @@ class Battle {
     const s=this.state,b=buildings[type];
     if(!b||!this.ground(x,y)||this.byCell.has(index(x,y)))return '설치할 수 없는 지형';
     const p={x:center(x),y:center(y)};
-    if([s.hero,...s.friends,...s.enemies,...s.drops].some(u=>distance(u,p)<17))return '설치 위치에 유닛 또는 보급품이 있습니다';
+    if([s.hero,...(s.others||[]),...s.friends,...s.enemies,...s.drops].some(u=>distance(u,p)<17))return '설치 위치에 유닛 또는 보급품이 있습니다';
     if(type==='core'&&s.built)return '본진은 한 곳에만 건설할 수 있습니다';
     if(type!=='core'&&!s.built)return '본진을 먼저 건설하세요';
     if(!this.visible[index(x,y)]||![s.hero,...s.buildings.filter(u=>u.type==='core')].some(u=>distance(u,p)<240))return '개척자나 본진 가까이에 건설하세요';
@@ -1360,7 +1390,7 @@ class Battle {
     const gun=b.type!=='core',m=s.items;
     if(gun&&m.tune&&b.fired%5===0)b.hp=Math.min(b.maxHp,b.hp+15*m.tune);
     const power=d.gun[0]*b.level*(gun&&['runner','sniperBot'].includes(t.type)?1+.75*(m.talon||0):1)*(gun&&b.fired%4===0?1+(m.linkgun||0):1);
-    const delay=d.gun[1]/(gun?1+(s.hero.role==='builder'?.25:0)+.3*(m.coil||0)+.25*this.aura(b,'beacon'):1);
+    const delay=d.gun[1]/(gun?1+((s.hero.role==='builder'||s.others?.some(h=>h.role==='builder'))?.25:0)+.3*(m.coil||0)+.25*this.aura(b,'beacon'):1);
     this.hit(b,t,power,delay,true);
     if(b.type==='mortar'||b.type==='icegun'){
       const ice=b.type==='icegun',r=ice?62:55;
@@ -1394,7 +1424,7 @@ class Battle {
       const wave=++s.wave;
       s.lastWave=s.time;s.delayed=false;
       s.next=s.time+(s.rules.trial?45:(wave%7===0?145:75)*(s.rules.relaxed?1.5:1));
-      this.waveItem();
+      this.waveItem();this.teamWave?.();
       if(s.items.convoy){s.ore+=75*s.items.convoy;s.metal+=12*s.items.convoy;if(s.items.squad)s.wood+=30;}
       const home=s.buildings.find(u=>u.type==='core');
       let pressure=1;
@@ -1413,7 +1443,7 @@ class Battle {
       for(const base of s.bases){
         const flank=base.id<=-4;
         if(flank&&wave<2)continue;
-        const count=Math.round((flank?.52:1)*pressure*(s.rules.double?2:1)*(s.rules.trial?2+wave:Math.min(40,3+wave*2+(base.id===-2?2:0)+(wave%4===0?6:0))));
+        const count=Math.round((flank?.52:1)*pressure*(1+.55*(s.others?.length||0))*(s.rules.double?2:1)*(s.rules.trial?2+wave:Math.min(40,3+wave*2+(base.id===-2?2:0)+(wave%4===0?6:0))));
         s.lastCount+=count;
         for(let i=0;i<count;i++){
           let type='raider';
@@ -1449,7 +1479,7 @@ class Battle {
   reveal(){
     const s=this.state;
     this.visible.fill(0);
-    for(const u of [s.hero,...s.buildings,...s.friends]){
+    for(const u of [s.hero,...(s.others||[]),...s.buildings,...s.friends]){
       const x=cell(u.x),y=cell(u.y),radius=u.type==='hero'?8:u.type==='core'?7:4;
       for(let j=Math.max(0,y-radius);j<=Math.min(height-1,y+radius);j++){
         for(let i=Math.max(0,x-radius);i<=Math.min(width-1,x+radius);i++){
@@ -1469,14 +1499,14 @@ class Battle {
     let dx=Number(keys.has('d'))-Number(keys.has('a')),dy=Number(keys.has('s'))-Number(keys.has('w'));
     hero.moving=!!(dx||dy);
     const mult=this.stats().speed*dt/(Math.hypot(dx,dy)||1);
-    this.move(hero,dx*mult,dy*mult);
+    if(hero.hp>0)this.move(hero,dx*mult,dy*mult);
     for(const u of [hero,...s.buildings,...s.friends,...s.enemies])u.cool-=dt;
     if(hero.hp>0&&core&&distance(core,hero)<105)hero.hp=Math.min(hero.maxHp,hero.hp+4*(1+(s.items.heartwood||0))*dt);
-    this.fireHero(keys);
+    if(hero.hp>0)this.fireHero(keys);this.teamTick?.(dt,core);
     advance(this,dt);enemyFire(this,dt);
     for(let j=s.drops.length-1;j>=0;j--){
       const d=s.drops[j];
-      if(d.resource!=='ore'||(distance(hero,d)>84&&!s.friends.some(f=>f.type==='scout'&&distance(d,f)<110)))continue;
+      if(d.resource!=='ore'||(distance(hero,d)>84&&!(s.others||[]).some(h=>h.hp>0&&distance(h,d)<=84)&&!s.friends.some(f=>f.type==='scout'&&distance(d,f)<110)))continue;
       const amount=this.bundle(d);
       s.ore+=amount;s.drops.splice(j,1);this.floatText(d,'광물 +'+amount,'#78ffcc');
     }
@@ -1484,12 +1514,12 @@ class Battle {
     for(const key of Object.keys(resources))s[key]+=this.income(key)*dt;
     for(const b of s.buildings){
       b.hp=Math.min(b.maxHp,b.hp+(3*(s.items.alloy??0)+(b.type==='wall'&&s.items.timber&&s.items.alloy?6:0))*dt);
-      if(s.hero.role==='builder'&&buildings[b.type].gun&&b.type!=='core')b.hp=Math.min(b.maxHp,b.hp+2*dt);
+      if((s.hero.role==='builder'||s.others?.some(h=>h.role==='builder'))&&buildings[b.type].gun&&b.type!=='core')b.hp=Math.min(b.maxHp,b.hp+2*dt);
       if(buildings[b.type].gun)this.tower(b,foes);
       if(b.type==='workshop')this.support(b,s.buildings,this.reach(b),12*b.level,dt);
       if(b.type==='barracks'&&b.queue.length){
         const job=b.queue[0];
-        job.left-=dt*(1+(hero.role==='captain'?.5:0)+.25*(b.level-1)+.35*(s.items.gear||0)+(s.items.gear&&s.items.reactor?.5:0));
+        job.left-=dt*(1+((hero.role==='captain'||s.others?.some(h=>h.role==='captain'))?.5:0)+.25*(b.level-1)+.35*(s.items.gear||0)+(s.items.gear&&s.items.reactor?.5:0));
         if(job.left<=0&&this.spawn(b,'friends',job.type)){
           b.queue.shift();
           if(s.items.bloom)for(const v of s.friends)if(distance(v,b)<150)v.hp=Math.min(v.maxHp,v.hp+18*s.items.bloom);
@@ -1501,7 +1531,7 @@ class Battle {
     for(const base of s.bases){
       if(base.hp<=0)continue;
       base.cool=(base.cool??0)-dt;
-      const target=this.nearest(base,[hero,...s.friends,...s.buildings],220);
+      const target=this.nearest(base,[hero,...(s.others||[]),...s.friends,...s.buildings],220);
       base.power=(base.id===-2?22:13)*(s.rules.trial?1:1.2+.07*(s.rules.clears||0));
       if(!s.rules.trial&&target&&s.time>=(base.reinforce||0)&&s.enemies.length<220){
         base.reinforce=s.time+18;
@@ -1514,7 +1544,7 @@ class Battle {
     }
     for(const unit of s.friends){
       unit.hp=Math.min(unit.maxHp,unit.hp+2*dt*(s.items.medic||0)*(s.items.twin?2:1));
-      if(unit.type==='doctor')this.support(unit,[hero,...s.friends],130,12,dt);
+      if(unit.type==='doctor')this.support(unit,[hero,...(s.others||[]),...s.friends],130,12,dt);
       const order=unit.order;
       const target=(order?.target!=null?[...s.enemies,...s.bases].find(u=>u.id===order.target&&u.hp>0):null);
       const attack=this.nearest(unit,[...s.enemies,...s.bases],unit.range);
@@ -1532,14 +1562,14 @@ class Battle {
           }
         }
       }
-      else if(order?.follow&&distance(unit,hero)>36)this.walk(unit,hero,dt,unit.speed);
+      else if(order?.follow){const leader=s.others?.find(v=>v.id===order.leader)||hero;if(distance(unit,leader)>36)this.walk(unit,leader,dt,unit.speed);}
       else if(order&&!order.follow&&distance(unit,order)>6)this.walk(unit,order,dt,unit.speed);
     }
     for(const foe of s.enemies){
       if(foe.hp<=0)continue;
       if(foe.guardBase&&!s.bases.some(v=>v.id===foe.guardBase&&v.hp>0)){foe.hp=0;continue;}
       foe.chill=Math.max(0,(foe.chill??0)-dt);
-      const targets=[hero,...s.friends,...s.buildings];
+      const targets=[hero,...(s.others||[]),...s.friends,...s.buildings];
       const adjacent=this.byCell.get(index(cell(hero.x),cell(hero.y)));
       const attack=adjacent?.type==='wall'&&distance(foe,adjacent)<foe.range?adjacent:this.nearest(foe,targets,foe.range);
       const radius={runner:134,heavy:126,raider:108,caster:164,sniperBot:192}[foe.type];
@@ -1549,7 +1579,7 @@ class Battle {
       else {
         const guard=foe.guardBase&&s.bases.find(v=>v.id===foe.guardBase);
 
-        const goal=guard?(distance(foe,guard)>205?guard:this.nearest(foe,targets.filter(v=>distance(guard,v)<240),265)):this.nearest(foe,[hero,...s.friends],108)??core??hero;
+        const goal=guard?(distance(foe,guard)>205?guard:this.nearest(foe,targets.filter(v=>distance(guard,v)<240),265)):this.nearest(foe,[hero,...(s.others||[]),...s.friends],108)??core??hero;
         if(!goal)continue;
         this.walk(foe,goal,dt,foe.speed*(foe.chill>0?.6:1),true);
       }
@@ -1595,7 +1625,8 @@ class Battle {
       }
       this.floatText(hero,'부활 · 4초 무적','#afffcc');
     }
-    if(hero.hp<=0||(s.built&&!s.buildings.some(u=>u.type==='core')))s.status='lost';
+    this.teamRevive?.(core);
+    if((hero.hp<=0&&!s.others?.some(h=>h.hp>0))||(s.built&&!s.buildings.some(u=>u.type==='core')))s.status='lost';
     else if((s.rules.trial&&s.time>=300)||!s.bases.some(u=>u.type==='enemycore'))s.status='won';
     for(const e of this.effects)e.life-=dt;
     this.effects=this.effects.filter(e=>e.life>0);
@@ -1972,7 +2003,10 @@ function draw(ctx,mini,terrain,battle,cam,ui){
     ctx.restore();
   }
   const objs=[...s.drops,...s.buildings,...s.bases,...s.friends,...s.enemies].sort((a,b)=>a.y-b.y);
-  objs.push(s.hero);
+  objs.push(...(s.others||[]),s.hero);
+  if(s.ping?.until>s.time){
+    ctx.save();ctx.strokeStyle='#ffd767';ctx.lineWidth=3;ctx.beginPath();ctx.arc(s.ping.x,s.ping.y,12+12*(s.time%1),0,Math.PI*2);ctx.stroke();ctx.restore();
+  }
   if(ui.overview){
     structure(ctx,{x:355,y:435,type:'core',level:3,id:1},battle);
     structure(ctx,{x:400,y:459,type:'turret',level:2,id:2},battle);
@@ -1980,6 +2014,12 @@ function draw(ctx,mini,terrain,battle,cam,ui){
   for(const o of objs){
     const i=index(Math.floor(o.x/size),Math.floor(o.y/size));
     if(!battle.visible[i]&&!ui.overview)continue;
+    if(o.type==='hero'&&o.tag){
+      ctx.save();ctx.font='bold 11px monospace';ctx.textAlign='center';ctx.fillStyle=o===s.hero?'#ffdb86':'#76ffe2';
+      const label=o.hp<=0?'부활 '+Math.ceil((o.back||s.time)-s.time):o.tag;
+      ctx.strokeStyle='#101523';ctx.lineWidth=3;ctx.strokeText(label,o.x,o.y-27);ctx.fillText(label,o.x,o.y-27);ctx.restore();
+      if(o.hp<=0)continue;
+    }
     if(o.id<0){
       const phase=Math.floor(s.time*4)%2;
       block(ctx,'#371f26',o.x-12,o.y-24,24,5);
@@ -2145,9 +2185,9 @@ function draw(ctx,mini,terrain,battle,cam,ui){
     const i=index(x,y);
     block(mini,s.seen[i]?colors[battle.map[i]]:'#202732',x*4,y*4,4,4);
   }
-  for(const u of [...s.buildings,...s.bases,...s.enemies,...s.friends,s.hero]){
+  for(const u of [...s.buildings,...s.bases,...s.enemies,...s.friends,...(s.others||[]),s.hero]){
     if(!battle.visible[index(Math.floor(u.x/32),Math.floor(u.y/32))])continue;
-    block(mini,u.id===0?'#f9c57a':u.id<0||s.enemies.includes(u)?'#f48471':'#7bd1bd',u.x/8-1,u.y/8-1,3,3);
+    block(mini,u===s.hero?'#f9c57a':u.id<0||s.enemies.includes(u)?'#f48471':'#7bd1bd',u.x/8-1,u.y/8-1,3,3);
   }
   for(const base of s.bases){
     const x=base.x/8,y=base.y/8;
@@ -2155,6 +2195,7 @@ function draw(ctx,mini,terrain,battle,cam,ui){
     block(mini,base.id===-2?'#ff6057':'#ffa271',x-3,y-3,7,7);
     block(mini,'#421f29',x-1,y-1,3,3);
   }
+  if(s.ping?.until>s.time)block(mini,'#ffff50',s.ping.x/8-3,s.ping.y/8-3,6,6);
   mini.strokeStyle='#9ca8af';mini.strokeRect(cam.x/8+.5,cam.y/8+.5,cam.w/8-1,cam.h/8-1);mini.restore();
 }
 
@@ -2238,6 +2279,7 @@ const $=id=>document.getElementById(id);
 const field=$('field'),ctx=field.getContext('2d'),mini=$('mini').getContext('2d');
 const saveKey='goa-frontier-v1';
 const keys=new Set();
+let socket=null,host=false,online=false;
 let commandMode=false;
 let fieldPointer=null;
 function panel(name=''){
@@ -2275,7 +2317,7 @@ function notify(message){
   notice=performance.now()+3600;
 }
 function save(){
-  if(!active||battle.state.rules.trial)return;
+  if(!active||battle.state.rules.trial||battle.state.rules.coop)return;
   try {
     localStorage.setItem(saveKey,JSON.stringify({version:1,state:battle.state,profile}));
     saved=battle.state.status==='playing'?battle.state:null;
@@ -2316,6 +2358,7 @@ $('start').onclick=()=>{
 };
 $('resume').onclick=()=>{if(saved)begin(saved);};
 $('menu').onclick=()=>{
+  leaveRoom();
   cancelTouch();
   save();active=false;paused=false;keys.clear();
   ui.place=null;ui.drag=null;ui.wallStart=null;
@@ -2333,7 +2376,7 @@ function toggleGuide(){
 }
 $('help').onclick=toggleGuide;
 $('close-guide').onclick=toggleGuide;
-function togglePause(){if(active){paused=!paused;keys.clear();if(paused)save();update();}}
+function togglePause(){if(online)return transmit("pause");if(active){paused=!paused;keys.clear();if(paused)save();update();}}
 $('pause').onclick=togglePause;
 $('speed').onclick=()=>{speed=speed===1?.5:speed===.5?2:1;update();};
 window.addEventListener('pagehide',save);
@@ -2385,7 +2428,7 @@ function place(type){
   ui.selected.clear();
   update();
 }
-function pick(){notify(battle.collect()||'가까운 자원 상자가 없습니다.');update();}
+function pick(){if(online)return transmit("pick");notify(battle.collect()||'가까운 자원 상자가 없습니다.');update();}
 function demolishSelected(){
   if(!active||guide.open)return;
   const b=battle.state.buildings.find(u=>ui.selected.has(u.id));
@@ -2394,12 +2437,14 @@ function demolishSelected(){
   const name=buildings[b.type].name;
   const refund=Math.floor((b.paid??buildings[b.type].cost)*.35);
   panel();
+  if(online){transmit("demolish",{id:b.id});ui.selected.clear();return;}
   battle.demolish(b);
   ui.selected.clear();
   notify(name+' 철거 · 광물 +'+refund);
   save();update();
 }
 function orderFriends(order){
+  if(online)return transmit("order",{ids:[...ui.selected],order});
   const squad=battle.state.friends.filter(u=>ui.selected.has(u.id));
   const side=Math.ceil(Math.sqrt(squad.length));
   squad.forEach((u,i)=>{
@@ -2412,6 +2457,8 @@ function orderFriends(order){
   });
 }
 window.addEventListener('keydown',event=>{
+  if($('comms').open||$('room').open)return;
+  if(online&&event.key==='Enter'){event.preventDefault();$('talk').click();return;}
   if(event.code==='Space'&&active&&!document.querySelector('dialog[open]')){
     event.preventDefault();if(!event.repeat)togglePause();return;
   }
@@ -2459,6 +2506,7 @@ function nearby(point,list,radius=19){
 function install(at,keep=false){
   const type=ui.place;
   if(!type)return;
+  if(online){transmit("build",{type,...at});if(!keep&&type!=="wall")ui.place=null;update();return;}
   const error=battle.build(type,at.x,at.y);
   if(error){notify(error+' · 추천 설치를 눌러보세요');return;}
   notify(buildings[type].name+' 건설 완료');
@@ -2476,8 +2524,9 @@ $('quick').onclick=()=>{
   if(spot)install(spot);
   else notify('자원과 빈 땅을 확인하세요 · '+costLabel(buildings[ui.place]));
 };
-$('defer').onclick=()=>{if(active&&battle.postpone()){notify('다음 공세까지 30초 추가');update();}};
+$('defer').onclick=()=>{if(online)return transmit('defer');if(active&&battle.postpone()){notify('다음 공세까지 30초 추가');update();}};
 $('summon').onclick=()=>{
+  if(online)return transmit('summon');
   const s=battle.state;
   if(active&&s.built&&!s.rules.trial&&!s.unresolved.length){
     s.next=s.time+3;s.restUntil=0;update();
@@ -2490,6 +2539,7 @@ $('mini').addEventListener('contextmenu',e=>{
   issueOrder({x:w*(e.clientX-rect.left)/rect.width,y:w*2/3*(e.clientY-rect.top)/rect.height});
 });
 function buildLine(from,to){
+  if(online)return transmit("walls",{from,to});
   let placed=0,error='';
   for(const {x,y} of wallPath(from,to)){
     const why=battle.build('wall',x,y);
@@ -2554,6 +2604,7 @@ function issueOrder(p){
     const destination=target??{x:at.x*size+16,y:at.y*size+16};
     const barracks=s.buildings.find(u=>ui.selected.has(u.id)&&u.type==='barracks');
     if(barracks){
+      if(online)transmit("rally",{id:barracks.id,x:destination.x,y:destination.y});
       barracks.rally={x:destination.x,y:destination.y};
       notify('집결지 지정 완료');
     }else{
@@ -2661,6 +2712,7 @@ function setAttackMove(){
 }
 function consume(){
   if(!active||paused)return;
+  if(online)return transmit("use");
   notify(battle.use());update();save();
 }
 $('consume').onclick=consume;
@@ -2697,8 +2749,9 @@ function update(){
   $('objective').parentElement.hidden=!!ui.selected.size;
   $('mini').parentElement.hidden=document.body.dataset.panel!=='info'&&s.buildings.some(u=>u.type==='barracks'&&ui.selected.has(u.id));
   $('clock').textContent=[Math.floor(t/60),t%60].map(n=>String(n).padStart(2,'0')).join(':');
-  $('speed').textContent=speed+'×';$('speed').disabled=!active||s.rules.trial;
-  $('pause').textContent=paused?'계속':'일시정지';$('pause').disabled=!active;
+  $('speed').textContent=speed+'×';$('speed').disabled=online||!active||s.rules.trial;
+  if(online&&!host)$('defer').hidden=$('summon').hidden=true;
+  $('pause').textContent=paused?'계속':'일시정지';$('pause').disabled=!active||(online&&!host);
   $('objective').textContent=!s.built?'25초 안에 빈 땅에 본진을 설치하세요.':s.bases.some(b=>b.type==='outpost')?'전초기지 '+s.bases.filter(b=>b.type==='outpost').length+'곳 생존 · 점령하면 해당 방향의 공세가 멈춥니다.':'동쪽 적 본진을 파괴하세요.';
   if(rest)$('objective').textContent=(s.wave%7===0?'주간 정비':'방어 성공')+' · '+countdown+'초 동안 기지를 정비하세요.';
   if(!s.rules.trial&&s.built&&!rest)$('objective').textContent='변이 '+(s.rules.clears||0)+' · 전초기지 '+s.bases.filter(v=>v.type==='outpost').length+'곳 · 적 본진 피해 감소 '+Math.round(battle.shield()*100)+'%';
@@ -2775,6 +2828,7 @@ $('inspect').addEventListener('click',event=>{
   const b=battle.state.buildings.find(u=>ui.selected.has(u.id));
   if(!b)return;
   if(action==='rally'){cancelTouch();commandMode=true;notify('집결 지점을 선택하세요');return;}
+  if(online){transmit(action,{id:b.id,type:event.target.dataset.type,slot:Number(event.target.dataset.slot)});return;}
   if(action==='train'){if(!battle.queue(b,event.target.dataset.type))notify('자원과 대기열을 확인하세요');update();return;}
   if(action==='cancelJob'){
     const [job]=b.queue.splice(Number(event.target.dataset.slot),1);
@@ -2878,10 +2932,10 @@ function troopCommand(type){
 }
 for(const type of ['order','follow','stop'])$(type).onclick=()=>troopCommand(type);
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden&&active){keys.clear();cancelTouch();paused=true;save();update();}
+  if(document.hidden&&active&&!online){keys.clear();cancelTouch();paused=true;save();update();}
 });
 function frame(now){
-  if(active&&!paused&&!guide.open&&!$('settings').open){
+  if(active&&!online&&!paused&&!guide.open&&!$('settings').open){
     const metrics=battle.state.metrics;
     metrics.frames++;metrics.elapsed+=(now-previous)/1000;
     acc+=Math.min(.1,(now-previous)/1000)*speed;
@@ -2907,20 +2961,21 @@ update();
 requestAnimationFrame(frame);
 
 // Set this to the HTTPS origin of the ranking service when publishing.
-const API_ORIGIN='';
-$('rank').hidden=!API_ORIGIN;
+const API_ORIGIN='https://goa-ashland-9.onrender.com';
+$('rank').hidden=$('coop').hidden=!API_ORIGIN;
 let account=null;
 try{account=JSON.parse(sessionStorage.getItem('frontier-account'));}catch{}
 async function api(path,payload={}){
   if(!API_ORIGIN)throw Error('순위 서버 연결 전입니다. 개인 플레이가 가능합니다.');
   const headers={'Content-Type':'application/json'};
   if(account)headers.Authorization='Bearer '+account.session;
-  const response=await fetch(API_ORIGIN+'/'+path,{method:'POST',headers,body:JSON.stringify(payload),signal:AbortSignal.timeout(10000)});
+  const response=await fetch(API_ORIGIN+'/'+path,{method:'POST',headers,body:JSON.stringify(payload),signal:AbortSignal.timeout(85000)});
   const result=await response.json();
   if(!response.ok)throw Error(result.error||'서버 오류');
   return result;
 }
 function accountUI(){
+  $('rank').textContent=account?'순위 · 내 계정':'로그인 · 회원가입';
   $('auth').hidden=!!account||!API_ORIGIN;
   $('logout').hidden=!account;
   $('lobby').hidden=!account;
@@ -2948,7 +3003,7 @@ $('auth').onsubmit=async event=>{
   event.preventDefault();
   const form=$('auth');
   if(form.dataset.busy)return;
-  form.dataset.busy='yes';
+  form.dataset.busy='yes';$('result').textContent='계정 확인 중… 서버가 처음 깨어나는 데 시간이 걸릴 수 있어요.';
   try{
     account=await api(event.submitter?.value||'login',{name:$('nick').value.trim(),password:$('secret').value});
     try{sessionStorage.setItem('frontier-account',JSON.stringify(account));}catch{}
@@ -3048,5 +3103,79 @@ $('say').onsubmit=async event=>{
   }catch(error){$('result').textContent=error.message;}
 };
 setInterval(readChat,3000);
+
+function transmit(action,data={}){
+  if(socket?.readyState===1)socket.send(JSON.stringify({action,...data}));
+}
+function leaveRoom(){
+ const old=socket;socket=null;old?.close();online=host=false;
+ $('radio').hidden=true;$('comms').close();$('room').close();
+}
+function failure(reason){
+ if(online){$('menu').click();$('intro').textContent=reason;return;}
+ const old=socket;socket=null;old?.close();
+ $('roomStatus').textContent=reason;
+ $('waiting').hidden=true;$('setup').hidden=false;
+}
+function receive(m){
+ if(m.bye)return failure(m.bye);
+ if(m.self){host=m.host;$('identity').textContent=m.self+(host?' · 방장':' · 대원');}
+ if(m.room){
+   $('roomStatus').textContent=host?'두 명부터 시작할 수 있습니다.':'방장이 시작하면 전투에 참여합니다.';
+   $('waiting').hidden=false;$('number').textContent=m.room;$('roster').textContent=m.names.join('\n');
+   $('launch').hidden=!host;$('launch').disabled=m.names.length<2;
+ }
+ if(m.line){
+   const log=$('log');log.textContent=(log.textContent+'\n'+m.line).trim().split('\n').slice(-30).join('\n');
+   log.scrollTop=log.scrollHeight;notify(m.line);
+ }
+ if(m.msg)notify(m.msg);
+ if(m.select){ui.selected=new Set([m.select]);panel('selection');}
+ if(!m.state)return;
+ if(!online){
+   online=true;$('room').close();begin(m.state);$('radio').hidden=false;
+   notify('협동 시작 · Enter 팀 채팅 · 내 위치로 신호 보내기');
+ }else{
+   Object.assign(battle.state,m.state);battle.grid();battle.reveal();
+ }
+ paused=!!m.state.suspended;
+ battle.shots=m.shots;battle.effects=m.effects;
+ if(m.state.status!=='playing'){
+   $('menu').click();
+   $('headline').textContent=m.state.status==='won'?'협동 승리':'협동 종료';
+   $('intro').textContent=m.state.wave+'차 공세 · 팀 처치 '+m.state.kills+' · '+Math.floor(m.state.time)+'초';
+ }
+}
+async function joinRoom(code){
+ if(socket||$('setup').hidden)return;
+ $('setup').hidden=true;$('roomStatus').textContent='서버에 연결 중… 첫 접속은 1분 정도 걸릴 수 있습니다.';
+ const attempt={close(){}};socket=attempt;
+ try{
+   await api('rank');if(socket!==attempt)return;
+   const ws=socket=new WebSocket(API_ORIGIN.replace(/^http/,'ws')+'/coop');
+   ws.onopen=()=>{if(socket===ws)transmit('join',{code,role:$('role').value,token:account?.session});};
+   ws.onmessage=e=>{if(socket===ws)receive(JSON.parse(e.data));};
+   ws.onclose=()=>{if(socket===ws)failure('연결이 끊겼습니다. 방을 다시 열어 주세요.');};
+   setTimeout(()=>{if(ws===socket&&$('waiting').hidden&&!online)failure('연결 시간 초과 · 다시 시도하세요.');},20000);
+ }catch{if(socket===attempt)failure('서버에 연결할 수 없습니다. 다시 시도하세요.');}
+}
+for(const [key,[name]] of Object.entries(classes))$('role').add(new Option(name,key));
+$('role').onchange=()=>$('ability').textContent=classes[$('role').value][2];
+$('coop').onclick=()=>{
+ $('identity').textContent=account?.name||'손님으로 참가 · 로그인 없이 플레이 가능';
+ $('role').value=profile.role;$('role').onchange();
+ $('log').textContent=$('roomStatus').textContent=$('code').value='';
+ $('setup').hidden=false;$('waiting').hidden=true;$('room').showModal();
+};
+$('exitRoom').onclick=leaveRoom;
+$('room').oncancel=leaveRoom;
+$('createRoom').onclick=()=>joinRoom('');
+$('joinRoom').onsubmit=e=>{e.preventDefault();joinRoom($('code').value);};
+$('launch').onclick=()=>transmit('start');
+$('ping').onclick=()=>transmit('ping');
+$('talk').onclick=()=>{keys.clear();$('comms').showModal();$('line').focus();};
+$('mute').onclick=()=>$('comms').close();
+$('radioForm').onsubmit=e=>{e.preventDefault();transmit('chat',{body:$('line').value});$('line').value='';};
+setInterval(()=>{if(online)transmit('keys',{keys:paused||guide.open||$('comms').open||document.hidden?[]:[...keys]});},50);
 
 </script></body></html>

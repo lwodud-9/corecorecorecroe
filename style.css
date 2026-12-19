@@ -297,3 +297,22 @@ aside section[hidden]{display:none!important}
 #shop .portrait{height:42px;width:35px}
 #wealth{color:#ffd182}
 #inspect .train small:first-of-type{color:#f1ca89}
+#coop{color:#83f7cf;border-left:3px solid #68d9b5}
+#rank{grid-column:1/-1;text-align:center;color:#ffd697}
+#room,#comms{width:min(430px,94vw);max-height:90dvh;overflow:auto;padding:20px;background:#141e30;border:2px solid #78c9bb;color:#e9eeee;line-height:1.55}
+#exitRoom,#mute{float:right}
+#room small,#identity,#roster{color:#83edcd}
+#room h2{margin:6px 0;font-size:26px}
+#room p{font-size:14px}
+#roomStatus,#number{color:#ffd18b}
+#room #number{font:700 34px monospace;letter-spacing:.16em}
+#room select,#room input,#comms input{min-width:0;background:#0b1220;border:1px solid #546782;color:white;font:inherit;padding:8px}
+#joinRoom,#radioForm{display:flex;gap:6px;margin:10px 0}
+#joinRoom input,#radioForm input{flex:1}
+#createRoom,#launch{width:100%;background:#246052;padding:10px;margin-top:10px}
+#radio{position:absolute;z-index:9;right:5px;top:36px}
+#radio button{font-size:12px;padding:6px;background:#142434db}
+#log,#roster{white-space:pre-wrap;overflow-wrap:anywhere;max-height:34vh;overflow:auto}
+#log{background:#0b1220;padding:8px;min-height:90px}
+#room [hidden],#radio[hidden],#rank[hidden],#coop[hidden]{display:none}
+@media(max-height:540px){#overlay .modal-actions{gap:4px}#overlay .dialog p{margin:3px 0}#overlay .modal-actions button{min-height:29px;padding:4px}}

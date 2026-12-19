@@ -26,11 +26,10 @@ async function authenticate(action,name,password){
  if(!response.ok)return 503;
  return (await response.json()).status;
 }
-if(remote)authenticate('probe','Test_'+token().slice(0,10),token()).then(status=>console.log('Account check',status)).catch(()=>console.error('Account unreachable'));
 const server=createServer(async(req,res)=>{
   if(req.method==='GET'&&['/','/index.html'].includes(req.url)){
     res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
-    res.end(readFileSync(new URL('./index.html',import.meta.url),'utf8').replace("const API_ORIGIN='';","const API_ORIGIN=location.origin;"));
+    res.end(readFileSync(new URL('./index.html',import.meta.url),'utf8').replace(/const API_ORIGIN='[^']*';/,"const API_ORIGIN=location.origin;"));
     return;
   }
   res.setHeader('Access-Control-Allow-Origin',allowed(req.headers.origin)?req.headers.origin:origin);

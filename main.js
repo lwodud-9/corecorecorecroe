@@ -8,6 +8,7 @@ const $=id=>document.getElementById(id);
 const field=$('field'),ctx=field.getContext('2d'),mini=$('mini').getContext('2d');
 const saveKey='goa-frontier-v1';
 const keys=new Set();
+let socket=null,host=false,online=false;
 let commandMode=false;
 let fieldPointer=null;
 function panel(name=''){
@@ -45,7 +46,7 @@ function notify(message){
   notice=performance.now()+3600;
 }
 function save(){
-  if(!active||battle.state.rules.trial)return;
+  if(!active||battle.state.rules.trial||battle.state.rules.coop)return;
   try {
     localStorage.setItem(saveKey,JSON.stringify({version:1,state:battle.state,profile}));
     saved=battle.state.status==='playing'?battle.state:null;
@@ -86,6 +87,7 @@ $('start').onclick=()=>{
 };
 $('resume').onclick=()=>{if(saved)begin(saved);};
 $('menu').onclick=()=>{
+  leaveRoom();
   cancelTouch();
   save();active=false;paused=false;keys.clear();
   ui.place=null;ui.drag=null;ui.wallStart=null;
@@ -103,7 +105,7 @@ function toggleGuide(){
 }
 $('help').onclick=toggleGuide;
 $('close-guide').onclick=toggleGuide;
-function togglePause(){if(active){paused=!paused;keys.clear();if(paused)save();update();}}
+function togglePause(){if(online)return transmit("pause");if(active){paused=!paused;keys.clear();if(paused)save();update();}}
 $('pause').onclick=togglePause;
 $('speed').onclick=()=>{speed=speed===1?.5:speed===.5?2:1;update();};
 window.addEventListener('pagehide',save);
@@ -155,7 +157,7 @@ function place(type){
   ui.selected.clear();
   update();
 }
-function pick(){notify(battle.collect()||'가까운 자원 상자가 없습니다.');update();}
+function pick(){if(online)return transmit("pick");notify(battle.collect()||'가까운 자원 상자가 없습니다.');update();}
 function demolishSelected(){
   if(!active||guide.open)return;
   const b=battle.state.buildings.find(u=>ui.selected.has(u.id));
@@ -164,12 +166,14 @@ function demolishSelected(){
   const name=buildings[b.type].name;
   const refund=Math.floor((b.paid??buildings[b.type].cost)*.35);
   panel();
+  if(online){transmit("demolish",{id:b.id});ui.selected.clear();return;}
   battle.demolish(b);
   ui.selected.clear();
   notify(name+' 철거 · 광물 +'+refund);
   save();update();
 }
 function orderFriends(order){
+  if(online)return transmit("order",{ids:[...ui.selected],order});
   const squad=battle.state.friends.filter(u=>ui.selected.has(u.id));
   const side=Math.ceil(Math.sqrt(squad.length));
   squad.forEach((u,i)=>{
@@ -182,6 +186,8 @@ function orderFriends(order){
   });
 }
 window.addEventListener('keydown',event=>{
+  if($('comms').open||$('room').open)return;
+  if(online&&event.key==='Enter'){event.preventDefault();$('talk').click();return;}
   if(event.code==='Space'&&active&&!document.querySelector('dialog[open]')){
     event.preventDefault();if(!event.repeat)togglePause();return;
   }
@@ -229,6 +235,7 @@ function nearby(point,list,radius=19){
 function install(at,keep=false){
   const type=ui.place;
   if(!type)return;
+  if(online){transmit("build",{type,...at});if(!keep&&type!=="wall")ui.place=null;update();return;}
   const error=battle.build(type,at.x,at.y);
   if(error){notify(error+' · 추천 설치를 눌러보세요');return;}
   notify(buildings[type].name+' 건설 완료');
@@ -246,8 +253,9 @@ $('quick').onclick=()=>{
   if(spot)install(spot);
   else notify('자원과 빈 땅을 확인하세요 · '+costLabel(buildings[ui.place]));
 };
-$('defer').onclick=()=>{if(active&&battle.postpone()){notify('다음 공세까지 30초 추가');update();}};
+$('defer').onclick=()=>{if(online)return transmit('defer');if(active&&battle.postpone()){notify('다음 공세까지 30초 추가');update();}};
 $('summon').onclick=()=>{
+  if(online)return transmit('summon');
   const s=battle.state;
   if(active&&s.built&&!s.rules.trial&&!s.unresolved.length){
     s.next=s.time+3;s.restUntil=0;update();
@@ -260,6 +268,7 @@ $('mini').addEventListener('contextmenu',e=>{
   issueOrder({x:w*(e.clientX-rect.left)/rect.width,y:w*2/3*(e.clientY-rect.top)/rect.height});
 });
 function buildLine(from,to){
+  if(online)return transmit("walls",{from,to});
   let placed=0,error='';
   for(const {x,y} of wallPath(from,to)){
     const why=battle.build('wall',x,y);
@@ -324,6 +333,7 @@ function issueOrder(p){
     const destination=target??{x:at.x*size+16,y:at.y*size+16};
     const barracks=s.buildings.find(u=>ui.selected.has(u.id)&&u.type==='barracks');
     if(barracks){
+      if(online)transmit("rally",{id:barracks.id,x:destination.x,y:destination.y});
       barracks.rally={x:destination.x,y:destination.y};
       notify('집결지 지정 완료');
     }else{
@@ -431,6 +441,7 @@ function setAttackMove(){
 }
 function consume(){
   if(!active||paused)return;
+  if(online)return transmit("use");
   notify(battle.use());update();save();
 }
 $('consume').onclick=consume;
@@ -467,8 +478,9 @@ function update(){
   $('objective').parentElement.hidden=!!ui.selected.size;
   $('mini').parentElement.hidden=document.body.dataset.panel!=='info'&&s.buildings.some(u=>u.type==='barracks'&&ui.selected.has(u.id));
   $('clock').textContent=[Math.floor(t/60),t%60].map(n=>String(n).padStart(2,'0')).join(':');
-  $('speed').textContent=speed+'×';$('speed').disabled=!active||s.rules.trial;
-  $('pause').textContent=paused?'계속':'일시정지';$('pause').disabled=!active;
+  $('speed').textContent=speed+'×';$('speed').disabled=online||!active||s.rules.trial;
+  if(online&&!host)$('defer').hidden=$('summon').hidden=true;
+  $('pause').textContent=paused?'계속':'일시정지';$('pause').disabled=!active||(online&&!host);
   $('objective').textContent=!s.built?'25초 안에 빈 땅에 본진을 설치하세요.':s.bases.some(b=>b.type==='outpost')?'전초기지 '+s.bases.filter(b=>b.type==='outpost').length+'곳 생존 · 점령하면 해당 방향의 공세가 멈춥니다.':'동쪽 적 본진을 파괴하세요.';
   if(rest)$('objective').textContent=(s.wave%7===0?'주간 정비':'방어 성공')+' · '+countdown+'초 동안 기지를 정비하세요.';
   if(!s.rules.trial&&s.built&&!rest)$('objective').textContent='변이 '+(s.rules.clears||0)+' · 전초기지 '+s.bases.filter(v=>v.type==='outpost').length+'곳 · 적 본진 피해 감소 '+Math.round(battle.shield()*100)+'%';
@@ -545,6 +557,7 @@ $('inspect').addEventListener('click',event=>{
   const b=battle.state.buildings.find(u=>ui.selected.has(u.id));
   if(!b)return;
   if(action==='rally'){cancelTouch();commandMode=true;notify('집결 지점을 선택하세요');return;}
+  if(online){transmit(action,{id:b.id,type:event.target.dataset.type,slot:Number(event.target.dataset.slot)});return;}
   if(action==='train'){if(!battle.queue(b,event.target.dataset.type))notify('자원과 대기열을 확인하세요');update();return;}
   if(action==='cancelJob'){
     const [job]=b.queue.splice(Number(event.target.dataset.slot),1);
@@ -648,10 +661,10 @@ function troopCommand(type){
 }
 for(const type of ['order','follow','stop'])$(type).onclick=()=>troopCommand(type);
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden&&active){keys.clear();cancelTouch();paused=true;save();update();}
+  if(document.hidden&&active&&!online){keys.clear();cancelTouch();paused=true;save();update();}
 });
 function frame(now){
-  if(active&&!paused&&!guide.open&&!$('settings').open){
+  if(active&&!online&&!paused&&!guide.open&&!$('settings').open){
     const metrics=battle.state.metrics;
     metrics.frames++;metrics.elapsed+=(now-previous)/1000;
     acc+=Math.min(.1,(now-previous)/1000)*speed;
@@ -677,20 +690,21 @@ update();
 requestAnimationFrame(frame);
 
 // Set this to the HTTPS origin of the ranking service when publishing.
-const API_ORIGIN='';
-$('rank').hidden=!API_ORIGIN;
+const API_ORIGIN='https://goa-ashland-9.onrender.com';
+$('rank').hidden=$('coop').hidden=!API_ORIGIN;
 let account=null;
 try{account=JSON.parse(sessionStorage.getItem('frontier-account'));}catch{}
 async function api(path,payload={}){
   if(!API_ORIGIN)throw Error('순위 서버 연결 전입니다. 개인 플레이가 가능합니다.');
   const headers={'Content-Type':'application/json'};
   if(account)headers.Authorization='Bearer '+account.session;
-  const response=await fetch(API_ORIGIN+'/'+path,{method:'POST',headers,body:JSON.stringify(payload),signal:AbortSignal.timeout(10000)});
+  const response=await fetch(API_ORIGIN+'/'+path,{method:'POST',headers,body:JSON.stringify(payload),signal:AbortSignal.timeout(85000)});
   const result=await response.json();
   if(!response.ok)throw Error(result.error||'서버 오류');
   return result;
 }
 function accountUI(){
+  $('rank').textContent=account?'순위 · 내 계정':'로그인 · 회원가입';
   $('auth').hidden=!!account||!API_ORIGIN;
   $('logout').hidden=!account;
   $('lobby').hidden=!account;
@@ -718,7 +732,7 @@ $('auth').onsubmit=async event=>{
   event.preventDefault();
   const form=$('auth');
   if(form.dataset.busy)return;
-  form.dataset.busy='yes';
+  form.dataset.busy='yes';$('result').textContent='계정 확인 중… 서버가 처음 깨어나는 데 시간이 걸릴 수 있어요.';
   try{
     account=await api(event.submitter?.value||'login',{name:$('nick').value.trim(),password:$('secret').value});
     try{sessionStorage.setItem('frontier-account',JSON.stringify(account));}catch{}
@@ -818,3 +832,77 @@ $('say').onsubmit=async event=>{
   }catch(error){$('result').textContent=error.message;}
 };
 setInterval(readChat,3000);
+
+function transmit(action,data={}){
+  if(socket?.readyState===1)socket.send(JSON.stringify({action,...data}));
+}
+function leaveRoom(){
+ const old=socket;socket=null;old?.close();online=host=false;
+ $('radio').hidden=true;$('comms').close();$('room').close();
+}
+function failure(reason){
+ if(online){$('menu').click();$('intro').textContent=reason;return;}
+ const old=socket;socket=null;old?.close();
+ $('roomStatus').textContent=reason;
+ $('waiting').hidden=true;$('setup').hidden=false;
+}
+function receive(m){
+ if(m.bye)return failure(m.bye);
+ if(m.self){host=m.host;$('identity').textContent=m.self+(host?' · 방장':' · 대원');}
+ if(m.room){
+   $('roomStatus').textContent=host?'두 명부터 시작할 수 있습니다.':'방장이 시작하면 전투에 참여합니다.';
+   $('waiting').hidden=false;$('number').textContent=m.room;$('roster').textContent=m.names.join('\n');
+   $('launch').hidden=!host;$('launch').disabled=m.names.length<2;
+ }
+ if(m.line){
+   const log=$('log');log.textContent=(log.textContent+'\n'+m.line).trim().split('\n').slice(-30).join('\n');
+   log.scrollTop=log.scrollHeight;notify(m.line);
+ }
+ if(m.msg)notify(m.msg);
+ if(m.select){ui.selected=new Set([m.select]);panel('selection');}
+ if(!m.state)return;
+ if(!online){
+   online=true;$('room').close();begin(m.state);$('radio').hidden=false;
+   notify('협동 시작 · Enter 팀 채팅 · 내 위치로 신호 보내기');
+ }else{
+   Object.assign(battle.state,m.state);battle.grid();battle.reveal();
+ }
+ paused=!!m.state.suspended;
+ battle.shots=m.shots;battle.effects=m.effects;
+ if(m.state.status!=='playing'){
+   $('menu').click();
+   $('headline').textContent=m.state.status==='won'?'협동 승리':'협동 종료';
+   $('intro').textContent=m.state.wave+'차 공세 · 팀 처치 '+m.state.kills+' · '+Math.floor(m.state.time)+'초';
+ }
+}
+async function joinRoom(code){
+ if(socket||$('setup').hidden)return;
+ $('setup').hidden=true;$('roomStatus').textContent='서버에 연결 중… 첫 접속은 1분 정도 걸릴 수 있습니다.';
+ const attempt={close(){}};socket=attempt;
+ try{
+   await api('rank');if(socket!==attempt)return;
+   const ws=socket=new WebSocket(API_ORIGIN.replace(/^http/,'ws')+'/coop');
+   ws.onopen=()=>{if(socket===ws)transmit('join',{code,role:$('role').value,token:account?.session});};
+   ws.onmessage=e=>{if(socket===ws)receive(JSON.parse(e.data));};
+   ws.onclose=()=>{if(socket===ws)failure('연결이 끊겼습니다. 방을 다시 열어 주세요.');};
+   setTimeout(()=>{if(ws===socket&&$('waiting').hidden&&!online)failure('연결 시간 초과 · 다시 시도하세요.');},20000);
+ }catch{if(socket===attempt)failure('서버에 연결할 수 없습니다. 다시 시도하세요.');}
+}
+for(const [key,[name]] of Object.entries(classes))$('role').add(new Option(name,key));
+$('role').onchange=()=>$('ability').textContent=classes[$('role').value][2];
+$('coop').onclick=()=>{
+ $('identity').textContent=account?.name||'손님으로 참가 · 로그인 없이 플레이 가능';
+ $('role').value=profile.role;$('role').onchange();
+ $('log').textContent=$('roomStatus').textContent=$('code').value='';
+ $('setup').hidden=false;$('waiting').hidden=true;$('room').showModal();
+};
+$('exitRoom').onclick=leaveRoom;
+$('room').oncancel=leaveRoom;
+$('createRoom').onclick=()=>joinRoom('');
+$('joinRoom').onsubmit=e=>{e.preventDefault();joinRoom($('code').value);};
+$('launch').onclick=()=>transmit('start');
+$('ping').onclick=()=>transmit('ping');
+$('talk').onclick=()=>{keys.clear();$('comms').showModal();$('line').focus();};
+$('mute').onclick=()=>$('comms').close();
+$('radioForm').onsubmit=e=>{e.preventDefault();transmit('chat',{body:$('line').value});$('line').value='';};
+setInterval(()=>{if(online)transmit('keys',{keys:paused||guide.open||$('comms').open||document.hidden?[]:[...keys]});},50);
