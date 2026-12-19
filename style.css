@@ -341,3 +341,26 @@ aside section[hidden]{display:none!important}
  #radio button{font-size:11px;padding:5px}
  #tips{max-width:55%}
 }
+#trader{position:absolute;right:7px;top:110px;z-index:6;color:#ffe39a;border:2px solid #e5af5b;background:#372532;padding:7px;font:13px Ash,monospace;box-shadow:0 3px #131626}
+#trader[hidden]{display:none}
+#market{width:min(475px,95vw);padding:18px;color:#ffe3ac;background:#171b29;border:3px double #dfb066;max-height:92dvh;overflow:auto;font:14px/1.4 Ash,monospace}
+#market::backdrop{background:#070d1b90}
+#tent{float:left;width:70px;height:auto;image-rendering:pixelated;margin-right:10px}
+#closeMarket{float:right}
+#market h2{font-size:24px;margin:0 0 12px}
+#purse{clear:both;color:#83f3d1;padding:6px 0 9px}
+#shelves button{width:100%;display:grid;grid-template-columns:23px 1fr auto;align-items:center;text-align:left;gap:6px;margin-bottom:5px;padding:10px;background:#222c3b;color:#dee6eb;line-height:1.45;font:inherit;border-left:3px solid var(--grade,#8490a0)}
+#shelves [data-tier=A]{--grade:#ffd460}
+#shelves [data-tier=B]{--grade:#d69cff}
+#shelves [data-tier=C]{--grade:#8cffcb}
+#shelves b,#shelves button>.glyph{color:var(--grade,#a2bfd0)}
+#shelves button:disabled{opacity:.65}
+#shelves button:enabled:hover{background:#323a4d}
+#shelves em{display:block;color:#ffd28d;font-size:12px;font-style:normal}
+#shelves strong{color:#77edce;white-space:nowrap}
+#shelves .glyph{margin-right:17px;vertical-align:middle}
+#receipt{padding-top:6px}
+#links .setRow{border-left:2px solid #8ea3c0;padding:4px 6px;margin:5px 0;color:#a8b1c4;line-height:1.5}
+#links .complete,#links .got{color:#8ef2d1;border-color:#8ef2d1}
+#links strong{color:#ffd584}
+@media(max-width:950px),(pointer:coarse){#trader{top:85px;padding:5px;font-size:11px}#market{padding:10px;font-size:12px}}

@@ -36,6 +36,7 @@ export function launch(r){
    b.specialist(h,p.items);
    if(role==='captain'){b.spawn(s.buildings[0],'friends','guard');b.spawn(s.buildings[0],'friends','soldier',1);}
  }
+ b.teamItems=()=>guests.filter(p=>!p.left).map(p=>p.items);
  b.teamWave=()=>{for(const p of guests)if(!p.left)asPlayer(b,p,()=>{
    b.waveItem();if(p.role==='chemist')s.pocket.push('알약');
    if(p.hero.hp>0)p.hero.hp=Math.min(p.hero.maxHp,p.hero.hp+30*(s.items.spring||0));
@@ -47,7 +48,7 @@ export function launch(r){
      const x=+k.has('d')-k.has('a'),y=+k.has('s')-k.has('w'),v=b.stats().speed*dt/(Math.hypot(x,y)||1);
      h.moving=!!(x||y);b.move(h,x*v,y*v);
      if(core&&Math.hypot(h.x-core.x,h.y-core.y)<105)h.hp=Math.min(h.maxHp,h.hp+4*dt);
-     b.fireHero(k);
+     b.fireHero(k,dt);
    }
    advance(b,dt,true);
  });};
@@ -92,6 +93,10 @@ function act(r,p,m){
  }
  if(a==='ping'){s.ping={x:h.x,y:h.y,until:s.time+5};broadcast(r,{msg:p.name+' · 내 위치 확인!'});return;}
  if(h.hp<=0)return tell(p,'본진에서 부활 대기 중');
+ if(a==='buy'){
+   const before=s.ore,trade=b.purchase(m.wave,m.slot);
+   return send(p,{trade,purchased:s.ore<before});
+ }
  if(a==='pick')return tell(p,b.collect()||'근처에 보급품이 없습니다');
  if(a==='use')return tell(p,b.use());
  if(a==='build'&&tile(m)&&typeof m.type==='string'&&Object.hasOwn(buildings,m.type)){

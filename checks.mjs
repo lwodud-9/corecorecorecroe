@@ -12,7 +12,7 @@ assert(!b.passable(10,16));
 keys.add('d');step(b,16);keys.clear();assert(s.hero.x>352);
 assert(!b.build('mill',10,17));assert(!b.build('forge',11,17));
 assert.equal(b.income('wood'),1.58);assert.equal(b.income('metal'),.58);
-assert.equal(Object.keys(modules).length,120);
+assert.equal(Object.keys(modules).length,128);
 for(const id of Object.keys(modules))assert('ABCD'.includes(modules[id].tier));
 for(const n of [0,2,4]){
   const test=new Battle(),v=test.state;

@@ -1,6 +1,6 @@
 import {variant,summary} from './study.js';
-import {skyline} from './art.js';
-import {training,classes,frontCount,arsenal,size,index,buildings,modules,resources,costLabel,wallPath,troops} from './data.js';
+import {tentArt,skyline} from './art.js';
+import {loadouts,equipped,training,classes,frontCount,arsenal,size,index,buildings,modules,resources,costLabel,wallPath,troops} from './data.js';
 import {Battle,cameraFor} from './sim.js';
 import {terrainArt,draw,buildingIcon} from './art.js';
 
@@ -246,6 +246,7 @@ function orderFriends(order){
   });
 }
 window.addEventListener('keydown',event=>{
+  if($('market').open){if(event.code==='KeyM'&&!event.repeat)$('market').close();return;}
   if($('comms').open||$('room').open)return;
   if(online&&event.key==='Enter'){event.preventDefault();$('talk').click();return;}
   if(event.code==='Space'&&active&&!document.querySelector('dialog[open]')){
@@ -270,6 +271,7 @@ window.addEventListener('keydown',event=>{
     else {ui.place=null;ui.selected=new Set(groups.get(event.code)||[]);}
     update();return;
   }
+  if(key==='m'&&battle.trading())$('trader').click();
   if(key==='g')$('army').click();
   if(key==='t'&&ui.place)$('quick').click();
   const type=Object.keys(buildings).find(id=>buildings[id].key.toLowerCase()===key);
@@ -480,6 +482,40 @@ for(const [type,def] of Object.entries(buildings)){
   button.onclick=()=>place(type);
   $('build').append(button);
 }
+function setProgress(items){
+ return loadouts.map(([,name,ids,effect])=>{
+   const have=ids.filter(id=>items[id]).length;
+   if(!have)return '';
+   return '<div class="setRow '+(have===3?'complete':'')+'"><strong>'+name+' '+have+'/3</strong> '+(have===3?'발동':'수집 중')+'<br>'+
+     ids.map(id=>'<span class="'+(items[id]?'got':'')+'">'+modules[id].name+'</span>').join(' · ')+'<br>'+effect+'</div>';
+ }).join('');
+}
+function renderMarket(){
+ const s=battle.state,shop=$('market'),btn=$('trader');
+ btn.hidden=!active||!battle.trading();
+ if(btn.hidden){if(shop.open)shop.close();return;}
+ const left=Math.ceil(s.next-s.time);
+ btn.textContent='떠돌이 상인 · M  '+left+'초';
+ if(!shop.open)return;
+ $('purse').textContent=(online?'팀 광물 ':'광물 ')+Math.floor(s.ore)+'  /  '+left+'초 뒤 출발'+(online?' · 공용 재고, 구매자 장착':' · 즉시 장착');
+ const shelves=$('shelves');
+ const signature=JSON.stringify([s.market.offers,s.items]);
+ if(shelves.dataset.stock!==signature){
+   shelves.dataset.stock=signature;
+   shelves.replaceChildren();
+   s.market.offers.forEach((v,i)=>{
+     const item=modules[v.id],button=document.createElement('button');
+     button.dataset.slot=i;button.dataset.wave=s.wave;button.dataset.tier=item.tier;
+     const related=loadouts.filter(([, ,ids])=>ids.includes(v.id)).map(([,name,ids,desc])=>{
+       const count=ids.filter(k=>s.items[k]).length;
+       return name+' '+count+'/3'+(count===2&&!s.items[v.id]?' → 완성! · '+desc:'');
+     });
+     button.innerHTML=glyph(v.id)+'<span><b>'+item.tier+' · '+item.name+'</b><br>'+item.desc+'<em>'+related.join('　')+'</em></span><strong>'+(v.sold?'품절':glyph('ore')+v.cost)+'</strong>';
+     shelves.append(button);
+   });
+ }
+ Array.from(shelves.children).forEach((el,i)=>{const v=s.market.offers[i];el.disabled=v.sold||s.ore<v.cost||s.hero.hp<=0;});
+}
 function renderStats(){
   const s=battle.state,stats=battle.stats();
   const values=[['체력',Math.ceil(s.hero.hp)+'/'+s.hero.maxHp],['피해',+(stats.damage*stats.boost).toFixed(1)],['연사',stats.rate.toFixed(2)],['사거리',stats.range],['탄속',Math.round(stats.velocity)],['이속',Math.round(stats.speed)],['처치',s.kills]];
@@ -490,7 +526,7 @@ function renderStats(){
   const html=values.map(([label,value])=>'<div>'+label+' <b>'+value+'</b></div>').join('')+
     (s.caches.length?'<em>본진 상자 ×'+s.caches.length+'</em>':'');
   if($('stats').innerHTML!==html)$('stats').innerHTML=html;
-  const links=battle.synergies().map(([name,a,b,effect])=>'<div>'+name+' · '+effect+'</div>').join('');
+  const links=setProgress(s.items)+battle.synergies().map(([name,a,b,effect])=>'<div>'+name+' · '+effect+'</div>').join('');
   if($('links').innerHTML!==links)$('links').innerHTML=links;
 }
 const portraits=new Map();
@@ -540,6 +576,7 @@ function update(){
   $('summon').hidden=s.rules.trial||!s.built||!!ui.place||s.unresolved.length>0||countdown<=3;
   $('summon').textContent='지금 공세';
   $('planner').hidden=!active;
+  renderMarket();
   document.body.classList.toggle('planning',paused&&active);
   banner.hidden=!active||(s.built&&countdown>10&&!s.pending.length);
   const region=s.sky&&({'폭우':'낙뢰 예고','질풍':'적 이속 +20%','폭염':'병력 이속 −15%','지진':'본진 외 시설 일부 붕괴','자기 폭풍':'적 주기적 둔화','유성우':'적에게 운석 낙하'})[s.sky];
@@ -604,7 +641,7 @@ function update(){
     itemCard(preview,cache.id,'E · 수거');
   }else if(active&&reward){
     reward.until??=s.time+2.6;
-    itemCard(preview,reward.id,reward.reason+' · 획득 및 자동 장착');
+    itemCard(preview,reward.id,reward.reason+' · 획득'+(reward.formed?' · 세트 완성! '+reward.formed:' 및 자동 장착'));
     if(s.time>=reward.until)s.rewards.shift();
   }else{
     itemCard(preview,null);
@@ -944,6 +981,7 @@ function receive(m){
    log.scrollTop=log.scrollHeight;notify(m.line);
  }
  if(m.msg)notify(m.msg);
+ if(m.trade){$('receipt').textContent=m.trade;notify(m.trade);if(m.purchased)$('market').close();}
  if(m.select){ui.selected=new Set([m.select]);panel('selection');}
  if(!m.state)return;
  if(!online){
@@ -993,4 +1031,21 @@ $('ping').onclick=()=>transmit('ping');
 $('talk').onclick=()=>{keys.clear();$('comms').showModal();$('line').focus();};
 $('mute').onclick=()=>$('comms').close();
 $('radioForm').onsubmit=e=>{e.preventDefault();transmit('chat',{body:$('line').value});$('line').value='';};
-setInterval(()=>{if(online)transmit('keys',{keys:paused||guide.open||$('comms').open||document.hidden?[]:[...keys]});},50);
+setInterval(()=>{if(online)transmit('keys',{keys:paused||guide.open||$('comms').open||$('market').open||document.hidden?[]:[...keys]});},50);
+
+tentArt($('tent').getContext('2d'),0,0);
+$('trader').onclick=()=>{
+ if(!active||!battle.trading())return;
+ keys.clear();cancelTouch();$('receipt').textContent='물품당 한 번 구매 · 정비가 끝나면 출발합니다.';
+ $('market').showModal();renderMarket();
+};
+$('closeMarket').onclick=()=>$('market').close();
+$('shelves').onclick=event=>{
+ const btn=event.target.closest('button');
+ if(!btn||btn.disabled)return;
+ const wave=Number(btn.dataset.wave),slot=Number(btn.dataset.slot);
+ if(online){transmit('buy',{wave,slot});return;}
+ $('receipt').textContent=battle.purchase(wave,slot);
+ if(battle.state.market?.offers[slot]?.sold)$('market').close();
+ save();update();
+};

@@ -294,3 +294,49 @@ combos.push(...[
  ['산불','wick','ember','매번 불씨 발사'],['급류','spindle','pulse','회전탄 주기 단축'],['뇌관','ricochetX','chain','광선 피해 2배'],['겨울 정원','snowbell','frost','빙결탄 12방향'],
  ['개기일식','eclipseRay','giant','굵은 십자 광선'],['팔방진','compass','cross','8방향 발사'],['상어 이빨','tooth','needle','관통 5회'],['소나기','raincoat','guide','9발 낙하']
 ]);
+
+// Weapons use the same item pool, icon masks and save keys as ordinary modules.
+export const relics={
+ doubleShot:['C','듀얼샷','기본 공격 2줄. 다른 다중 사격과 함께 쓰면 발사선 +1.','24246666662424'],
+ tripleShot:['B','트리플샷','기본 공격 3줄. 다른 다중 사격과 함께 쓰면 발사선 +2.','18995a5a5a1818'],
+ quadShot:['A','쿼드라샷','기본 공격 4줄. 다른 다중 사격과 함께 쓰면 발사선 +3.','aaeeeeaa444428'],
+ ruby:['A','홍련포','적을 꿰뚫는 붉은 광선. 다중 사격의 모든 발사선에 적용.','08183cff3c1808'],
+ razor:['B','귀환 단검','기본탄이 적을 관통하고 돌아오는 칼날로 변합니다.','0103070e5c3834'],
+ pilot:['A','유체 조종기','방향키나 오른쪽 패드로 접촉 피해를 주는 구체를 직접 이동. 놓으면 위치 유지.','3c42819981423c'],
+ bombshell:['B','화산탄','기본탄이 충돌 지점이나 사거리 끝에서 폭발합니다.','0a04387e5a7e3c'],
+ mark:['B','유성 조준경','방향키나 오른쪽 패드로 조준점을 이동해 사격. 화산탄과 결합 시 지점 폭격.','18185aff5a1818']
+};
+for(const [id,def] of Object.entries(relics)){
+ const [tier,name,desc]=def;
+ arsenal[id]=expansion[id]=def;
+ modules[id]={tier,name,desc};
+}
+export const loadouts=[
+ ['nine','구성진',['doubleShot','tripleShot','quadShot'],'사격 9회마다 9방향 관통탄'],
+ ['lotus','적련검무',['ruby','razor','pilot'],'사격 4회마다 조종점에서 회전 칼날 8개 방출'],
+ ['salvo','낙성 포대',['bombshell','mark','blast'],'세 번째 사격마다 조준점 주변에 추가 폭격 4회'],
+ ['swarm','군집 여왕',['satellite','seeker','nest'],'2회마다 추적 벌떼 3기 출격'],
+ ['winter','극야',['frost','chain','gravity'],'5회마다 주변 적을 얼리고 전기 충격'],
+ ['sun','태양로',['laser','giant','quasar'],'6회마다 8방향 관통 광선']
+];
+export const equipped=(items,ids)=>ids.every(id=>items[id]>0);
+combos.push(
+ ['홍련검우','ruby','razor','발사선마다 칼날 3연발'],
+ ['금환일식','pilot','ruby','조종 구체가 주기적으로 타격하는 붉은 고리로 변화'],
+ ['유성 폭격','mark','bombshell','조준점에 지형을 넘는 시차 폭격'],
+ ['쌍홍선','doubleShot','ruby','광선 1줄 추가'],
+ ['삼홍선','tripleShot','ruby','광선 2줄 추가'],
+ ['사홍선','quadShot','ruby','광선 3줄 추가'],
+ ['쌍검','doubleShot','razor','귀환 단검 1줄 추가'],
+ ['삼엽날','tripleShot','razor','귀환 단검 2줄 추가'],
+ ['사방검','quadShot','razor','귀환 단검 3줄 추가'],
+ ['칼날 위성','pilot','razor','조종 구체 주변 칼날 회전 및 타격 반경 증가'],
+ ['용암 분출','bombshell','ruby','폭발 지점에서 십자 광선'],
+ ['산개 폭탄','bombshell','nest','폭발 시 파편 6개'],
+ ['열압력탄','bombshell','blast','폭발 반경 42 → 68'],
+ ['집속탄','bombshell','quadShot','포격 3줄 추가'],
+ ['귀환 가속','razor','returner','칼날 귀환 피해 2배'],
+ ['팽창 핵','pilot','giant','조종 구체 타격 반경 +16'],
+ ['집광 렌즈','ruby','giant','홍련포 두께 2배'],
+ ['정밀 관측','mark','lens','조준점 이동 속도 40% 증가']
+);

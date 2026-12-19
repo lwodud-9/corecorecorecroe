@@ -1,7 +1,7 @@
 import {weather,siege,invasion} from './frontier.js';
 import {shards,advance,volley,hostile,enemyFire} from './combat.js';
 import {nextStep} from './routes.js';
-import {expansion,training,frontCount,arsenal,size,width,height,index,inMap,terrainAt,generateMap,buildings,tiles,modules,resources,combos,troops,dimensions,wildMap} from './data.js';
+import {relics,loadouts,equipped,expansion,training,frontCount,arsenal,size,width,height,index,inMap,terrainAt,generateMap,buildings,tiles,modules,resources,combos,troops,dimensions,wildMap} from './data.js';
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const cell=(value)=>Math.floor(value/size);
 const center=(value)=>value*size+size/2;
@@ -259,8 +259,46 @@ export class Battle {
     if(s.caches.includes(cache))s.caches.splice(s.caches.indexOf(cache),1);
     if(id==='heart'){s.hero.maxHp+=35;s.hero.hp+=35;}
     s.items[id]=(s.items[id]??0)+1;
-    s.rewards.push({id,reason:cache.reason});
+    const completed=loadouts.filter(([, ,ids])=>ids.includes(id)&&s.items[id]===1&&equipped(s.items,ids));
+    s.rewards.push({id,reason:cache.reason,formed:completed.map(v=>v[1]).join(' · ')});
+    if(completed.length)this.floatText(s.hero,completed[0][1]+' 완성','#ffdb73');
     return modules[id].name+' 획득';
+  }
+  openMarket(){
+    const s=this.state,base=s.buildings.find(v=>v.type==='core');
+    if(!base||s.rules.trial||s.market?.wave===s.wave)return;
+    const offers=[],all=Object.keys(modules);
+    const pickOne=source=>{
+      const ids=[...new Set(source)].filter(id=>!offers.some(v=>v.id===id));
+      if(!ids.length)return;
+      const fresh=ids.filter(id=>inventories.every(m=>!m[id]));
+      const pool=fresh.length?fresh:ids;
+      const id=pool[Math.floor(this.random()*pool.length)];
+      offers.push({id,cost:({A:540,B:375,C:260,D:195})[modules[id].tier],sold:false});
+    };
+    const inventories=[s.items,...(this.teamItems?.()||[])];
+    const needed=inventories.flatMap(m=>loadouts.map(([, ,ids])=>ids.filter(id=>!m[id]))).filter(arr=>arr.length&&arr.length<3).sort((a,b)=>a.length-b.length);
+    for(const miss of needed){if(offers.length===2)break;pickOne(miss);}
+    const special=Object.keys(relics);
+    while(offers.length<3)pickOne(special);
+    pickOne(all.filter(id=>modules[id].tier==='A'));
+    pickOne(all);
+    s.market={wave:s.wave,x:base.x+26,y:base.y-19,offers};
+  }
+  trading(){
+    const s=this.state;
+    return !!(s.market&&s.market.wave===s.wave&&s.status==='playing'&&s.time<s.next&&s.restUntil>s.time);
+  }
+  purchase(wave,slot){
+    const s=this.state;
+    if(!this.trading()||s.wave!==wave||!Number.isInteger(slot))return '상인이 떠났습니다';
+    const offer=s.market.offers[slot];
+    if(!offer||offer.sold)return '이미 판매된 물품입니다';
+    if(s.hero.hp<=0)return '부활 후 구매할 수 있습니다';
+    if(s.ore<offer.cost)return '광물이 부족합니다';
+    offer.sold=true;
+    s.ore-=offer.cost;s.metrics.spent+=offer.cost;
+    return this.takeItem({id:offer.id,reason:'떠돌이 상인'});
   }
   stats(){
     const m=this.state.items;
@@ -409,13 +447,27 @@ export class Battle {
       if(tertiary&&items.chain)strike(secondary,tertiary,damage*.25*items.chain,'arc');
     }
   }
-  fireHero(keys){
+  fireHero(keys,dt=1/30){
     const hero=this.state.hero;
     const dx=Number(keys.has('arrowright'))-Number(keys.has('arrowleft'));
     const dy=Number(keys.has('arrowdown'))-Number(keys.has('arrowup'));
+    const s=this.state,m=s.items;
+    if((m.mark||m.pilot)&&(dx||dy||hero.cursor)){
+      const p=hero.cursor??={x:hero.x,y:hero.y};
+      const st=this.stats(),step=dt*235*(m.mark&&m.lens?1.4:1)/(Math.hypot(dx,dy)||1);
+      p.x=clamp(p.x+dx*step,1,width*size-1);p.y=clamp(p.y+dy*step,1,height*size-1);
+      const d=distance(p,hero);
+      if(d>st.range){p.x=hero.x+(p.x-hero.x)*st.range/d;p.y=hero.y+(p.y-hero.y)*st.range/d;}
+      p.mark=!!m.mark;p.ring=!!(m.pilot&&m.ruby);p.blades=!!(m.pilot&&m.razor);
+      p.radius=m.pilot?19+(m.ruby?34:0)+(m.razor?12:0)+(m.giant?16:0):0;
+      if(m.pilot&&!(hero.pulseAt>s.time)){
+        hero.pulseAt=s.time+.21;
+        for(const v of [...s.enemies,...s.bases])if(v.hp>0&&distance(p,v)<p.radius+9)this.damage(hero,v,st.damage*.56*m.pilot,true,'impact');
+      }
+    }
     hero.firing=!!(dx||dy);
     if(!hero.firing)return;
-    hero.aim=Math.atan2(dy,dx);
+    hero.aim=hero.cursor?Math.atan2(hero.cursor.y-hero.y,hero.cursor.x-hero.x):Math.atan2(dy,dx);
     if(hero.cool>0)return;
     hero.cool=1/this.stats().rate;
     volley(this);
@@ -431,7 +483,13 @@ export class Battle {
     const rand=s.rules.trial?((s.wave*77+13)%101)/101:this.random();
     const all=s.wave===1?first:Object.keys(rand<.72?arsenal:modules).filter(key=>!s.rules.trial||!expansion[key]);
     const fresh=all.filter(k=>!s.items[k]);
-    const pool=fresh.length?fresh:all;
+    let pool=fresh.length?fresh:all;
+    if(!s.rules.trial){
+      const special=Object.keys(relics).filter(id=>!s.items[id]);
+      const missing=loadouts.map(([, ,ids])=>ids.filter(id=>!s.items[id])).filter(a=>a.length&&a.length<3).flat();
+      if(missing.length&&this.random()<.24)pool=missing;
+      else if(special.length&&(s.wave===1||this.random()<.23))pool=special;
+    }
     const id=pool[Math.floor((s.rules.trial?(s.wave*31+22)%97/97:this.random())*pool.length)];
     this.takeItem({id,reason:s.wave+'차 공세'});
   }
@@ -463,7 +521,7 @@ export class Battle {
   postpone(){
     const s=this.state;
     if(s.rules.trial||!s.built||s.delayed)return false;
-    s.next+=30;s.delayed=true;return true;
+    s.next+=30;if(s.market)s.restUntil=s.next;s.delayed=true;return true;
   }
   aura(u,type){
     let level=0;
@@ -516,7 +574,9 @@ export class Battle {
   }
   rush(){
     const s=this.state;
+    if(!s.rules.trial&&s.wave%7===0&&s.unresolved.includes(s.wave)){s.next=Math.max(s.next,s.time+1);}
     if(s.time>=s.next){
+      s.market=null;
       const wave=++s.wave;
       s.lastWave=s.time;s.delayed=false;
       s.next=s.time+(s.rules.trial?45:(wave%7===0?145:75)*(s.rules.relaxed?1.5:1));
@@ -601,7 +661,7 @@ export class Battle {
     if(hero.hp>0)this.move(hero,dx*mult,dy*mult);
     for(const u of [hero,...s.buildings,...s.friends,...s.enemies])u.cool-=dt;
     if(hero.hp>0&&core&&distance(core,hero)<105)hero.hp=Math.min(hero.maxHp,hero.hp+4*(1+(s.items.heartwood||0))*dt);
-    if(hero.hp>0)this.fireHero(keys);this.teamTick?.(dt,core);
+    if(hero.hp>0)this.fireHero(keys,dt);this.teamTick?.(dt,core);
     advance(this,dt);enemyFire(this,dt);
     for(let j=s.drops.length-1;j>=0;j--){
       const d=s.drops[j];
@@ -709,7 +769,7 @@ export class Battle {
         const weekly=wave%7===0;
         s.next=Math.max(s.next,s.time+(weekly?105:30));
         s.restUntil=s.next;
-        if(weekly){s.wood+=35;s.metal+=15;}
+        if(weekly){this.openMarket();s.wood+=35;s.metal+=15;}
         this.floatText(s.hero,weekly?'정비 · 목재 +35 합금 +15':'방어 성공');
       }
       return false;

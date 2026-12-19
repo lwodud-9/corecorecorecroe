@@ -1,4 +1,4 @@
-import {index} from './data.js';
+import {index,loadouts,equipped} from './data.js';
 const tau=2*Math.PI;
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function turn(p,a,step){
@@ -31,7 +31,41 @@ export function volley(b){
    b.shots.push({x:h.x,y:h.y,dx:Math.cos(angle),dy:Math.sin(angle),r:radius,color:crit?'#ffeb47':color,
      power:st.damage*mul*(crit?1+m.lucky:1),left:st.range,bounce:m.bounce||0,hits:[],travel:0,...opt});
  }
- if(m.cadence&&n%5===0)shoot(a,3*m.cadence,{r:radius*3,color:'#f9a5ff'});else shoot(a);
+ // Only a player's primary trigger advances counters. Fragments never recurse.
+ const lanes=1+(m.doubleShot?1:0)+(m.tripleShot?2:0)+(m.quadShot?3:0);
+ const hit=1+.2*['doubleShot','tripleShot','quadShot'].reduce((acc,k)=>acc+Math.max(0,(m[k]||0)-1),0);
+ const focus=h.cursor||{x:h.x+Math.cos(a)*70,y:h.y+Math.sin(a)*70};
+ const strike=(x,y,delay)=>shoot(0,1.45*m.bombshell,{x,y,delay,impactTime:.44,warhead:true,r:6,color:'#ff995c'});
+ for(let i=0;i<lanes;i++){
+   const offset=i-(lanes-1)/2,ang=a+offset*(lanes===2?.07:.15);
+   if(m.ruby)ray(b,h,ang,st.range*1.34,m.giant?10:5,'#ff2753',st.damage*hit*1.28*m.ruby);
+   if(m.razor){
+     for(let j=0;j<(m.ruby?3:1);j++)shoot(ang,hit*m.razor*(j?.72:1),{knife:true,pierce:30,delay:j*.085,r:7,color:m.ruby?'#ff537c':'#b4f9ff'});
+   }
+   if(m.bombshell){
+     if(m.mark)strike(focus.x-17*offset*Math.sin(a),focus.y+17*offset*Math.cos(a),i*.055);
+     else shoot(ang,hit*m.bombshell,{warhead:true,slow:.78,r:7,color:'#ffad46'});
+   }
+   if(!m.razor&&!m.bombshell&&!m.ruby)shoot(ang,hit);
+ }
+ if(m.cadence&&n%5===0)shoot(a,3*m.cadence,{r:radius*3,color:'#f9a5ff'});
+ const counts=h.setShots??={};
+ for(const [key,,ids] of loadouts){
+   if(!equipped(m,ids))continue;
+   const round=counts[key]=(counts[key]||0)+1;
+   if(key==='nine'&&round%9===0){
+     for(let j=0;j<9;j++)shoot(a+j*tau/9,1.8,{nine:true,r:8,pierce:5,color:'#ffd95e'});
+     b.floatText(h,'구성진','#ffd95e');
+   }
+   if(key==='lotus'&&round%4===0)for(let j=0;j<8;j++)shoot(j*tau/8,1.4,{x:focus.x,y:focus.y,blade:true,bend:1,r:9,pierce:7,color:'#ff5080'});
+   if(key==='salvo'&&round%3===0)for(let j=0;j<4;j++)strike(focus.x+52*Math.cos(j*tau/4),focus.y+52*Math.sin(j*tau/4),.13*j);
+   if(key==='swarm'&&round%2===0)for(let j=-1;j<=1;j++)shoot(a+j*.85,1.3,{seekFast:true,color:'#befe79',left:st.range*1.6});
+   if(key==='winter'&&round%5===0){
+     b.effects.push({kind:'burst',color:'#91fbff',r:145,x:h.x,y:h.y,life:.23});
+     for(const u of s.enemies)if(u.hp>0&&dist(u,h)<145){u.root=1.2;b.damage(h,u,st.damage,true,'arc');}
+   }
+   if(key==='sun'&&round%6===0)for(let j=0;j<8;j++)ray(b,h,a+j*tau/8,st.range*1.2,6,'#ffb546',st.damage*1.35);
+ }
  const front=m.lure||m.needleRain||h.role==='tracker'?b.nearest(h,[...s.enemies,...s.bases],st.range):null;
  if(front){
    const angle=Math.atan2(front.y-h.y,front.x-h.x);
@@ -125,8 +159,17 @@ export function advance(b,dt,extra=false){
    }
    t.root=Math.max(0,(t.root||0)-dt);
  }
+ function detonate(p){
+   const r=m.blast?68:42;
+   b.effects.push({kind:'burst',x:p.x,y:p.y,r,life:.24,color:'#ff9245'});
+   for(const t of targets)if(t.hp>0&&dist(t,p)<r+9)b.damage(h,t,p.power*1.65,true,'impact');
+   if(m.ruby)for(let j=0;j<4;j++)ray(b,p,j*tau/4,95,3,'#ff364f',p.power*.52);
+   if(m.nest)shards(b,p,p.power*.45,6,-999);
+   p.dead=true;
+ }
  for(const p of b.shots){
    if(p.delay>0){p.delay-=dt;continue;}
+   if(p.impactTime!=null){p.impactTime-=dt;if(p.impactTime<=0)detonate(p);continue;}
    if(p.returning)turn(p,Math.atan2(h.y-p.y,h.x-p.x),10);
    else{
      if(m.guide&&h.firing)turn(p,h.aim,dt*7*m.guide);
@@ -151,6 +194,7 @@ export function advance(b,dt,extra=false){
      if(p.returning&&dist(h,p)<9){p.dead=true;break;}
      for(const t of targets){
        if(t.hp<=0||Math.abs(t.x-x)>p.r+12||dist(t,p)>p.r+10||p.hits.includes(t.id))continue;
+       if(p.warhead){p.dead=true;break;}
        const power=p.power*(1+(p.travel<85?.45*(m.pin||0):0))*(1+(t.chill>0?.6*(m.icepick||0)*(m.frost?2:1):0))*(1+(p.travel>=(m.needle?60:120)?.8*(m.sniper||0):0))*
          (1+.3*(m.drillbit||0)*p.hits.length)*(1+(t.hp/t.maxHp<=.35?.8*(m.finish||0):0));
        b.damage(h,t,power,true,'impact');
@@ -173,7 +217,11 @@ export function advance(b,dt,extra=false){
      if(p.dead)break;
    }
    p.left-=travel;
-   if(p.left<=0&&!p.dead&&m.returner&&!p.returning){p.returning=true;p.left=dist(h,p)+40;p.hits=[];p.power*=m.returner;}
+   if(p.warhead&&(p.dead||p.left<=0)){detonate(p);continue;}
+   if((p.left<=0||p.dead&&p.knife)&&(m.returner||p.knife)&&!p.returning&&(!p.dead||p.knife)){
+     p.dead=false;p.returning=true;p.left=dist(h,p)+40;p.hits=[];
+     p.power*=p.knife?1+(m.returner||0):m.returner;
+   }
  }
  b.shots=b.shots.filter(p=>!p.dead&&p.left>0);
 }
