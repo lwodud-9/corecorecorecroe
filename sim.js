@@ -131,7 +131,7 @@ export class Battle {
     const s=this.state,b=buildings[type];
     if(!b||!this.ground(x,y)||this.byCell.has(index(x,y)))return '설치할 수 없는 지형';
     const p={x:center(x),y:center(y)};
-    if([s.hero,...s.friends,...s.enemies,...s.drops].some(u=>distance(u,p)<17))return '설치 위치에 유닛 또는 보급품이 있습니다';
+    if([s.hero,...(s.others||[]),...s.friends,...s.enemies,...s.drops].some(u=>distance(u,p)<17))return '설치 위치에 유닛 또는 보급품이 있습니다';
     if(type==='core'&&s.built)return '본진은 한 곳에만 건설할 수 있습니다';
     if(type!=='core'&&!s.built)return '본진을 먼저 건설하세요';
     if(!this.visible[index(x,y)]||![s.hero,...s.buildings.filter(u=>u.type==='core')].some(u=>distance(u,p)<240))return '개척자나 본진 가까이에 건설하세요';
@@ -468,7 +468,7 @@ export class Battle {
     const gun=b.type!=='core',m=s.items;
     if(gun&&m.tune&&b.fired%5===0)b.hp=Math.min(b.maxHp,b.hp+15*m.tune);
     const power=d.gun[0]*b.level*(gun&&['runner','sniperBot'].includes(t.type)?1+.75*(m.talon||0):1)*(gun&&b.fired%4===0?1+(m.linkgun||0):1);
-    const delay=d.gun[1]/(gun?1+(s.hero.role==='builder'?.25:0)+.3*(m.coil||0)+.25*this.aura(b,'beacon'):1);
+    const delay=d.gun[1]/(gun?1+((s.hero.role==='builder'||s.others?.some(h=>h.role==='builder'))?.25:0)+.3*(m.coil||0)+.25*this.aura(b,'beacon'):1);
     this.hit(b,t,power,delay,true);
     if(b.type==='mortar'||b.type==='icegun'){
       const ice=b.type==='icegun',r=ice?62:55;
@@ -502,7 +502,7 @@ export class Battle {
       const wave=++s.wave;
       s.lastWave=s.time;s.delayed=false;
       s.next=s.time+(s.rules.trial?45:(wave%7===0?145:75)*(s.rules.relaxed?1.5:1));
-      this.waveItem();
+      this.waveItem();this.teamWave?.();
       if(s.items.convoy){s.ore+=75*s.items.convoy;s.metal+=12*s.items.convoy;if(s.items.squad)s.wood+=30;}
       const home=s.buildings.find(u=>u.type==='core');
       let pressure=1;
@@ -521,7 +521,7 @@ export class Battle {
       for(const base of s.bases){
         const flank=base.id<=-4;
         if(flank&&wave<2)continue;
-        const count=Math.round((flank?.52:1)*pressure*(s.rules.double?2:1)*(s.rules.trial?2+wave:Math.min(40,3+wave*2+(base.id===-2?2:0)+(wave%4===0?6:0))));
+        const count=Math.round((flank?.52:1)*pressure*(1+.55*(s.others?.length||0))*(s.rules.double?2:1)*(s.rules.trial?2+wave:Math.min(40,3+wave*2+(base.id===-2?2:0)+(wave%4===0?6:0))));
         s.lastCount+=count;
         for(let i=0;i<count;i++){
           let type='raider';
@@ -557,7 +557,7 @@ export class Battle {
   reveal(){
     const s=this.state;
     this.visible.fill(0);
-    for(const u of [s.hero,...s.buildings,...s.friends]){
+    for(const u of [s.hero,...(s.others||[]),...s.buildings,...s.friends]){
       const x=cell(u.x),y=cell(u.y),radius=u.type==='hero'?8:u.type==='core'?7:4;
       for(let j=Math.max(0,y-radius);j<=Math.min(height-1,y+radius);j++){
         for(let i=Math.max(0,x-radius);i<=Math.min(width-1,x+radius);i++){
@@ -577,14 +577,14 @@ export class Battle {
     let dx=Number(keys.has('d'))-Number(keys.has('a')),dy=Number(keys.has('s'))-Number(keys.has('w'));
     hero.moving=!!(dx||dy);
     const mult=this.stats().speed*dt/(Math.hypot(dx,dy)||1);
-    this.move(hero,dx*mult,dy*mult);
+    if(hero.hp>0)this.move(hero,dx*mult,dy*mult);
     for(const u of [hero,...s.buildings,...s.friends,...s.enemies])u.cool-=dt;
     if(hero.hp>0&&core&&distance(core,hero)<105)hero.hp=Math.min(hero.maxHp,hero.hp+4*(1+(s.items.heartwood||0))*dt);
-    this.fireHero(keys);
+    if(hero.hp>0)this.fireHero(keys);this.teamTick?.(dt,core);
     advance(this,dt);enemyFire(this,dt);
     for(let j=s.drops.length-1;j>=0;j--){
       const d=s.drops[j];
-      if(d.resource!=='ore'||(distance(hero,d)>84&&!s.friends.some(f=>f.type==='scout'&&distance(d,f)<110)))continue;
+      if(d.resource!=='ore'||(distance(hero,d)>84&&!(s.others||[]).some(h=>h.hp>0&&distance(h,d)<=84)&&!s.friends.some(f=>f.type==='scout'&&distance(d,f)<110)))continue;
       const amount=this.bundle(d);
       s.ore+=amount;s.drops.splice(j,1);this.floatText(d,'광물 +'+amount,'#78ffcc');
     }
@@ -592,12 +592,12 @@ export class Battle {
     for(const key of Object.keys(resources))s[key]+=this.income(key)*dt;
     for(const b of s.buildings){
       b.hp=Math.min(b.maxHp,b.hp+(3*(s.items.alloy??0)+(b.type==='wall'&&s.items.timber&&s.items.alloy?6:0))*dt);
-      if(s.hero.role==='builder'&&buildings[b.type].gun&&b.type!=='core')b.hp=Math.min(b.maxHp,b.hp+2*dt);
+      if((s.hero.role==='builder'||s.others?.some(h=>h.role==='builder'))&&buildings[b.type].gun&&b.type!=='core')b.hp=Math.min(b.maxHp,b.hp+2*dt);
       if(buildings[b.type].gun)this.tower(b,foes);
       if(b.type==='workshop')this.support(b,s.buildings,this.reach(b),12*b.level,dt);
       if(b.type==='barracks'&&b.queue.length){
         const job=b.queue[0];
-        job.left-=dt*(1+(hero.role==='captain'?.5:0)+.25*(b.level-1)+.35*(s.items.gear||0)+(s.items.gear&&s.items.reactor?.5:0));
+        job.left-=dt*(1+((hero.role==='captain'||s.others?.some(h=>h.role==='captain'))?.5:0)+.25*(b.level-1)+.35*(s.items.gear||0)+(s.items.gear&&s.items.reactor?.5:0));
         if(job.left<=0&&this.spawn(b,'friends',job.type)){
           b.queue.shift();
           if(s.items.bloom)for(const v of s.friends)if(distance(v,b)<150)v.hp=Math.min(v.maxHp,v.hp+18*s.items.bloom);
@@ -609,7 +609,7 @@ export class Battle {
     for(const base of s.bases){
       if(base.hp<=0)continue;
       base.cool=(base.cool??0)-dt;
-      const target=this.nearest(base,[hero,...s.friends,...s.buildings],220);
+      const target=this.nearest(base,[hero,...(s.others||[]),...s.friends,...s.buildings],220);
       base.power=(base.id===-2?22:13)*(s.rules.trial?1:1.2+.07*(s.rules.clears||0));
       if(!s.rules.trial&&target&&s.time>=(base.reinforce||0)&&s.enemies.length<220){
         base.reinforce=s.time+18;
@@ -622,7 +622,7 @@ export class Battle {
     }
     for(const unit of s.friends){
       unit.hp=Math.min(unit.maxHp,unit.hp+2*dt*(s.items.medic||0)*(s.items.twin?2:1));
-      if(unit.type==='doctor')this.support(unit,[hero,...s.friends],130,12,dt);
+      if(unit.type==='doctor')this.support(unit,[hero,...(s.others||[]),...s.friends],130,12,dt);
       const order=unit.order;
       const target=(order?.target!=null?[...s.enemies,...s.bases].find(u=>u.id===order.target&&u.hp>0):null);
       const attack=this.nearest(unit,[...s.enemies,...s.bases],unit.range);
@@ -640,14 +640,14 @@ export class Battle {
           }
         }
       }
-      else if(order?.follow&&distance(unit,hero)>36)this.walk(unit,hero,dt,unit.speed);
+      else if(order?.follow){const leader=s.others?.find(v=>v.id===order.leader)||hero;if(distance(unit,leader)>36)this.walk(unit,leader,dt,unit.speed);}
       else if(order&&!order.follow&&distance(unit,order)>6)this.walk(unit,order,dt,unit.speed);
     }
     for(const foe of s.enemies){
       if(foe.hp<=0)continue;
       if(foe.guardBase&&!s.bases.some(v=>v.id===foe.guardBase&&v.hp>0)){foe.hp=0;continue;}
       foe.chill=Math.max(0,(foe.chill??0)-dt);
-      const targets=[hero,...s.friends,...s.buildings];
+      const targets=[hero,...(s.others||[]),...s.friends,...s.buildings];
       const adjacent=this.byCell.get(index(cell(hero.x),cell(hero.y)));
       const attack=adjacent?.type==='wall'&&distance(foe,adjacent)<foe.range?adjacent:this.nearest(foe,targets,foe.range);
       const radius={runner:134,heavy:126,raider:108,caster:164,sniperBot:192}[foe.type];
@@ -657,7 +657,7 @@ export class Battle {
       else {
         const guard=foe.guardBase&&s.bases.find(v=>v.id===foe.guardBase);
 
-        const goal=guard?(distance(foe,guard)>205?guard:this.nearest(foe,targets.filter(v=>distance(guard,v)<240),265)):this.nearest(foe,[hero,...s.friends],108)??core??hero;
+        const goal=guard?(distance(foe,guard)>205?guard:this.nearest(foe,targets.filter(v=>distance(guard,v)<240),265)):this.nearest(foe,[hero,...(s.others||[]),...s.friends],108)??core??hero;
         if(!goal)continue;
         this.walk(foe,goal,dt,foe.speed*(foe.chill>0?.6:1),true);
       }
@@ -703,7 +703,8 @@ export class Battle {
       }
       this.floatText(hero,'부활 · 4초 무적','#afffcc');
     }
-    if(hero.hp<=0||(s.built&&!s.buildings.some(u=>u.type==='core')))s.status='lost';
+    this.teamRevive?.(core);
+    if((hero.hp<=0&&!s.others?.some(h=>h.hp>0))||(s.built&&!s.buildings.some(u=>u.type==='core')))s.status='lost';
     else if((s.rules.trial&&s.time>=300)||!s.bases.some(u=>u.type==='enemycore'))s.status='won';
     for(const e of this.effects)e.life-=dt;
     this.effects=this.effects.filter(e=>e.life>0);

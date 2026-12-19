@@ -8,7 +8,7 @@ function turn(p,a,step){
 }
 function ray(b,u,a,len,r,color,power,hostile=false){
  const s=b.state,dx=Math.cos(a),dy=Math.sin(a);
- const candidates=hostile?[...s.buildings,...s.friends,s.hero]:[...s.enemies,...s.bases];
+ const candidates=hostile?[...s.buildings,...s.friends,s.hero,...(s.others||[])]:[...s.enemies,...s.bases];
  for(let d=0;d<len;d+=4){
    const x=Math.floor((u.x+dx*d)/32),y=Math.floor((u.y+dy*d)/32);
    if(!b.ground(x,y)){len=d;break;}
@@ -85,12 +85,12 @@ export function volley(b){
  if(m.satellite)shoot(a,m.satellite,{x:h.x+23*Math.cos(s.time*3),y:h.y+23*Math.sin(s.time*3)});
  if(m.flare&&n%6===0)shoot(a,3*m.flare,{r:radius*3,color:'#ff4b28'});
 }
-export function advance(b,dt){
+export function advance(b,dt,extra=false){
  const s=b.state,m=s.items,h=s.hero,targets=[...s.enemies,...s.bases],speed=b.stats().velocity;
- for(const t of targets){
+ if(!extra)for(const t of targets){
    if(t.burn>0||t.acid>0){
      const both=t.burn>0&&t.acid>0;
-     t.hp-=(t.id===-2?1-b.shield():1)*dt*((t.burn>0?6*(m.ember||1):0)+(t.acid>0?4*m.toxin:0))*(both?2:1);
+     t.hp-=(t.id===-2?1-b.shield():1)*dt*((t.burn>0?6*(m.ember||1):0)+(t.acid>0?4*(m.toxin||1):0))*(both?2:1);
      t.burn=(t.burn||0)-dt;t.acid=(t.acid||0)-dt;
    }
    t.root=Math.max(0,(t.root||0)-dt);
@@ -152,7 +152,7 @@ export function hostile(b,u,target,dt){
    const ox=u.x,oy=u.y;
    b.move(u,Math.cos(u.aim)*dt*350,Math.sin(u.aim)*dt*350);
    u.dash-=dt;
-   const v=b.nearest(u,[...s.buildings,s.hero,...s.friends],23);
+   const v=b.nearest(u,[...s.buildings,s.hero,...(s.others||[]),...s.friends],23);
    if(v){b.damage(u,v,u.power*1.35,false,'red');u.dash=0;}
    if(Math.hypot(u.x-ox,u.y-oy)<2)u.dash=0;
    return true;
@@ -182,7 +182,7 @@ export function hostile(b,u,target,dt){
  return true;
 }
 export function enemyFire(b,dt){
- const s=b.state,targets=[...s.buildings,...s.friends,s.hero];
+ const s=b.state,targets=[...s.buildings,...s.friends,s.hero,...(s.others||[])];
  for(const p of s.bolts){
    p.x+=p.dx*dt*p.speed;p.y+=p.dy*dt*p.speed;p.left-=dt*p.speed;
    if(!b.ground(Math.floor(p.x/32),Math.floor(p.y/32))){p.left=0;continue;}

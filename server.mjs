@@ -1,3 +1,4 @@
+import {rooms} from './rooms.mjs';
 import {readFileSync} from 'node:fs';
 import {createServer} from 'node:http';
 import {randomBytes,scrypt,timingSafeEqual,createHash} from 'node:crypto';
@@ -18,13 +19,21 @@ setInterval(()=>{
   db.prepare('DELETE FROM sessions WHERE expires<?').run(Date.now());
   db.prepare('DELETE FROM runs WHERE start<?').run(Date.now()-86400000);
 },60000).unref();
-createServer(async(req,res)=>{
+const allowed=o=>o===origin||(!!process.env.RENDER_EXTERNAL_URL&&o===process.env.RENDER_EXTERNAL_URL);
+const remote=process.env.GOA_AUTH;
+async function authenticate(action,name,password){
+ const response=await fetch(remote,{method:'POST',headers:{'Content-Type':'application/json','x-game-key':process.env.GOA_KEY},body:JSON.stringify({action,name,password}),signal:AbortSignal.timeout(18000)});
+ if(!response.ok)return 503;
+ return (await response.json()).status;
+}
+if(remote)authenticate('probe','Test_'+token().slice(0,10),token()).then(status=>console.log('Account check',status)).catch(()=>console.error('Account unreachable'));
+const server=createServer(async(req,res)=>{
   if(req.method==='GET'&&['/','/index.html'].includes(req.url)){
     res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
-    res.end(readFileSync(new URL('../index.html',import.meta.url),'utf8').replace("const API_ORIGIN='';","const API_ORIGIN=location.origin;"));
+    res.end(readFileSync(new URL('./index.html',import.meta.url),'utf8').replace("const API_ORIGIN='';","const API_ORIGIN=location.origin;"));
     return;
   }
-  res.setHeader('Access-Control-Allow-Origin',origin);
+  res.setHeader('Access-Control-Allow-Origin',allowed(req.headers.origin)?req.headers.origin:origin);
   res.setHeader('Access-Control-Allow-Headers','Content-Type, Authorization');
   res.setHeader('Access-Control-Allow-Methods','POST, OPTIONS');
   res.setHeader('Cache-Control','no-store');
@@ -32,7 +41,7 @@ createServer(async(req,res)=>{
   function send(data,status=200){res.writeHead(status);res.end(JSON.stringify(data));}
   function fail(error){send({error},400);}
   if(req.method==='OPTIONS')return send({});
-  if(req.method!=='POST'||req.headers.origin!==origin)return fail('접속 주소를 확인하세요.');
+  if(req.method!=='POST'||!allowed(req.headers.origin))return fail('접속 주소를 확인하세요.');
   try{
     let body='';
     req.setEncoding('utf8');
@@ -44,17 +53,24 @@ createServer(async(req,res)=>{
     }
     if(req.url==='/login'||req.url==='/register'){
       const {name,password}=data;
-      if(typeof name!=='string'||!/^[가-힣a-zA-Z0-9_]{2,16}$/.test(name)||typeof password!=='string'||password.length<8||password.length>128)return fail('닉네임은 한글·영문·숫자·밑줄 2~16자, 비밀번호는 8~128자입니다.');
-      const key=req.socket.remoteAddress;
+      if(typeof name!=='string'||!/^[가-힣a-zA-Z0-9_]{2,16}$/.test(name)||typeof password!=='string'||password.length<8||password.length>128)return fail('아이디는 한글·영문·숫자·밑줄 2~16자, 비밀번호는 8~128자입니다.');
+      const key=process.env.RENDER?req.headers['x-forwarded-for']?.split(',').at(-1)?.trim()||req.socket.remoteAddress:req.socket.remoteAddress;
       limits.set(key,(limits.get(key)||0)+1);
       if(limits.get(key)>30)return fail('잠시 후 다시 시도하세요.');
+      if(remote){
+        if(Buffer.byteLength(password)>72)return fail('비밀번호는 72바이트까지 가능합니다.');
+        const status=await authenticate(req.url.slice(1),name,password);
+        if(status!==200)return fail(status>=500||status===429?'계정 서버가 혼잡합니다. 잠시 후 다시 시도하세요.':req.url==='/register'?'사용 중인 아이디이거나 가입할 수 없습니다.':'아이디 또는 비밀번호를 확인하세요.');
+        db.prepare('INSERT OR IGNORE INTO players(name) VALUES(?)').run(name);
+      }else{
       const user=db.prepare('SELECT * FROM players WHERE name=?').get(name);
       const salt=user?.salt||token();
       const hash=await derive(password,salt,64);
       if(req.url==='/register'){
         const result=db.prepare('INSERT OR IGNORE INTO players(name,salt,hash) VALUES(?,?,?)').run(name,salt,hash);
-        if(!result.changes)return fail('이미 사용 중인 닉네임입니다.');
-      }else if(!user||!timingSafeEqual(hash,user.hash))return fail('닉네임 또는 비밀번호를 확인하세요.');
+        if(!result.changes)return fail('이미 사용 중인 아이디입니다.');
+      }else if(!user||!timingSafeEqual(hash,user.hash))return fail('아이디 또는 비밀번호를 확인하세요.');
+      }
       const session=token();
       db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(digest(session),name,now+86400000);
       return send({name,session});
@@ -99,4 +115,6 @@ createServer(async(req,res)=>{
     }catch(error){db.exec('ROLLBACK');throw error;}
     send({score});
   }catch{fail('요청을 처리하지 못했습니다.');}
-}).listen(Number(process.env.PORT||8787),'0.0.0.0');
+});
+rooms(server,allowed,t=>db.prepare('SELECT name FROM sessions WHERE token=? AND expires>?').get(digest(t),Date.now()));
+server.listen(Number(process.env.PORT||8787),'0.0.0.0');

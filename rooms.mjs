@@ -1,0 +1,187 @@
+import {WebSocketServer} from 'ws';
+import {randomInt} from 'node:crypto';
+import {Battle} from './sim.js';
+import {advance} from './combat.js';
+import {classes,buildings,troops,inMap,wallPath} from './data.js';
+const send=(p,v)=>{if(p.ws.readyState===1)p.ws.send(JSON.stringify(v));};
+const tell=(p,msg)=>send(p,{msg});
+const broadcast=(r,v)=>r.players.forEach(p=>send(p,v));
+const roster=r=>broadcast(r,{room:r.code,names:r.players.map(p=>p.name+' · '+classes[p.role][0])});
+const privateKeys=['hero','items','pocket','effectsUntil','rewards'];
+function asPlayer(b,p,fn){
+ if(!p.index)return fn();
+ const s=b.state,old={others:s.others},shots=b.shots;
+ for(const k of privateKeys){old[k]=s[k];s[k]=p[k];}
+ s.others=[old.hero,...old.others.filter(h=>h!==p.hero)];
+ b.shots=p.shots;
+ try{return fn();}finally{p.shots=b.shots;b.shots=shots;Object.assign(s,old);}
+}
+export function launch(r){
+ const [host,...guests]=r.players;
+ const b=r.game=new Battle(null,{coop:true,role:host.role}),s=b.state;
+ s.hero.tag=host.name;host.hero=s.hero;s.others=[];
+ s.freeMill=r.players.some(p=>p.role==='hero');
+ const spot=b.planSpot('core');
+ b.build('core',spot.x,spot.y);
+ s.ore+=80*guests.length;
+ for(const p of guests){
+   const role=p.role,hp=role==='warden'?150:100;
+   const h=p.hero={...host.hero,role,hp,maxHp:hp,id:1000000+p.index,tag:p.name,revive:role==='warden'?1:0};
+   for(const [dx,dy] of [[-1,0],[1,0],[0,1],[0,-1],[2,0]]){
+     if(b.passable(9+dx,16+dy)&&!s.others.some(v=>v.x===304+32*dx&&v.y===528+32*dy)){h.x+=32*dx;h.y+=32*dy;break;}
+   }
+   s.others.push(h);
+   Object.assign(p,{items:{},effectsUntil:{},rewards:[],pocket:role==='chemist'?['알약']:[],shots:[]});
+   if(role==='captain'){b.spawn(s.buildings[0],'friends','guard');b.spawn(s.buildings[0],'friends','soldier',1);}
+ }
+ b.teamWave=()=>{for(const p of guests)if(!p.left)asPlayer(b,p,()=>{
+   b.waveItem();if(p.role==='chemist')s.pocket.push('알약');
+   if(p.hero.hp>0)p.hero.hp=Math.min(p.hero.maxHp,p.hero.hp+30*(s.items.spring||0));
+ });};
+ b.teamTick=(dt,core)=>{for(const p of guests)if(!p.left)asPlayer(b,p,()=>{
+   const h=p.hero,k=p.keys;
+   h.cool-=dt;
+   if(h.hp>0){
+     const x=+k.has('d')-k.has('a'),y=+k.has('s')-k.has('w'),v=b.stats().speed*dt/(Math.hypot(x,y)||1);
+     h.moving=!!(x||y);b.move(h,x*v,y*v);
+     if(core&&Math.hypot(h.x-core.x,h.y-core.y)<105)h.hp=Math.min(h.maxHp,h.hp+4*dt);
+     b.fireHero(k);
+   }
+   advance(b,dt,true);
+ });};
+ b.teamRevive=core=>{
+   if(!core||core.hp<=0)return;
+   for(const p of r.players){
+     const h=p.hero;
+     if(h.hp>0)continue;
+     h.back??=s.time+12;
+     if(h.revive||p.items?.reviveKit||s.time>=h.back){
+       if(h.revive)h.revive=0;else if(p.items?.reviveKit&&!--p.items.reviveKit)delete p.items.reviveKit;
+       h.hp=h.maxHp;h.safe=s.time+4;delete h.back;
+       for(const [x,y] of [[0,1],[1,0],[-1,0],[0,-1]])if(b.passable(core.x/32+x|0,core.y/32+y|0,true)){h.x=core.x+x*32;h.y=core.y+y*32;break;}
+     }
+   }
+ };
+ b.reveal();
+}
+function snapshot(r,p){
+ const b=r.game,s=b.state;
+ if(p.ws.bufferedAmount>200000&&s.status==='playing')return;
+ const shots=b.shots.concat(...r.players.slice(1).map(a=>a.shots));
+ asPlayer(b,p,()=>{
+   const {land,seen,pending,rewards,...state}=s;
+   if(!p.ready)Object.assign(state,{land,seen});
+   const reward=rewards[0];
+   if(reward){reward.until??=s.time+6;if(reward.until<=s.time)rewards.shift();}
+   send(p,{state:{...state,pending:pending.length?[1]:[],rewards,suspended:r.paused},shots,effects:b.effects});
+   p.ready=true;
+ });
+}
+const tile=v=>v&&Number.isInteger(v.x)&&Number.isInteger(v.y)&&inMap(v.x,v.y);
+const point=v=>v&&Number.isFinite(v.x)&&Number.isFinite(v.y)&&inMap(Math.floor(v.x/32),Math.floor(v.y/32));
+function act(r,p,m){
+ const b=r.game,s=b.state,a=m.action,h=p.hero;
+ if(['pause','summon','defer'].includes(a)){
+   if(p.index)return tell(p,'방장만 조절할 수 있습니다');
+   if(a==='pause')r.paused=!r.paused;
+   if(a==='summon'&&!s.unresolved.length){s.next=s.time+3;s.restUntil=0;}
+   if(a==='defer')b.postpone();
+   return;
+ }
+ if(a==='ping'){s.ping={x:h.x,y:h.y,until:s.time+5};broadcast(r,{msg:p.name+' · 내 위치 확인!'});return;}
+ if(h.hp<=0)return tell(p,'본진에서 부활 대기 중');
+ if(a==='pick')return tell(p,b.collect()||'근처에 보급품이 없습니다');
+ if(a==='use')return tell(p,b.use());
+ if(a==='build'&&tile(m)&&typeof m.type==='string'&&Object.hasOwn(buildings,m.type)){
+   const err=b.build(m.type,m.x,m.y);
+   return send(p,{msg:err||buildings[m.type].name+' 건설 완료',select:!err&&m.type==='barracks'?s.buildings.at(-1).id:null});
+ }
+ if(a==='walls'&&tile(m.from)&&tile(m.to)){
+   let n=0;for(const v of wallPath(m.from,m.to))if(!b.build('wall',v.x,v.y))n++;
+   return tell(p,'방벽 '+n+'칸 건설');
+ }
+ if(a==='order'&&Array.isArray(m.ids)){
+   const o=m.order,units=s.friends.filter(u=>m.ids.includes(u.id)),side=Math.ceil(Math.sqrt(units.length));
+   units.forEach((u,i)=>{
+     if(!o)u.order=null;
+     else if(o.follow)u.order={follow:true,leader:h.id};
+     else if(point(o)){
+       let x=o.x,y=o.y;
+       if(!o.target&&side>1){
+         const v={x:x+(i%side-(side>>1))*22,y:y+(Math.floor(i/side)-(side>>1))*22};
+         if(point(v)&&b.passable(v.x>>5,v.y>>5)){x=v.x;y=v.y;}
+       }
+       u.order={x,y,target:Number.isInteger(o.target)?o.target:undefined,move:!!o.move};
+     }
+   });return;
+ }
+ const t=s.buildings.find(u=>u.id===m.id);if(!t)return;
+ if(a==='upgrade'||a==='repair'||a==='demolish')b[a](t);
+ if(t.type!=='barracks')return;
+ if(a==='train'&&typeof m.type==='string'&&Object.hasOwn(troops,m.type)&&!b.queue(t,m.type))tell(p,'자원과 대기열을 확인하세요');
+ if(a==='rally'&&point(m))t.rally={x:m.x,y:m.y};
+ if(a==='cancelJob'&&Number.isInteger(m.slot)&&m.slot>=0){
+   const [job]=t.queue.splice(m.slot,1);if(job){s.wood+=job.wood;s.metal+=job.metal;s.ore+=troops[job.type].price;s.metrics.spent-=troops[job.type].price;}
+ }
+}
+export function rooms(server,allowed,lookup){
+ const wss=new WebSocketServer({server,path:'/coop',maxPayload:4096,perMessageDeflate:true,verifyClient:i=>allowed(i.origin)});
+ const rooms=new Map();
+ const end=r=>{rooms.delete(r.code);for(const p of r.players){p.room=null;p.ws.close();}};
+ wss.on('connection',ws=>{
+   const p={ws,keys:new Set(),last:0,count:0,alive:true};
+   ws.on('error',()=>ws.terminate());ws.on('pong',()=>p.alive=true);ws.player=p;
+   ws.on('close',()=>{
+     const r=p.room;if(!r)return;
+     p.left=true;r.players=r.players.filter(a=>a!==p);
+     if(!p.index){broadcast(r,{bye:'방장이 방을 닫았습니다'});return end(r);}
+     if(r.game){r.game.state.others=r.game.state.others.filter(h=>h!==p.hero);broadcast(r,{msg:p.name+' 퇴장'});}
+     else roster(r);
+   });
+   ws.on('message',buf=>{
+    try{
+     if(++p.count>90)return ws.close();
+     const m=JSON.parse(buf.toString()),r=p.room;
+     if(!r){
+       if(m.action!=='join'||rooms.size>=40||typeof m.code!=='string')return ws.close();
+       const user=typeof m.token==='string'&&lookup(m.token);
+       if(m.token&&!user)return send(p,{bye:'로그인이 만료됐습니다. 다시 로그인하세요.'});
+       let code=m.code;
+       if(!code){do{code=String(randomInt(100000,1000000));}while(rooms.has(code));rooms.set(code,{code,players:[]});}
+       const room=rooms.get(code);
+       if(!room||room.game||room.players.length>=4||user&&room.players.some(v=>v.name===user.name))return send(p,{bye:'코드, 정원, 중복 접속 또는 진행 여부를 확인하세요.'});
+       p.index=room.players.length;p.room=room;p.role=typeof m.role==='string'&&Object.hasOwn(classes,m.role)?m.role:'hero';
+       p.name=user?.name||'손님#'+randomInt(1000,10000);room.players.push(p);
+       send(p,{host:!p.index,self:p.name});return roster(room);
+     }
+     if(m.action==='chat'&&typeof m.body==='string'&&m.body.trim()&&Date.now()-(p.sent||0)>700){
+       p.sent=Date.now();return broadcast(r,{line:p.name+'  '+m.body.trim().slice(0,90)});
+     }
+     if(!r.game){
+       if(!p.index&&m.action==='start'&&r.players.length>1)launch(r);
+       return;
+     }
+     if(m.action==='keys'&&Array.isArray(m.keys)){p.last=Date.now();p.keys=new Set(m.keys.slice(0,12));return;}
+     asPlayer(r.game,p,()=>act(r,p,m));
+    }catch{ws.close();}
+   });
+ });
+ let ticks=0;
+ setInterval(()=>{
+   ticks++;
+   if(ticks%30===0)for(const ws of wss.clients){
+     const p=ws.player;p.count=0;
+     if(ticks%600===0){if(!p.alive||!p.room)ws.terminate();else{p.alive=false;ws.ping();}}
+   }
+   for(const r of rooms.values()){
+     if(!r.game)continue;
+     try{
+       for(const p of r.players)if(Date.now()-p.last>650)p.keys.clear();
+       if(!r.paused)r.game.tick(1/30,r.players[0].keys);
+       const done=r.game.state.status!=='playing';
+       if(done||ticks%3===0)for(const p of r.players)snapshot(r,p);
+       if(done)end(r);
+     }catch(e){console.error(e.name,e.stack?.split('\n')[1]);broadcast(r,{bye:'전투 처리 오류'});end(r);}
+   }
+ },1000/30).unref();
+}
