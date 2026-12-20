@@ -296,6 +296,19 @@ export function hostile(b,u,target,dt){
    if(w.type==='dash'){u.dash=w.len/350;return true;}
    if(u.boss&&w.type==='beam')for(const k of [-1,1])ray(b,u,u.aim+k*.36,w.len,4,u.tint,u.power*.7,true);
    if(w.type==='beam'){ray(b,u,u.aim,w.len,6,'#ff3056',u.power,true);return true;}
+   if(['fork','spiral','echo'].includes(w.type)){
+     const spiral=w.type==='spiral',echo=w.type==='echo';
+     const count=spiral?8:echo?3:2;
+     for(let i=0;i<count&&s.bolts.length<400;i++){
+       const side=i?1:-1,angle=u.aim+(spiral?i*tau/count:echo?0:side*.58);
+       s.bolts.push({x:u.x,y:u.y,dx:Math.cos(angle),dy:Math.sin(angle),
+         color:spiral?'#ff83e2':echo?'#ffaf48':'#ff6850',speed:spiral?95:142,
+         left:spiral?245:310,power:u.power*(spiral?.48:echo?.42:.65),
+         turnRate:spiral?.85:echo?0:-side*.87,delay:echo?i*.37:0});
+     }
+     u.cool=2.4;
+     return true;
+   }
    const ring=w.type==='ring',count=ring?(u.boss?18:10):w.type==='fan'?(u.boss?7:3):1;
    for(let j=0;j<count&&s.bolts.length<400;j++){
      const angle=u.aim+(ring?j*tau/count:(j-(count-1)/2)*.32);
@@ -319,15 +332,20 @@ export function hostile(b,u,target,dt){
    const time=(type==='beam'?1.25:.87)*(phase?.8:1);
    u.wind={type,left:time,time,len:type==='dash'?185:365};return true;
  }
- const patterns={medusa:'ring',siegebot:'beam',stalker:'dash',runner:'dash',caster:'fan',heavy:'ring',sniperBot:'beam',outpost:'fan',raider:'single'};
+ const patterns={forker:'fork',gyro:'spiral',echoBot:'echo',medusa:'ring',siegebot:'beam',stalker:'dash',runner:'dash',caster:'fan',heavy:'ring',sniperBot:'beam',outpost:'fan',raider:'single'};
  const type=u.type==='outpost'&&!s.rules.trial?['fan','beam','ring'][(u.cycle=(u.cycle||0)+1)%3]:patterns[u.type]||['ring','beam','fan'][(u.cycle=(u.cycle||0)+1)%3];
- const time=type==='beam'?1.05:type==='dash'?.78:.55;
+ const time=['fork','spiral','echo'].includes(type)?.9:type==='beam'?1.05:type==='dash'?.78:.55;
  u.wind={type,left:time,time,len:type==='dash'?152:type==='beam'?255:170};
  return true;
 }
 export function enemyFire(b,dt){
  const s=b.state,targets=[...s.buildings,...s.friends,s.hero,...(s.others||[])];
  for(const p of s.bolts){
+   if(p.delay>0){p.delay-=dt;continue;}
+   if(p.turnRate){
+     const a=p.turnRate*dt,c=Math.cos(a),d=Math.sin(a);
+     [p.dx,p.dy]=[p.dx*c-p.dy*d,p.dy*c+p.dx*d];
+   }
    p.x+=p.dx*dt*p.speed;p.y+=p.dy*dt*p.speed;p.left-=dt*p.speed;
    if(!b.ground(Math.floor(p.x/32),Math.floor(p.y/32))){p.left=0;continue;}
    const v=b.nearest(p,targets,13);

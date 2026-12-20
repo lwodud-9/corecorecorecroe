@@ -171,7 +171,7 @@ $('speed').onclick=()=>{speed=speed===1?.5:speed===.5?2:1;update();};
 window.addEventListener('pagehide',save);
 window.addEventListener('blur',()=>keys.clear());
 
-for(const [name,types] of Object.entries({기본:['core','wall','turret','mine','barracks','mill','forge'],포탑:['wall','turret','mortar','icegun','tesla','rail'],경제:['mine','mill','forge'],지원:['barracks','workshop','beacon','depot']})){
+for(const [name,types] of Object.entries({기본:['core','wall','turret','mine','barracks','mill','forge'],포탑:['wall','turret','mortar','icegun','tesla','rail'],경제:['mine','mill','forge'],지원:['barracks','workshop','beacon','depot','clinic']})){
   const tab=document.createElement('button');
   tab.textContent=name;
   tab.classList.toggle('active',name==='기본');
@@ -516,16 +516,24 @@ function renderMarket(){
  }
  Array.from(shelves.children).forEach((el,i)=>{const v=s.market.offers[i];el.disabled=v.sold||s.ore<v.cost||s.hero.hp<=0;});
 }
+function heartStrip(h){
+  const amount=Math.max(0,h.hp)/20,shield=(h.machine||0)/20,cap=h.maxHp/20;
+  const icon=(blue,fill)=>'<i class="lifePixel'+(blue?' steel':'')+'" style="--fill:'+fill+'%"></i>';
+  const row=(n,max,blue)=>Array.from({length:Math.ceil(max)},(_,i)=>icon(blue,Math.max(0,Math.min(1,n-i))*100)).join('');
+
+  return '<span class="lifeRow" aria-label="하트 '+amount+' / '+cap+' 기계 심장 '+shield+'">'+
+    (Math.ceil(cap)+Math.ceil(shield)>7?icon(false,100)+amount+'/'+cap+(shield?icon(true,100)+shield:''):row(amount,cap,false)+row(shield,shield,true))+'</span>';
+}
 function renderStats(){
   const s=battle.state,stats=battle.stats();
-  const values=[['체력',Math.ceil(s.hero.hp)+'/'+s.hero.maxHp],['피해',+(stats.damage*stats.boost).toFixed(1)],['연사',stats.rate.toFixed(2)],['사거리',stats.range],['탄속',Math.round(stats.velocity)],['이속',Math.round(stats.speed)],['처치',s.kills]];
+  const values=[['하트',heartStrip(s.hero)],['피해',+(stats.damage*stats.boost).toFixed(1)],['연사',stats.rate.toFixed(2)],['사거리',stats.range],['탄속',Math.round(stats.velocity)],['이속',Math.round(stats.speed)],['처치',s.kills]];
   if(s.rules.blind)values.shift();
   $('consume').textContent=s.pocket.length?'Q '+s.pocket[0]+' ×'+s.pocket.length:'Q 빈 슬롯';
   $('consume').disabled=paused||!s.pocket.length;
   if(s.hero.safe>s.time)values.push(['무적',Math.ceil(s.hero.safe-s.time)+'초']);
   const html=values.map(([label,value])=>'<div>'+label+' <b>'+value+'</b></div>').join('')+
     (s.caches.length?'<em>본진 상자 ×'+s.caches.length+'</em>':'');
-  if($('stats').innerHTML!==html)$('stats').innerHTML=html;
+  if($('stats').dataset.content!==html){$('stats').dataset.content=html;$('stats').innerHTML=html;}
   const links=setProgress(s.items)+battle.synergies().map(([name,a,b,effect])=>'<div>'+name+' · '+effect+'</div>').join('');
   if($('links').innerHTML!==links)$('links').innerHTML=links;
 }
@@ -592,7 +600,8 @@ function update(){
   if(s.hunted)banner.hidden=false;
   banner.textContent=s.hunted?'추격대 출격 · 무한 증원':!s.built?'빈 땅에 본진 설치  '+Math.ceil(s.deadline-s.time)+'초':
     s.pending.length?s.wave+'차 공세 진행 중':(s.wave+1)+'차 공세  '+countdown+'초';
-  $('health').textContent=s.rules.blind?'???':Math.max(0,Math.ceil(s.hero.hp))+' / '+s.hero.maxHp;
+  const life=s.rules.blind?'???':heartStrip(s.hero);
+  if($('health').dataset.life!==life){$('health').dataset.life=life;$('health').innerHTML=life;}
   $('rushBar').value=Math.max(0,1-(s.next-s.time)/Math.max(1,s.next-(s.lastWave||0)));
   $('wave').textContent=s.status==='playing'?(rest?'정비':s.wave+'차')+' · '+countdown+'초':'종료';
   const t=s.rules.trial?Math.max(0,Math.ceil(300-s.time)):Math.floor(s.time);
@@ -617,7 +626,7 @@ function update(){
       button.title=buildings[type].name+' · '+costLabel({...buildings[type],cost:price})+' · '+buildings[type].hint;
       button.setAttribute('aria-label',button.title);
     }
-    button.disabled=!active||(type==='core'?s.built:!s.built);
+    button.disabled=!active||(type==='core'?s.built:!s.built)||(buildings[type].unique&&s.buildings.some(v=>v.type===type));
     button.classList.toggle('active',ui.place===type);
   }
   renderStats();
@@ -658,7 +667,7 @@ function update(){
       ...(b.type==='core'?[]:[['demolish','철거 · Del',false]])
     ];
     inspect=portrait(b.type,b.level)+'<strong>'+d.name+'</strong> · Lv.'+b.level+'<br>내구도 '+Math.ceil(b.hp)+' / '+b.maxHp+
-      (b.level<3?'<br>강화 후 내구도 '+b.maxHp+' → '+(b.maxHp+Math.round(d.hp*.45))+(d.gun?'<br>피해 '+d.gun[0]*b.level+' → '+d.gun[0]*(b.level+1)+' · 범위 '+(d.range+13*(b.level-1))+' → '+(d.range+13*b.level):['mine','mill','forge'].includes(b.type)?' · 생산량 1단계 증가':b.type==='barracks'?' · 생산 속도 +25%p':''):'')+
+      (b.level<3?'<br>강화 후 내구도 '+b.maxHp+' → '+(b.maxHp+Math.round(d.hp*.45))+(d.gun?'<br>피해 '+d.gun[0]*b.level+' → '+d.gun[0]*(b.level+1)+' · 범위 '+(d.range+13*(b.level-1))+' → '+(d.range+13*b.level):['mine','mill','forge'].includes(b.type)?' · 생산량 1단계 증가':b.type==='clinic'?' · 회복 간격 '+(35-5*b.level)+'초 → '+(30-5*b.level)+'초':b.type==='barracks'?' · 생산 속도 +25%p':''):'')+
       '<br>'+d.hint+
       (d.gun?'<br>누적 피해 '+Math.floor(b.damage):'')+
       (b.type==='barracks'?production(b):'')+'<br>'+

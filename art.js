@@ -115,6 +115,11 @@ function landmark(ctx,b,t){
      r('#fff4cd',-2,-25,4,7);r(col,-5,-23,10,3);
      r('#fff',-5+Math.sin(t*9)*8,-29,3,3);
    }
+ }else if(b.type==='clinic'){
+   panel(-15,-6,30,19,'#3e817e');panel(-10,-20,20,21,'#ffe6cf');
+   r('#a33955',-2,-17,4,13);r('#ce4054',-6,-13,12,5);
+   r(ink,-5,2,10,11);r('#81ece1',-3,3,6,4);
+   for(const x of [-14,9])r(Math.sin(t*4)>0?'#affff1':'#48bcb7',x,-4,5,6);
  }else if(b.type==='beacon'){
    panel(-12,2,24,11);r(ink,-3,-26,6,30);r(mint,-1,-24,2,25);
    for(const k of [-1,1])for(let j=0;j<3;j++)r('#80ffd9',k*(5+j*4)-1,-20-j*2,2,6+4*j);
@@ -196,6 +201,7 @@ function structure(ctx,b,battle){
 const suits={
   weaver:['#614a91','#f598fb','#beffff'],reaper:['#343047','#bf97ff','#faedff'],oracle:['#2c6178','#67f2ff','#fffbbe'],
   pyro:['#933836','#ffa045','#ffeeb8'],nomad:['#277a76','#acffb9','#ffffff'],wardenX:['#937432','#ffe588','#fffdca'],
+  forker:['#782737','#ff7751','#fff7af'],gyro:['#733066','#ff83e2','#fff1aa'],echoBot:['#873e28','#ffae45','#ffffaf'],
   stalker:['#692657','#ff6995','#fffadc'],siegebot:['#5e2935','#ff722f','#ffdc91'],medusa:['#5c369d','#ab85ea','#dfff6c'],
   chemist:['#54946a','#b5ff7d','#ffffff'],
   builder:['#c05731','#ffe883','#b9ffea'],
@@ -270,6 +276,9 @@ function actor(ctx,u){
   if(u.role==='captain'){rect('#452966',-9,-17,18,5);rect('#ffdb81',-6,-13,15,2);rect('#e64769',-10,-4,3,12);}
   if(u.role==='warden'){rect('#6aa0ea',-12,-7,6,15);rect('#eaffff',-10,-6,2,10);}
   if(u.role==='tracker'){rect('#d7f35a',-8,-11,16,2);rect('#87bd3a',-9,-17,3,9);}
+  if(u.type==='forker')for(const k of [-1,1]){rect(trim,k*10-2,-20,4,17);rect(visor,k*13-2,-22,4,5);}
+  if(u.type==='gyro')for(let i=0;i<8;i++){const a=i*Math.PI/4+(u.step||0)*.04;rect(trim,Math.cos(a)*14-2,Math.sin(a)*14-8,4,4);}
+  if(u.type==='echoBot')for(let i=0;i<3;i++){rect(ink,6,-16+i*6,12,6);rect(trim,10,-15+i*6,8,3);}
   if(u.role==='weaver'||u.type==='medusa')for(let i=-2;i<=2;i++)rect(trim,i*4,-17+Math.abs(i)*2,2,6);
   if(u.role==='pyro'||u.type==='siegebot'){rect(ink,-12,-15,6,16);rect(trim,-11,-13,4,10);rect(trim,6,-15,7,7);}
   if(u.role==='reaper'||u.type==='stalker'){rect(trim,-10,-17,3,10);rect(trim,-7,-18,8,3);rect(ink,-5,-5,10,8);}
@@ -411,7 +420,7 @@ export function draw(ctx,mini,terrain,battle,cam,ui){
         const range=buildings[o.type]?.range;
         if(range){ctx.strokeStyle='#8dd6b77a';ctx.beginPath();ctx.arc(o.x,o.y,battle.reach(o),0,2*Math.PI);ctx.stroke();}
       }
-      if(o.hp<o.maxHp&&o.hp>0&&!(o.id===0&&s.rules.blind)){
+      if(o.hp<o.maxHp&&o.hp>0&&o.type!=='hero'){
         block(ctx,'#272c2c',o.x-12,o.y-19,24,3);
         block(ctx,o.id<0||s.enemies.includes(o)?'#e97d6c':'#82cfac',o.x-12,o.y-19,Math.round(24*o.hp/o.maxHp),3);
       }
@@ -449,7 +458,17 @@ export function draw(ctx,mini,terrain,battle,cam,ui){
     if(!w)continue;
     const red=w.type==='dash'?'#ffa63d':'#ff4160';
     const progress=1-w.left/w.time;
-    if(w.type==='ring'){
+    if(w.type==='fork'||w.type==='spiral'){
+      const spin=w.type==='spiral';
+      for(let j=0;j<(spin?8:2);j++){
+        const side=j?1:-1,rate=spin?.85:-side*.87,speed=spin?95:142;
+        const a=u.aim+(spin?j*Math.PI/4:side*.58);
+        for(let k=1;k<=12;k++){
+          const end=a+rate*k*.16;
+          block(ctx,k/12<progress?'#ffdd9c':red,u.x+(Math.sin(end)-Math.sin(a))*speed/rate,u.y+(Math.cos(a)-Math.cos(end))*speed/rate,3,3);
+        }
+      }
+    }else if(w.type==='ring'){
       for(let j=0;j<10;j++)block(ctx,red,u.x+Math.cos(u.aim+j*Math.PI/5)*(13+progress*12),u.y+Math.sin(u.aim+j*Math.PI/5)*(13+progress*12),4,4);
     }else for(const d of u.boss&&w.type==='beam'?[-.36,0,.36]:w.type==='fan'?(u.boss?[-.96,-.64,-.32,0,.32,.64,.96]:[-.32,0,.32]):[0]){
       const x=u.x+w.len*Math.cos(u.aim+d),y=u.y+w.len*Math.sin(u.aim+d);
@@ -470,6 +489,9 @@ export function draw(ctx,mini,terrain,battle,cam,ui){
     ctx.save();ctx.fillStyle='#ffcf75';ctx.font='bold 12px monospace';ctx.fillText('M',x-4,y-35);ctx.restore();
   }
   for(const h of [s.hero,...(s.others||[])]){
+    if(h.hp>0&&h.safe>s.time){
+      for(let i=0;i<4;i++){const a=i*Math.PI/2+s.time*6;orb(h.x+19*Math.cos(a),h.y-6+19*Math.sin(a),2,'#a4ffff');}
+    }
     if(h.hp<=0||!h.cursor)continue;
     const {x,y,radius,ring,mark,blades}=h.cursor;
     if(radius){

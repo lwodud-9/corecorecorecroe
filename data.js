@@ -20,7 +20,7 @@ export const combos=[
   ['서리 폭풍','frost','chain','전류에 맞은 적도 2초간 둔화'],
   ['쇄빙','frost','hammer','둔화된 적에게 피해 50% 증가'],
   ['쌍성 공명','echo','lens','추가 탄환의 피해 30% 증가'],
-  ['잔광','pulse','heart','개척자가 적중할 때마다 체력 1 회복'],
+  ['잔광','pulse','heart','개척자가 10회 적중할 때마다 반 칸 회복'],
   ['야전 의무대','medic','twin','보병 회복 속도 2배'],
   ['무인 공장','gear','reactor','보병 생산 속도 추가 50%'],
   ['고철 순환','scrap','drill','적 처치 시 합금 1 추가'],
@@ -30,7 +30,7 @@ export const combos=[
 ];
 export const modules = {
   hammer:{tier:'C',name:'파쇄추',desc:'개척자 피해 +8.'},
-  heart:{tier:'B',name:'두 번째 심장',desc:'최대 체력과 현재 체력 +35.'},
+  heart:{tier:'B',name:'두 번째 심장',desc:'최대 하트와 현재 하트 +2칸.'},
   lens:{tier:'C',name:'수정 렌즈',desc:'개척자 사거리 +75.'},
   feather:{tier:'D',name:'바람깃',desc:'탄속 +30%.'},
   medic:{tier:'B',name:'붉은 붕대',desc:'보병이 매초 체력 2 회복.'},
@@ -39,7 +39,7 @@ export const modules = {
   scope:{tier:'C',name:'밤눈',desc:'포탑 사거리 +25.'},
   coil:{tier:'B',name:'과전류',desc:'포탑 연사 속도 +30%.'},
   prism:{tier:'A',name:'유리 혜성',desc:'개척자 탄환이 적을 한 번 더 관통.'},
-  heartwood:{tier:'D',name:'나이테',desc:'본진 근처 개척자 초당 회복 +4.'},
+  heartwood:{tier:'D',name:'나이테',desc:'본진 근처 2.5초마다 반 칸 추가 회복.'},
   crown:{tier:'A',name:'잿빛 왕관',desc:'모든 아군 공격 피해 +25%.'},
   boots:{tier:'D',name:'질주 부츠',desc:'개척자 이동 속도 +15%.'},
   magnet:{tier:'D',name:'수거 자석',desc:'자원 상자에서 얻는 양 +50%.'},
@@ -152,7 +152,7 @@ export const expansion={
  nestegg:['C','부화장','공세마다 본진에 무료 보병 1기 배치.','183c4266423c00'],
  bark:['D','통나무 갑옷','아군 방벽이 받는 피해 25% 감소.','7e4a524a524a7e'],
  plating:['B','은빛 외장','방벽 외 시설이 받는 피해 20% 감소.','ff81bd99994224'],
- spring:['C','온천수','공세마다 영웅 체력 30 회복.','22448811224488'],
+ spring:['C','온천수','공세마다 하트 1.5칸 회복.','22448811224488'],
  kilnwood:['D','솔방울','목재 상자를 주우면 합금 8 추가.','18243c5a7e7e18'],
  bloom:['C','목장','병력 생산 시 주변 아군 병력 체력 18 회복.','2418997e181818'],
  shardsmith:['B','조각 대장장이','적 10기 처치마다 합금 6 획득.','3c42245a422418'],
@@ -231,6 +231,7 @@ combos.push(
 );
 
 Object.assign(buildings,{
+ clinic:{name:'의무소',unique:true,cost:120,wood:30,metal:15,hp:165,range:125,key:'C',hint:'팀당 한 채 · 주변 개척자 1명 하트 1칸 회복 · 30초마다, 강화 시 5초 단축'},
  mortar:{name:'박격포',cost:110,metal:20,hp:145,range:225,key:'8',gun:[56,1.85],hint:'반경 55에 폭발 피해'},
  icegun:{name:'빙결탑',cost:75,metal:12,hp:135,range:148,key:'9',gun:[12,.85],hint:'주변 적을 2.5초 둔화'},
  tesla:{name:'전격탑',cost:105,metal:22,hp:145,range:140,key:'0',gun:[27,.86],hint:'근처 적 3기까지 연쇄 감전'},
@@ -274,7 +275,7 @@ export const classes={
  wardenX:['쌍성 기사',155,'평행탄 장착 · 5회마다 양쪽 추가 광선'],
  
  hero:['개척자',0,'첫 제재소 무료 · 목재 상자 수량 2배'],
- warden:['수호자',100,'체력 150 · 본진에서 체력 100%로 1회 부활'],
+ warden:['수호자',100,'하트 7.5칸 · 본진에서 체력 100%로 1회 부활'],
  tracker:['추적자',140,'사거리 +90 · 가장 가까운 적에게 추가 사격'],
  chemist:['약제사',120,'공세마다 알약 +1 · 알약 사용 시 가속과 연사 효과 동시 발동'],
  builder:['기계공',150,'포탑 연사 +25% · 포탑 내구도 매초 2 회복'],

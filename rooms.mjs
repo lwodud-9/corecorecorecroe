@@ -39,7 +39,7 @@ export function launch(r){
  b.teamItems=()=>guests.filter(p=>!p.left).map(p=>p.items);
  b.teamWave=()=>{for(const p of guests)if(!p.left)asPlayer(b,p,()=>{
    b.waveItem();if(p.role==='chemist')s.pocket.push('알약');
-   if(p.hero.hp>0)p.hero.hp=Math.min(p.hero.maxHp,p.hero.hp+30*(s.items.spring||0));
+   if(p.hero.hp>0)b.healHero(p.hero,30*(s.items.spring||0));
  });};
  b.teamTick=(dt,core)=>{for(const p of guests)if(!p.left)asPlayer(b,p,()=>{
    const h=p.hero,k=p.keys;
@@ -47,7 +47,7 @@ export function launch(r){
    if(h.hp>0){
      const x=+k.has('d')-k.has('a'),y=+k.has('s')-k.has('w'),v=b.stats().speed*dt/(Math.hypot(x,y)||1);
      h.moving=!!(x||y);b.move(h,x*v,y*v);
-     if(core&&Math.hypot(h.x-core.x,h.y-core.y)<105)h.hp=Math.min(h.maxHp,h.hp+4*dt);
+     if(core&&Math.hypot(h.x-core.x,h.y-core.y)<105)b.healHero(h,4*(1+(s.items.heartwood||0))*dt);
      b.fireHero(k,dt);
    }
    advance(b,dt,true);
