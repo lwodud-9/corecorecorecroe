@@ -30,7 +30,7 @@ export const combos=[
 ];
 export const modules = {
   hammer:{tier:'C',name:'파쇄추',desc:'개척자 피해 +8.'},
-  heart:{tier:'B',name:'두 번째 심장',desc:'최대 하트와 현재 하트 +2칸.'},
+  heart:{tier:'B',name:'두 번째 심장',desc:'최대 하트와 현재 하트 +2칸. 기계 심장 포함 12칸 한도.'},
   lens:{tier:'C',name:'수정 렌즈',desc:'개척자 사거리 +75.'},
   feather:{tier:'D',name:'바람깃',desc:'탄속 +30%.'},
   medic:{tier:'B',name:'붉은 붕대',desc:'보병이 매초 체력 2 회복.'},
@@ -231,6 +231,7 @@ combos.push(
 );
 
 Object.assign(buildings,{
+ heartPlant:{name:'심장 조립소',unique:true,cost:250,wood:70,metal:35,hp:185,range:0,key:'J',hint:'팀당 한 채 · 설치 후 5~10웨이브마다 전원 기계 심장 +1 · 강화 시 내구도 증가'},
  clinic:{name:'의무소',unique:true,cost:120,wood:30,metal:15,hp:165,range:125,key:'C',hint:'팀당 한 채 · 주변 개척자 1명 하트 1칸 회복 · 30초마다, 강화 시 5초 단축'},
  mortar:{name:'박격포',cost:110,metal:20,hp:145,range:225,key:'8',gun:[56,1.85],hint:'반경 55에 폭발 피해'},
  icegun:{name:'빙결탑',cost:75,metal:12,hp:135,range:148,key:'9',gun:[12,.85],hint:'주변 적을 2.5초 둔화'},
@@ -243,12 +244,12 @@ Object.assign(buildings,{
 buildings.core.gun=[12,.68];
 buildings.turret.gun=[22,.45];
 buildings.turret.hint='단일 표적 연속 사격';
-Object.assign(buildings.mine,{cost:30,wood:5,hint:'평지 +0.9/초 · 광맥 +1.8/초'});
+Object.assign(buildings.mine,{cost:45,wood:10,hint:'기본 평지 +0.55/초 · 광맥 +1.1/초'});
 buildings.wall.hint='드래그로 연속 배치 · 개척자 통과 가능';
 buildings.barracks.hint='7종 훈련 · 우클릭으로 집결지 지정';
-buildings.mill.hint='목재 +1.3/초';
+buildings.mill.hint='기본 목재 +0.65/초';
 buildings.forge.hint='합금 +0.48/초';
-buildings.core.hint='광물 +1/초 · 주변 개척자 회복';
+buildings.core.hint='광물 +0.8/초 · 주변 개척자 회복';
 Object.assign(troops,{
  doctor:{name:'의무병',price:55,time:7,stats:[65,6,84,110],delay:.85,hint:'아군 1인 초당 12 회복'},
  bomber:{name:'척탄병',price:65,time:9,stats:[85,31,63,126],delay:1.3,hint:'반경 47 폭발'},

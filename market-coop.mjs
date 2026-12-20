@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 const tick=Battle.prototype.tick;
 Battle.prototype.tick=function(...args){
  const s=this.state;
- if(!s.time){s.wave=7;s.lastBossWave=7;s.unresolved=[7];s.ore=2000;}
+ if(!s.time){s.wave=7;s.lastBossWave=7;s.unresolved=[7];s.ore=6000;}
  return tick.apply(this,args);
 };
 const server=createServer();
@@ -32,7 +32,7 @@ server.listen(0,'127.0.0.1',()=>{
      if(after.size===2&&responses.length===2){
        assert.equal(responses.filter(Boolean).length,1);
        assert.equal([...after.values()].filter(st=>st.items[offer.id]).length,1);
-       for(const st of after.values())assert.equal(Math.floor(st.ore),2000-offer.cost);
+       for(const st of after.values())assert.equal(Math.floor(st.ore),6000-offer.cost);
        console.log('Shared stock, single debit, buyer-only equip OK');
        clearTimeout(timeout);clients.forEach(c=>c.close());server.close();
      }

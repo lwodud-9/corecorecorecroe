@@ -300,7 +300,7 @@ aside section[hidden]{display:none!important}
 #wealth{color:#ffd182}
 #inspect .train small:first-of-type{color:#f1ca89}
 #coop{color:#83f7cf;border-left:3px solid #68d9b5}
-#rank{grid-column:1/-1;text-align:center;color:#ffd697}
+#rank,#scores{grid-column:auto;text-align:center;color:#ffd697}
 #room,#comms{width:min(430px,94vw);max-height:90dvh;overflow:auto;padding:20px;background:#141e30;border:2px solid #78c9bb;color:#e9eeee;line-height:1.55}
 #exitRoom,#mute{float:right}
 #room small,#identity,#roster{color:#83edcd}
@@ -375,11 +375,23 @@ aside section[hidden]{display:none!important}
 @media(max-width:950px){#health .lifePixel{width:7px;height:7px}#health .lifeRow{font-size:9px}}
 #stats>div{display:flow-root}
 #stats .lifeRow{padding:2px 0 4px}
+
+#ranking{width:min(450px,94vw);max-height:88dvh;overflow:auto;padding:20px;border:2px solid #72cab8;background:#152132;color:#f5eddb;line-height:1.5}
+#ranking::backdrop{background:#0b1021dc}
+#ranking h2{margin:6px 0 14px}
+#ranking small,#scoreStatus,#leaders .myScore{color:#85eaca}
+#rankModes{display:flex;gap:6px}
+#rankModes button{flex:1}
+#rankModes [aria-pressed=true]{background:#28514d;color:#a6ffdb;border-color:#80ebc7}
+#ranking p{font-size:13px;margin:8px 0}
+#closeScores,#leaders b{float:right}
+#leaders b,#leaders li::marker{color:#ffc968}
+#leaders li{min-height:31px}
 </style></head>
 <body>
 <header><div class="brand"><i>▰</i><div><small>ASHLAND • 01</small><h1>고아지키기</h1></div></div><div class="resources"><div><small><i id="res-ore"></i>광물</small><strong id="ore">0</strong><em id="income"></em></div><div><small><i id="res-wood"></i>목재</small><strong id="wood"></strong><em id="woodRate"></em></div><div><small><i id="res-metal"></i>합금</small><strong id="metal"></strong><em id="metalRate"></em></div><div><small>개척자</small><strong id="health">5 / 5</strong></div><div><small>웨이브</small><strong id="wave">대기 중</strong></div></div><div class="actions"><button id="speed">1×</button><button id="pause">일시정지</button><button id="help">조작법 · H</button><button id="menu">메뉴</button></div></header>
 <main><section class="map"><canvas id="field" width="768" height="512" aria-label="전장"></canvas><div id="radio" hidden><button id="talk">팀 채팅</button><button id="ping">내 위치</button></div><div id="hazards"><div id="climate"></div><div id="bossBars"></div></div><div id="stats"></div><div class="map-top"><span>01 / 잿빛 변경</span><span id="alert" hidden></span><span id="clock">00:00</span></div><button id="trader" hidden>떠돌이 상인 · M</button><div id="planner"><button id="quick">추천 설치</button><button id="defer">공세 +30초</button><button id="summon">조기 출격</button></div><div id="tips"></div><div class="viewTools"><button id="zoom">1.0× 보기</button><button id="screen">전체화면</button><button id="consume">Q 사용</button><button id="pads">조작 설정</button></div>
-<progress id="rushBar" max="1" value="0"></progress><div id="item-preview" class="item-card" hidden></div><div id="toast" role="status"></div><div class="modal" id="overlay"><canvas id="sunset" width="480" height="270"></canvas><div class="dialog"><small>ASHLAND　 /　 잿빛 변경　 v1.3</small><h2 id="headline">고아지키기</h2><p id="intro">25초 안에 본진을 세우세요. 늦으면 추격대가 몰려옵니다. 전초기지를 점령해 보호막을 약화하고 동쪽 적 본진을 파괴하세요.</p><p id="sync">손님 · 기기 저장</p><div class="modal-actions"><button id="start">새 작전</button><button id="trial">동아리 · 5분 방어전</button><button id="resume">이어하기</button><button id="tutorial">조작법</button><button id="camp">캠프</button><button id="coop" hidden>친구와 협동 ↗</button><button id="rank" hidden>로그인 · 회원가입</button></div></div></div></section>
+<progress id="rushBar" max="1" value="0"></progress><div id="item-preview" class="item-card" hidden></div><div id="toast" role="status"></div><div class="modal" id="overlay"><canvas id="sunset" width="480" height="270"></canvas><div class="dialog"><small>ASHLAND　 /　 잿빛 변경　 v1.5</small><h2 id="headline">고아지키기</h2><p id="intro">25초 안에 본진을 세우세요. 늦으면 추격대가 몰려옵니다. 전초기지를 점령해 보호막을 약화하고 동쪽 적 본진을 파괴하세요.</p><p id="sync">손님 · 기기 저장</p><div class="modal-actions"><button id="start">새 작전</button><button id="trial">동아리 · 5분 방어전</button><button id="resume">이어하기</button><button id="tutorial">조작법</button><button id="camp">캠프</button><button id="coop" hidden>친구와 협동 ↗</button><button id="scores" hidden>온라인 순위</button><button id="rank" hidden>로그인 · 회원가입</button></div></div></div></section>
 <aside><section><div class="section-title">전술 지도</div><canvas id="mini" width="192" height="128" aria-label="미니맵"></canvas></section><section><div class="section-title">현재 목표</div><p id="objective"></p></section><section><div class="section-title">선택 정보</div><div id="inspect">건물이나 병력을 선택하세요.</div></section><section><div class="section-title">획득 모듈</div><div id="links"></div><div id="loot"></div><div id="item-detail" class="item-card" hidden></div></section></aside>
 <section class="bar"><div class="section-title">건설 <span id="build-info"></span></div><div id="filters"></div><div id="build"></div><div class="controls">Space 정지 · T 추천 설치 · G 전군 · H 도움말</div></section><div id="touch">
   <div class="stick" id="walkPad"><span>이동</span><i></i></div>
@@ -415,18 +427,23 @@ aside section[hidden]{display:none!important}
 <label>대원 <select id="role"></select></label><p id="ability"></p>
 <button id="createRoom">새 방 만들기</button>
 <form id="joinRoom"><input id="code" inputmode="numeric" placeholder="방 코드 6자리" aria-label="방 코드" pattern="[0-9]{6}" maxlength="6" required><button>참가</button></form>
-<p>같은 기지와 자원, 병력을 공유합니다. 공세마다 각자 장비를 받습니다. 협동에서는 모든 대원을 체험할 수 있습니다.</p></section>
+<p>같은 기지와 자원, 병력을 공유합니다. 짝수 공세마다 각자 장비를 받습니다. 협동에서는 모든 대원을 체험할 수 있습니다.</p></section>
 <section hidden id="waiting"><small>친구에게 이 코드를 알려 주세요</small><h2 id="number"></h2><div id="roster"></div><button id="launch">작전 시작</button></section>
 <p id="roomStatus" role="status"></p><p>한 명이라도 살아 있으면 12초 후 부활합니다. 방장이 나가면 작전이 끝납니다. 가장 낮은 변이로 출전합니다. 승리 시 각자 변이 +1, 싱글 진행은 유지됩니다.</p></dialog>
 <dialog id="comms"><button id="mute">닫기</button><h3>팀 채팅</h3><div id="log"></div><form id="radioForm"><input id="line" maxlength="90" aria-label="팀 메시지" required><button>전송</button></form></dialog>
 <dialog id="board">
-<button id="dismiss">닫기</button><h2>계정 · 변경 순위</h2>
-<p>첫 로그인 시 이 기기의 손님 기록을 가져옵니다. 로그인하면 싱글 작전과 캠프를 자동 저장합니다. 승리 5,000점 + 방어 차수 × 100 + 처치 수</p>
+<button id="dismiss">닫기</button><h2>계정 · 대기실</h2>
+<p>첫 로그인 시 이 기기의 손님 기록을 가져옵니다. 로그인하면 싱글 작전과 캠프를 자동 저장합니다.</p>
 <form id="auth"><input id="nick" aria-label="아이디" placeholder="아이디 2~16자" autocomplete="username" required minlength="2" maxlength="16">
 <input id="secret" aria-label="비밀번호" type="password" placeholder="비밀번호 8자 이상" autocomplete="current-password" minlength="8" maxlength="128" required>
 <button value="login">로그인</button><button value="register">회원가입</button></form>
-<button id="logout">로그아웃</button><button id="reload">새로고침</button>
-<p id="result" role="status"></p><section id="lobby" hidden><h3>공개 대기실</h3><div id="messages"></div><form id="say"><input id="message" placeholder="메시지 입력" required maxlength="120"><button>보내기</button></form></section><ol id="leaders"></ol></dialog>
+<button id="logout">로그아웃</button>
+<p id="result" role="status"></p><section id="lobby" hidden><h3>공개 대기실</h3><div id="messages"></div><form id="say"><input id="message" placeholder="메시지 입력" required maxlength="120"><button>보내기</button></form></section></dialog>
+<dialog id="ranking" aria-labelledby="scoreTitle">
+<button id="closeScores">닫기</button><small>ASHLAND　 /　 TOP 30</small><h2 id="scoreTitle">온라인 순위</h2>
+<div id="rankModes"><button data-mode="solo">솔로</button><button data-mode="coop">협동</button><button id="reload">새로고침</button></div>
+<p>승리 5,000점 + 방어 차수 × 100 + 처치 수</p>
+<p id="scoreHint"></p><p id="scoreStatus" role="status"></p><ol id="leaders"></ol></dialog>
 <dialog id="settings"><h3>조이스틱 설정</h3><label>크기 <input id="padSize" type="range" min="65" max="100" value="100"></label><label>투명도 <input type="range" id="fade" min="0" max="70" value="0"></label><button id="done">닫기</button></dialog>
 <dialog id="market" aria-label="떠돌이 상인">
 <button id="closeMarket">닫기</button>
@@ -437,8 +454,8 @@ aside section[hidden]{display:none!important}
 <dialog id="guide" aria-labelledby="guide-title">
   <div class="guide-heading"><h2 id="guide-title">작전 조작법</h2><button id="close-guide" type="button" autofocus>닫기 · Esc</button></div>
 <p>보스는 빙결·속박·공포·매혹·기절에 면역입니다. 빙결 공격은 보스에게 피해를 50% 더 줍니다. 둔화는 일반 적 40%, 중간 보스 20%, 50차 및 최종 보스 10%입니다. 화상·부식·방어력 감소는 그대로 적용됩니다.</p>
-<p>피격 시 반 칸, 50차부터 한 칸이 닳고 1.2초간 무적입니다. 5~10차 간격으로 받는 파란 기계 심장이 먼저 소모됩니다. 빨간 하트는 본진이나 의무소(C) 근처에서 회복하세요.</p>
-<p>7차마다 중간 보스가 출격합니다. 방어 후 정비 중 M 또는 상인 버튼으로 거래하세요. 세트 진행도는 획득 모듈에서 확인할 수 있습니다. 50차에는 변이에 따른 군주가 나타납니다. 동쪽 붉은샛에 진입해 최종 보스를 격파하세요. 100차까지 버티면 최종 보스가 체력과 건물·병력 대상 공격력 2배로 직접 진격합니다.</p>
+<p>피격 시 반 칸, 50차부터 한 칸이 닳고 0.5초간 무적입니다. 지원 탭에서 심장 조립소(J)를 설치하면 5~10웨이브마다 기계 심장을 받습니다. 빨간 하트와 합쳐 최대 12칸이며 기계 심장이 먼저 소모됩니다. 빨간 하트는 본진이나 의무소(C) 근처에서 회복하세요.</p>
+<p>7차마다 중간 보스가 출격합니다. 70차까지는 7의 배수 차수 방어 후 정비 중 M 또는 상인 버튼으로 거래하세요. 세트 진행도는 획득 모듈에서 확인할 수 있습니다. 50차에는 변이에 따른 군주가 나타납니다. 동쪽 붉은샛에 진입해 최종 보스를 격파하세요. 100차까지 버티면 최종 보스가 체력과 건물·병력 대상 공격력 2배로 직접 진격합니다.</p>
 <p>붉은샛에 먼저 진입해도 됩니다. 폭우의 낙뢰와 지진의 진원은 원으로 표시됩니다. 알약은 작전 내내 유지되는 능력치 상승 또는 하락을 일으킬 수 있습니다.</p>
   <p class="touchHelp">왼쪽 원을 밀어 이동하고 오른쪽 원을 밀어 연사하세요. 빈 땅을 탭해 본진을 설치하고 건설 메뉴에서 시설을 골라 배치하세요. 방벽은 드래그로 이어집니다. 취소 후 건물을 탭하면 강화·수리·철거·생산 메뉴가 열립니다. 전군 또는 드래그로 보병을 선택하고 지시를 누른 뒤 목표를 탭하세요. 정보에서 미니맵과 모듈을 확인하세요.</p><p>적이 떨어뜨린 알약·기어는 E로 줍고 Q로 사용합니다. 부대 선택 후 R을 누르고 지점을 지정하면 공격하며 이동합니다. Ctrl+숫자 1~3으로 부대 지정, Shift+숫자로 불러옵니다.</p><dl>
     <dt><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dt><dd>개척자 이동</dd>
@@ -453,7 +470,7 @@ aside section[hidden]{display:none!important}
 <dt>G</dt><dd>전군 선택 후 우클릭 이동 · 미니맵 우클릭도 가능</dd>
 <dt><kbd>P</kbd> / <kbd>Esc</kbd></dt><dd>일시정지 / 건설 또는 선택 취소</dd>
   </dl>
-  <p>광물 상자는 접근하면 자동으로 줍습니다. 공세를 한 번씩 30초 늦출 수 있으며 7차 방어마다 긴 정비 시간이 주어집니다. 속도 버튼은 1배 → 0.5배 → 2배로 바뀝니다.</p><ol><li><kbd>1</kbd>로 본진을 선택하고 25초 안에 설치하세요.</li><li>평지에 채굴기를 놓으세요. 광맥은 생산량이 2배입니다. 제재소는 목재, 제련소는 합금을 생산합니다.</li><li>병영을 선택해 보병을 생산하고 동쪽 적 기지를 공격하세요.</li><li>매 공세 시작 시 모듈 1개를 자동 장착합니다. 전초기지를 점령하면 본진에서 금색 상자를 E로 열 수 있습니다. 붉은 점선은 사격, 주황색 길은 돌진입니다. 옆으로 피하세요.</li></ol>
+  <p>광물 상자는 접근하면 자동으로 줍습니다. 공세를 한 번씩 30초 늦출 수 있으며 7차 방어마다 긴 정비 시간이 주어집니다. 속도 버튼은 1배 → 0.5배 → 2배로 바뀝니다.</p><ol><li><kbd>1</kbd>로 본진을 선택하고 25초 안에 설치하세요.</li><li>평지에 채굴기를 놓으세요. 광맥은 생산량이 2배입니다. 제재소는 목재, 제련소는 합금을 생산합니다.</li><li>병영을 선택해 보병을 생산하고 동쪽 적 기지를 공격하세요.</li><li>2차부터 짝수 공세 시작 시 모듈 1개를 자동 장착합니다. 전초기지를 점령하면 본진에서 금색 상자를 E로 열 수 있습니다. 붉은 점선은 사격, 주황색 길은 돌진입니다. 옆으로 피하세요.</li></ol>
 </dialog>
 <script type="module">
 const size = 32;
@@ -488,7 +505,7 @@ const combos=[
 ];
 const modules = {
   hammer:{tier:'C',name:'파쇄추',desc:'개척자 피해 +8.'},
-  heart:{tier:'B',name:'두 번째 심장',desc:'최대 하트와 현재 하트 +2칸.'},
+  heart:{tier:'B',name:'두 번째 심장',desc:'최대 하트와 현재 하트 +2칸. 기계 심장 포함 12칸 한도.'},
   lens:{tier:'C',name:'수정 렌즈',desc:'개척자 사거리 +75.'},
   feather:{tier:'D',name:'바람깃',desc:'탄속 +30%.'},
   medic:{tier:'B',name:'붉은 붕대',desc:'보병이 매초 체력 2 회복.'},
@@ -689,6 +706,7 @@ combos.push(
 );
 
 Object.assign(buildings,{
+ heartPlant:{name:'심장 조립소',unique:true,cost:250,wood:70,metal:35,hp:185,range:0,key:'J',hint:'팀당 한 채 · 설치 후 5~10웨이브마다 전원 기계 심장 +1 · 강화 시 내구도 증가'},
  clinic:{name:'의무소',unique:true,cost:120,wood:30,metal:15,hp:165,range:125,key:'C',hint:'팀당 한 채 · 주변 개척자 1명 하트 1칸 회복 · 30초마다, 강화 시 5초 단축'},
  mortar:{name:'박격포',cost:110,metal:20,hp:145,range:225,key:'8',gun:[56,1.85],hint:'반경 55에 폭발 피해'},
  icegun:{name:'빙결탑',cost:75,metal:12,hp:135,range:148,key:'9',gun:[12,.85],hint:'주변 적을 2.5초 둔화'},
@@ -701,12 +719,12 @@ Object.assign(buildings,{
 buildings.core.gun=[12,.68];
 buildings.turret.gun=[22,.45];
 buildings.turret.hint='단일 표적 연속 사격';
-Object.assign(buildings.mine,{cost:30,wood:5,hint:'평지 +0.9/초 · 광맥 +1.8/초'});
+Object.assign(buildings.mine,{cost:45,wood:10,hint:'기본 평지 +0.55/초 · 광맥 +1.1/초'});
 buildings.wall.hint='드래그로 연속 배치 · 개척자 통과 가능';
 buildings.barracks.hint='7종 훈련 · 우클릭으로 집결지 지정';
-buildings.mill.hint='목재 +1.3/초';
+buildings.mill.hint='기본 목재 +0.65/초';
 buildings.forge.hint='합금 +0.48/초';
-buildings.core.hint='광물 +1/초 · 주변 개척자 회복';
+buildings.core.hint='광물 +0.8/초 · 주변 개척자 회복';
 Object.assign(troops,{
  doctor:{name:'의무병',price:55,time:7,stats:[65,6,84,110],delay:.85,hint:'아군 1인 초당 12 회복'},
  bomber:{name:'척탄병',price:65,time:9,stats:[85,31,63,126],delay:1.3,hint:'반경 47 폭발'},
@@ -1347,6 +1365,17 @@ const center=(value)=>value*size+size/2;
 const directions=[[1,0],[-1,0],[0,1],[0,-1]];
 const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
 
+const heartLimit=240;
+function capHearts(h){
+  h.maxHp=Math.min(heartLimit,h.maxHp);
+  h.hp=Math.min(h.hp,h.maxHp);
+  h.machine=Math.min(h.machine||0,heartLimit-h.maxHp);
+}
+function merchantPrice(wave,id){
+  const price=wave<=21?5000:wave<=42?20000:50000;
+  return price*({A:100,B:60,C:30,D:15})[modules[id].tier]/100;
+}
+
 class Battle {
   constructor(saved,options={}){
     dimensions(saved?(saved.cols||48):(options.wide?96:72));
@@ -1438,9 +1467,11 @@ class Battle {
     for(const h of [s.hero,...(s.others||[])]){
       h.maxHp=Math.ceil(h.maxHp/10)*10;
       h.hp=Math.ceil(h.hp/10)*10;
-      h.machine??=0;
+      capHearts(h);
     }
-    s.nextHeart??=s.wave+5+Math.floor(this.random()*6);
+    delete s.nextHeart;
+    if(s.wave>70)s.market=null;
+    if(s.market)for(const offer of s.market.offers)if(!offer.sold)offer.cost=merchantPrice(s.wave,offer.id);
     s.wood??=120;
     s.metal??=70;
     s.deadline??=s.time+25;
@@ -1475,6 +1506,7 @@ class Battle {
     return Math.ceil(buildings[type].cost*(1-Math.min(.5,.1*(this.state.items.thrift||0))));
   }
   upgradePrice(b){
+    if(b.type==='mine'||b.type==='mill')return {cost:(b.type==='mine'?65:50)*b.level,wood:10*b.level,metal:5*b.level};
     const wall=b.type==='wall';
     return {cost:buildings[b.type].cost,wood:wall?3:6*b.level,metal:wall?b.level-1:(buildings[b.type].gun?5:2)*b.level};
   }
@@ -1512,7 +1544,9 @@ class Battle {
         this.spawn(s.buildings.at(-1),'friends','soldier',1);
       }
     }
-    if(type==='mine')this.floatText(s.buildings.at(-1),terrainAt(this.map,x,y)===tiles.ore?'광맥 +1.8/초':'+0.9/초');
+    const built=s.buildings.at(-1);
+    if(type==='heartPlant')built.grantWave=s.wave+5+Math.floor(this.random()*6);
+    if(type==='mine'||type==='mill')this.floatText(built,'+'+this.productionRate(built).toFixed(2)+'/초');
     this.grid();
     this.effects.push({kind:'ring',x:center(x),y:center(y),life:.6});
     return '';
@@ -1563,7 +1597,9 @@ class Battle {
         const old=h[key]||0;
         h[key]=Math.max([40,-55,-90,-50][stat],old+sign*step);
         if(!stat){
+          h.maxHp=Math.min(h.maxHp,heartLimit);
           if(h.hp>0)h.hp=Math.max(10,Math.min(h.maxHp,h.hp+h[key]-old));
+          capHearts(h);
           return '최대 하트 '+(sign>0?'+':'')+(h[key]-old)/20+'칸 · 이번 작전';
         }
         return ['최대 체력','공격 속도','사거리','이동 속도'][stat]+' '+(sign>0?'+':'')+(h[key]-old)+(stat%2?'%':'')+' · 이번 작전';
@@ -1590,7 +1626,7 @@ class Battle {
     this.grid();
   }
   bundle(d){
-    return Math.floor(({ore:65,wood:45,metal:22})[d.resource]*(d.resource==='wood'&&this.state.hero.role==='hero'?2:1)*(1+.5*(this.state.items.magnet??0)));
+    return Math.floor(({ore:45,wood:30,metal:22})[d.resource]*(d.resource==='wood'&&this.state.hero.role==='hero'?2:1)*(1+.5*(this.state.items.magnet??0)));
   }
   reward(reason){
     const s=this.state;
@@ -1607,7 +1643,7 @@ class Battle {
   takeItem(cache){
     const s=this.state,id=cache.id;
     if(s.caches.includes(cache))s.caches.splice(s.caches.indexOf(cache),1);
-    if(id==='heart'){s.hero.maxHp+=40;if(s.hero.hp>0)s.hero.hp+=40;}
+    if(id==='heart'){s.hero.maxHp+=40;if(s.hero.hp>0)s.hero.hp+=40;capHearts(s.hero);}
     s.items[id]=(s.items[id]??0)+1;
     const completed=loadouts.filter(([, ,ids])=>ids.includes(id)&&s.items[id]===1&&equipped(s.items,ids));
     s.rewards.push({id,reason:cache.reason,formed:completed.map(v=>v[1]).join(' · ')});
@@ -1616,7 +1652,7 @@ class Battle {
   }
   openMarket(){
     const s=this.state,base=s.buildings.find(v=>v.type==='core');
-    if(!base||s.rules.trial||s.market?.wave===s.wave)return;
+    if(!base||s.rules.trial||!s.wave||s.wave%7||s.wave>70||s.market?.wave===s.wave)return;
     const offers=[],all=Object.keys(modules);
     const pickOne=source=>{
       const ids=[...new Set(source)].filter(id=>!offers.some(v=>v.id===id));
@@ -1624,7 +1660,7 @@ class Battle {
       const fresh=ids.filter(id=>inventories.every(m=>!m[id]));
       const pool=fresh.length?fresh:ids;
       const id=pool[Math.floor(this.random()*pool.length)];
-      offers.push({id,cost:({A:540,B:375,C:260,D:195})[modules[id].tier],sold:false});
+      offers.push({id,cost:merchantPrice(s.wave,id),sold:false});
     };
     const inventories=[s.items,...(this.teamItems?.()||[])];
     const needed=inventories.flatMap(m=>loadouts.map(([, ,ids])=>ids.filter(id=>!m[id]))).filter(arr=>arr.length&&arr.length<3).sort((a,b)=>a.length-b.length);
@@ -1637,7 +1673,7 @@ class Battle {
   }
   trading(){
     const s=this.state;
-    return !!(s.market&&s.market.wave===s.wave&&s.status==='playing'&&s.time<s.next&&s.restUntil>s.time);
+    return !!(s.wave<=70&&s.market&&s.market.wave===s.wave&&s.status==='playing'&&s.time<s.next&&s.restUntil>s.time);
   }
   purchase(wave,slot){
     const s=this.state;
@@ -1773,7 +1809,7 @@ class Battle {
     h.machine=(h.machine||0)-shield;
     h.hp=Math.max(0,h.hp-loss+shield);
     if(!h.hp)h.recovery=0;
-    h.safe=s.time+1.2;
+    h.safe=s.time+.5;
     this.floatText(h,loss===20?'−1칸':'−½칸',shield?'#73eaff':'#ff827e');
     return true;
   }
@@ -1853,16 +1889,17 @@ class Battle {
   }
   waveItem(){
     const s=this.state;
+    if(!s.wave||s.wave%2)return;
     const first=['laser','giant','echo','wavegun','fan','seeker','vortex','guide','cross','satellite'];
     const rand=s.rules.trial?((s.wave*77+13)%101)/101:this.random();
-    const all=s.wave===1?first:Object.keys(rand<.72?arsenal:modules).filter(key=>!s.rules.trial||!expansion[key]);
+    const all=s.wave===2?first:Object.keys(rand<.72?arsenal:modules).filter(key=>!s.rules.trial||!expansion[key]);
     const fresh=all.filter(k=>!s.items[k]);
     let pool=fresh.length?fresh:all;
     if(!s.rules.trial){
       const special=Object.keys(relics).filter(id=>!s.items[id]);
       const missing=loadouts.map(([, ,ids])=>ids.filter(id=>!s.items[id])).filter(a=>a.length&&a.length<3).flat();
       if(missing.length&&this.random()<.24)pool=missing;
-      else if(special.length&&(s.wave===1||this.random()<.23))pool=special;
+      else if(special.length&&(s.wave===2||this.random()<.23))pool=special;
     }
     const id=pool[Math.floor((s.rules.trial?(s.wave*31+22)%97/97:this.random())*pool.length)];
     this.takeItem({id,reason:s.wave+'차 공세'});
@@ -1955,12 +1992,16 @@ class Battle {
       const wave=++s.wave;
       s.lastWave=s.time;s.delayed=false;
       s.next=s.time+(s.rules.trial?45:(wave%7===0?145:75)*(s.rules.relaxed?1.5:1));
-      if(wave>=s.nextHeart){
+      const plant=s.buildings.find(v=>v.type==='heartPlant'&&v.hp>0);
+      if(plant&&wave>=plant.grantWave){
         for(const h of [s.hero,...(s.others||[])]){
-          h.machine=(h.machine||0)+20;
-          this.floatText(h,'기계 심장 +1','#77eeff');
+          const gain=Math.min(20,heartLimit-h.maxHp-h.machine);
+          if(gain>0){
+            h.machine+=gain;
+            this.floatText(h,'기계 심장 +'+gain/20,'#77eeff');
+          }
         }
-        s.nextHeart=wave+5+Math.floor(this.random()*6);
+        plant.grantWave=wave+5+Math.floor(this.random()*6);
       }
       this.waveItem();this.teamWave?.();
       if(s.items.convoy){s.ore+=75*s.items.convoy;s.metal+=12*s.items.convoy;if(s.items.squad)s.wood+=30;}
@@ -2199,14 +2240,21 @@ class Battle {
     this.effects=this.effects.filter(e=>e.life>0);
     this.reveal();
   }
+  productionRate(b,level=b.level){
+    const m=this.state.items;
+    if(b.type==='forge')return .48*level*(1+.5*(m.reactor||0));
+    const scale=[0,1,1.25,1.5][level];
+    if(b.type==='mill')return .65*scale*(1+.4*(m.timber||0));
+    const vein=terrainAt(this.map,cell(b.x),cell(b.y))===tiles.ore;
+    return (vein?1.1:.55)*scale*(1+.35*(m.drill||0));
+  }
   income(key='ore'){
     const s=this.state;
-    const rates={mine:.9*(1+.35*(s.items.drill??0)),mill:1.3*(1+.4*(s.items.timber??0)),forge:.48*(1+.5*(s.items.reactor??0))};
     const facility={ore:'mine',wood:'mill',metal:'forge'}[key];
     let total=0;
     for(const b of s.buildings){
-      if(b.type==='core')total+=({ore:1,wood:.28,metal:.1})[key];
-      if(b.type===facility)total+=rates[facility]*b.level*(facility==='mine'&&terrainAt(this.map,cell(b.x),cell(b.y))===tiles.ore?2:1);
+      if(b.type==='core')total+=({ore:.8,wood:.2,metal:.1})[key];
+      if(b.type===facility)total+=this.productionRate(b);
     }
     return total;
   }
@@ -2333,6 +2381,15 @@ function landmark(ctx,b,t){
      r('#fff4cd',-2,-25,4,7);r(col,-5,-23,10,3);
      r('#fff',-5+Math.sin(t*9)*8,-29,3,3);
    }
+ }else if(b.type==='heartPlant'){
+   panel(-15,-2,30,16,'#345469');
+   panel(-10,-21,20,22,'#133246');
+   for(const x of [-15,10]){panel(x,-14,5,22,'#50839a');r('#dd9655',x,-11,5,4);}
+   const y=-17+Math.round(Math.sin(t*4));
+   ['0110110','1111111','1111111','0111110','0011100','0001000'].forEach((row,j)=>{
+     for(let i=0;i<7;i++)if(row[i]==='1')r(j<2?'#aaffff':'#47cbfa',i*2-7,y+j*2,2,2);
+   });
+   for(let i=0;i<3;i++)r(i===Math.floor(t*4)%3?'#beffff':'#37899d',i*5-7,6,4,3);
  }else if(b.type==='clinic'){
    panel(-15,-6,30,19,'#3e817e');panel(-10,-20,20,21,'#ffe6cf');
    r('#a33955',-2,-17,4,13);r('#ce4054',-6,-13,12,5);
@@ -3140,7 +3197,7 @@ $('speed').onclick=()=>{speed=speed===1?.5:speed===.5?2:1;update();};
 window.addEventListener('pagehide',save);
 window.addEventListener('blur',()=>keys.clear());
 
-for(const [name,types] of Object.entries({기본:['core','wall','turret','mine','barracks','mill','forge'],포탑:['wall','turret','mortar','icegun','tesla','rail'],경제:['mine','mill','forge'],지원:['barracks','workshop','beacon','depot','clinic']})){
+for(const [name,types] of Object.entries({기본:['core','wall','turret','mine','barracks','mill','forge'],포탑:['wall','turret','mortar','icegun','tesla','rail'],경제:['mine','mill','forge'],지원:['barracks','workshop','beacon','depot','clinic','heartPlant']})){
   const tab=document.createElement('button');
   tab.textContent=name;
   tab.classList.toggle('active',name==='기본');
@@ -3178,6 +3235,7 @@ $('padSize').oninput=adjustPads;
 $('fade').oninput=adjustPads;
 function place(type){
   if(!active)return;
+  if(buildings[type].unique&&battle.state.buildings.some(v=>v.type===type)){notify(buildings[type].name+'는 팀당 한 채입니다.');return;}
   if(type==='core'&&battle.state.built){notify('본진이 이미 있습니다.');return;}
   if(type!=='core'&&!battle.state.built){notify('본진을 먼저 건설하세요.');return;}
   cancelTouch();
@@ -3223,7 +3281,7 @@ window.addEventListener('keydown',event=>{
   }
   if(event.target instanceof HTMLButtonElement&&[' ','Enter'].includes(event.key))return;
   const key=event.key.toLowerCase();
-  if($('brief').open||$('settings').open||$('board').open||$('basecamp').open)return;
+  if($('brief').open||$('settings').open||$('board').open||$('ranking').open||$('basecamp').open)return;
   if(key==='h'){
     if(!event.repeat)toggleGuide();
     return;
@@ -3499,7 +3557,7 @@ function renderStats(){
   if(s.rules.blind)values.shift();
   $('consume').textContent=s.pocket.length?'Q '+s.pocket[0]+' ×'+s.pocket.length:'Q 빈 슬롯';
   $('consume').disabled=paused||!s.pocket.length;
-  if(s.hero.safe>s.time)values.push(['무적',Math.ceil(s.hero.safe-s.time)+'초']);
+  if(s.hero.safe>s.time)values.push(['무적',(s.hero.safe-s.time).toFixed(1)+'초']);
   const html=values.map(([label,value])=>'<div>'+label+' <b>'+value+'</b></div>').join('')+
     (s.caches.length?'<em>본진 상자 ×'+s.caches.length+'</em>':'');
   if($('stats').dataset.content!==html){$('stats').dataset.content=html;$('stats').innerHTML=html;}
@@ -3636,8 +3694,10 @@ function update(){
       ...(b.type==='core'?[]:[['demolish','철거 · Del',false]])
     ];
     inspect=portrait(b.type,b.level)+'<strong>'+d.name+'</strong> · Lv.'+b.level+'<br>내구도 '+Math.ceil(b.hp)+' / '+b.maxHp+
-      (b.level<3?'<br>강화 후 내구도 '+b.maxHp+' → '+(b.maxHp+Math.round(d.hp*.45))+(d.gun?'<br>피해 '+d.gun[0]*b.level+' → '+d.gun[0]*(b.level+1)+' · 범위 '+(d.range+13*(b.level-1))+' → '+(d.range+13*b.level):['mine','mill','forge'].includes(b.type)?' · 생산량 1단계 증가':b.type==='clinic'?' · 회복 간격 '+(35-5*b.level)+'초 → '+(30-5*b.level)+'초':b.type==='barracks'?' · 생산 속도 +25%p':''):'')+
+      (b.level<3?'<br>강화 후 내구도 '+b.maxHp+' → '+(b.maxHp+Math.round(d.hp*.45))+(d.gun?'<br>피해 '+d.gun[0]*b.level+' → '+d.gun[0]*(b.level+1)+' · 범위 '+(d.range+13*(b.level-1))+' → '+(d.range+13*b.level):['mine','mill','forge'].includes(b.type)?'<br>초당 생산 '+battle.productionRate(b).toFixed(2)+' → '+battle.productionRate(b,b.level+1).toFixed(2):b.type==='clinic'?' · 회복 간격 '+(35-5*b.level)+'초 → '+(30-5*b.level)+'초':b.type==='barracks'?' · 생산 속도 +25%p':''):'')+
       '<br>'+d.hint+
+      (b.type==='heartPlant'?'<br>다음 지급 '+b.grantWave+'차 공세':'')+
+      (b.level===3&&['mine','mill','forge'].includes(b.type)?'<br>초당 생산 '+battle.productionRate(b).toFixed(2):'')+
       (d.gun?'<br>누적 피해 '+Math.floor(b.damage):'')+
       (b.type==='barracks'?production(b):'')+'<br>'+
       buttons.map(([action,label,disabled])=>'<button data-action="'+action+'" '+(disabled||!active?'disabled':'')+'>'+label+'</button>').join('');
@@ -3792,8 +3852,8 @@ requestAnimationFrame(frame);
 
 // Set this to the HTTPS origin of the ranking service when publishing.
 const API_ORIGIN='https://goa-ashland-9.onrender.com';
-$('rank').hidden=$('coop').hidden=!API_ORIGIN;
-if(account){$('rank').textContent='순위 · 내 계정';loadCloud();}
+$('scores').hidden=$('rank').hidden=$('coop').hidden=!API_ORIGIN;
+if(account){$('rank').textContent='내 계정 · 대기실';loadCloud();}
 async function api(path,payload={}){
   if(!API_ORIGIN)throw Error('순위 서버 연결 전입니다. 개인 플레이가 가능합니다.');
   const headers={'Content-Type':'application/json'};
@@ -3804,7 +3864,7 @@ async function api(path,payload={}){
   return result;
 }
 function accountUI(){
-  $('rank').textContent=account?'순위 · 내 계정':'로그인 · 회원가입';
+  $('rank').textContent=account?'내 계정 · 대기실':'로그인 · 회원가입';
   $('auth').hidden=!!account||!API_ORIGIN;
   $('logout').hidden=!account;
   $('lobby').hidden=!account;
@@ -3812,20 +3872,31 @@ function accountUI(){
   $('reload').hidden=!API_ORIGIN;
   $('result').textContent=account?account.name+' · 다음 새 작전부터 기록됩니다.':'로그인 후 새 작전을 시작하세요.';
 }
+let rankMode='solo',rankRequest=0;
 async function rankings(){
-  accountUI();
+  const request=++rankRequest;
+  for(const button of document.querySelectorAll('#rankModes [data-mode]'))button.setAttribute('aria-pressed',button.dataset.mode===rankMode);
+  $('scoreHint').textContent=rankMode==='coop'?'협동 작전의 팀 점수를 로그인한 대원별 최고 기록으로 집계합니다.':'로그인한 플레이어의 솔로 최고 기록입니다.';
+  $('leaders').replaceChildren();
+  $('scoreStatus').textContent='순위 불러오는 중…';
   try{
-    const rows=await api('rank');
-    $('leaders').replaceChildren();
+    const rows=await api('rank',{mode:rankMode});
+    if(request!==rankRequest)return;
+    $('scoreStatus').textContent=rows.length?'':'아직 등록된 기록이 없습니다.';
     for(const row of rows){
       const li=document.createElement('li');
-      li.textContent=row.name+'  '+row.score.toLocaleString()+'점';
+      const score=document.createElement('b');
+      score.textContent=row.score.toLocaleString()+'점';
+      li.append(row.name,score);
+      if(account?.name===row.name)li.className='myScore';
       $('leaders').append(li);
     }
-    if(!rows.length)$('result').textContent+=' 아직 등록된 기록이 없습니다.';
-  }catch(error){$('result').textContent=error.message;}
+  }catch(error){if(request===rankRequest)$('scoreStatus').textContent=error.message;}
 }
-$('rank').onclick=()=>{$('board').showModal();rankings();};
+$('scores').onclick=()=>{$('ranking').showModal();rankings();};
+$('closeScores').onclick=()=>$('ranking').close();
+for(const button of document.querySelectorAll('#rankModes [data-mode]'))button.onclick=()=>{rankMode=button.dataset.mode;rankings();};
+$('rank').onclick=()=>{$('board').showModal();accountUI();};
 $('dismiss').onclick=()=>$('board').close();
 $('reload').onclick=rankings;
 $('auth').onsubmit=async event=>{
@@ -3837,7 +3908,7 @@ $('auth').onsubmit=async event=>{
     account=await api(event.submitter?.value||'login',{name:$('nick').value.trim(),password:$('secret').value});
     try{sessionStorage.setItem('frontier-account',JSON.stringify(account));}catch{}
     saveKey=guestKey+'-'+account.name;pendingSlot=null;revision=0;
-    await loadCloud();await rankings();
+    await loadCloud();accountUI();
   }catch(error){$('result').textContent=error.message;}
   finally{$('secret').value='';delete form.dataset.busy;}
 };

@@ -47,7 +47,7 @@ for(const astar of [false,true])for(const adaptive of [false,true]){
  const keys=new Set(['arrowright']);
  for(let i=0;i<9100&&s.status==='playing';i++)game.tick(1/30,keys);
  console.log(astar,adaptive,s.status,s.time,s.wave,s.kills,s.metrics);
- assert.equal(Object.values(s.items).reduce((a,b)=>a+b,0),s.wave);
+ assert.equal(Object.values(s.items).reduce((a,b)=>a+b,0),Math.floor(s.wave/2));
  assert(s.metrics.queries>0);
  assert.equal(s.status,'won');
  assert.equal(s.metrics.changes>0,adaptive);

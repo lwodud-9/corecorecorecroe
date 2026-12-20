@@ -298,7 +298,7 @@ aside section[hidden]{display:none!important}
 #wealth{color:#ffd182}
 #inspect .train small:first-of-type{color:#f1ca89}
 #coop{color:#83f7cf;border-left:3px solid #68d9b5}
-#rank{grid-column:1/-1;text-align:center;color:#ffd697}
+#rank,#scores{grid-column:auto;text-align:center;color:#ffd697}
 #room,#comms{width:min(430px,94vw);max-height:90dvh;overflow:auto;padding:20px;background:#141e30;border:2px solid #78c9bb;color:#e9eeee;line-height:1.55}
 #exitRoom,#mute{float:right}
 #room small,#identity,#roster{color:#83edcd}
@@ -373,3 +373,15 @@ aside section[hidden]{display:none!important}
 @media(max-width:950px){#health .lifePixel{width:7px;height:7px}#health .lifeRow{font-size:9px}}
 #stats>div{display:flow-root}
 #stats .lifeRow{padding:2px 0 4px}
+
+#ranking{width:min(450px,94vw);max-height:88dvh;overflow:auto;padding:20px;border:2px solid #72cab8;background:#152132;color:#f5eddb;line-height:1.5}
+#ranking::backdrop{background:#0b1021dc}
+#ranking h2{margin:6px 0 14px}
+#ranking small,#scoreStatus,#leaders .myScore{color:#85eaca}
+#rankModes{display:flex;gap:6px}
+#rankModes button{flex:1}
+#rankModes [aria-pressed=true]{background:#28514d;color:#a6ffdb;border-color:#80ebc7}
+#ranking p{font-size:13px;margin:8px 0}
+#closeScores,#leaders b{float:right}
+#leaders b,#leaders li::marker{color:#ffc968}
+#leaders li{min-height:31px}

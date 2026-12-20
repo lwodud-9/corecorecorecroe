@@ -115,6 +115,15 @@ function landmark(ctx,b,t){
      r('#fff4cd',-2,-25,4,7);r(col,-5,-23,10,3);
      r('#fff',-5+Math.sin(t*9)*8,-29,3,3);
    }
+ }else if(b.type==='heartPlant'){
+   panel(-15,-2,30,16,'#345469');
+   panel(-10,-21,20,22,'#133246');
+   for(const x of [-15,10]){panel(x,-14,5,22,'#50839a');r('#dd9655',x,-11,5,4);}
+   const y=-17+Math.round(Math.sin(t*4));
+   ['0110110','1111111','1111111','0111110','0011100','0001000'].forEach((row,j)=>{
+     for(let i=0;i<7;i++)if(row[i]==='1')r(j<2?'#aaffff':'#47cbfa',i*2-7,y+j*2,2,2);
+   });
+   for(let i=0;i<3;i++)r(i===Math.floor(t*4)%3?'#beffff':'#37899d',i*5-7,6,4,3);
  }else if(b.type==='clinic'){
    panel(-15,-6,30,19,'#3e817e');panel(-10,-20,20,21,'#ffe6cf');
    r('#a33955',-2,-17,4,13);r('#ce4054',-6,-13,12,5);

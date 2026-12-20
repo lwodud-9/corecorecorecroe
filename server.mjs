@@ -7,6 +7,7 @@ import {DatabaseSync} from 'node:sqlite';
 const derive=promisify(scrypt);
 const db=new DatabaseSync(process.env.DB_PATH||'goa.sqlite');
 db.exec(`CREATE TABLE IF NOT EXISTS players(name TEXT PRIMARY KEY,salt TEXT,hash BLOB,score INTEGER DEFAULT -1);
+CREATE TABLE IF NOT EXISTS coop_scores(name TEXT PRIMARY KEY,score INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,name TEXT,expires INTEGER);
 CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT,body TEXT,sent INTEGER);
 CREATE TABLE IF NOT EXISTS runs(id TEXT PRIMARY KEY,name TEXT,start INTEGER,score INTEGER);`);
@@ -54,8 +55,10 @@ const server=createServer(async(req,res)=>{
     const data=JSON.parse(body);
     const now=Date.now();
     if(req.url==='/rank'){
-      if(remote)return send(await record('rank',''));
-      return send(db.prepare('SELECT name,score FROM players WHERE score>=0 ORDER BY score DESC,name LIMIT 30').all());
+      const mode=data.mode==='coop'?'coop':'solo';
+      if(remote)return send(await record('rank','',{mode}));
+      const sql=mode==='coop'?'SELECT name,score FROM coop_scores':'SELECT name,max(score) AS score FROM runs WHERE score IS NOT NULL GROUP BY name';
+      return send(db.prepare(sql+' ORDER BY score DESC,name LIMIT 30').all());
     }
     if(req.url==='/login'||req.url==='/register'){
       const {name,password}=data;
@@ -143,6 +146,6 @@ const server=createServer(async(req,res)=>{
 });
 rooms(server,allowed,t=>db.prepare('SELECT name FROM sessions WHERE token=? AND expires>?').get(digest(t),Date.now()),(name,score)=>{
  if(remote)record('coop',name,{score}).catch(()=>console.warn('co-op score unavailable'));
- else db.prepare('UPDATE players SET score=max(score,?) WHERE name=?').run(score,name);
+ else db.prepare('INSERT INTO coop_scores(name,score) VALUES(?,?) ON CONFLICT(name) DO UPDATE SET score=max(score,excluded.score)').run(name,score);
 });
 server.listen(Number(process.env.PORT||8787),'0.0.0.0');

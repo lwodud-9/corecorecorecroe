@@ -8,6 +8,17 @@ const center=(value)=>value*size+size/2;
 const directions=[[1,0],[-1,0],[0,1],[0,-1]];
 const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
 
+const heartLimit=240;
+function capHearts(h){
+  h.maxHp=Math.min(heartLimit,h.maxHp);
+  h.hp=Math.min(h.hp,h.maxHp);
+  h.machine=Math.min(h.machine||0,heartLimit-h.maxHp);
+}
+function merchantPrice(wave,id){
+  const price=wave<=21?5000:wave<=42?20000:50000;
+  return price*({A:100,B:60,C:30,D:15})[modules[id].tier]/100;
+}
+
 export class Battle {
   constructor(saved,options={}){
     dimensions(saved?(saved.cols||48):(options.wide?96:72));
@@ -99,9 +110,11 @@ export class Battle {
     for(const h of [s.hero,...(s.others||[])]){
       h.maxHp=Math.ceil(h.maxHp/10)*10;
       h.hp=Math.ceil(h.hp/10)*10;
-      h.machine??=0;
+      capHearts(h);
     }
-    s.nextHeart??=s.wave+5+Math.floor(this.random()*6);
+    delete s.nextHeart;
+    if(s.wave>70)s.market=null;
+    if(s.market)for(const offer of s.market.offers)if(!offer.sold)offer.cost=merchantPrice(s.wave,offer.id);
     s.wood??=120;
     s.metal??=70;
     s.deadline??=s.time+25;
@@ -136,6 +149,7 @@ export class Battle {
     return Math.ceil(buildings[type].cost*(1-Math.min(.5,.1*(this.state.items.thrift||0))));
   }
   upgradePrice(b){
+    if(b.type==='mine'||b.type==='mill')return {cost:(b.type==='mine'?65:50)*b.level,wood:10*b.level,metal:5*b.level};
     const wall=b.type==='wall';
     return {cost:buildings[b.type].cost,wood:wall?3:6*b.level,metal:wall?b.level-1:(buildings[b.type].gun?5:2)*b.level};
   }
@@ -173,7 +187,9 @@ export class Battle {
         this.spawn(s.buildings.at(-1),'friends','soldier',1);
       }
     }
-    if(type==='mine')this.floatText(s.buildings.at(-1),terrainAt(this.map,x,y)===tiles.ore?'광맥 +1.8/초':'+0.9/초');
+    const built=s.buildings.at(-1);
+    if(type==='heartPlant')built.grantWave=s.wave+5+Math.floor(this.random()*6);
+    if(type==='mine'||type==='mill')this.floatText(built,'+'+this.productionRate(built).toFixed(2)+'/초');
     this.grid();
     this.effects.push({kind:'ring',x:center(x),y:center(y),life:.6});
     return '';
@@ -224,7 +240,9 @@ export class Battle {
         const old=h[key]||0;
         h[key]=Math.max([40,-55,-90,-50][stat],old+sign*step);
         if(!stat){
+          h.maxHp=Math.min(h.maxHp,heartLimit);
           if(h.hp>0)h.hp=Math.max(10,Math.min(h.maxHp,h.hp+h[key]-old));
+          capHearts(h);
           return '최대 하트 '+(sign>0?'+':'')+(h[key]-old)/20+'칸 · 이번 작전';
         }
         return ['최대 체력','공격 속도','사거리','이동 속도'][stat]+' '+(sign>0?'+':'')+(h[key]-old)+(stat%2?'%':'')+' · 이번 작전';
@@ -251,7 +269,7 @@ export class Battle {
     this.grid();
   }
   bundle(d){
-    return Math.floor(({ore:65,wood:45,metal:22})[d.resource]*(d.resource==='wood'&&this.state.hero.role==='hero'?2:1)*(1+.5*(this.state.items.magnet??0)));
+    return Math.floor(({ore:45,wood:30,metal:22})[d.resource]*(d.resource==='wood'&&this.state.hero.role==='hero'?2:1)*(1+.5*(this.state.items.magnet??0)));
   }
   reward(reason){
     const s=this.state;
@@ -268,7 +286,7 @@ export class Battle {
   takeItem(cache){
     const s=this.state,id=cache.id;
     if(s.caches.includes(cache))s.caches.splice(s.caches.indexOf(cache),1);
-    if(id==='heart'){s.hero.maxHp+=40;if(s.hero.hp>0)s.hero.hp+=40;}
+    if(id==='heart'){s.hero.maxHp+=40;if(s.hero.hp>0)s.hero.hp+=40;capHearts(s.hero);}
     s.items[id]=(s.items[id]??0)+1;
     const completed=loadouts.filter(([, ,ids])=>ids.includes(id)&&s.items[id]===1&&equipped(s.items,ids));
     s.rewards.push({id,reason:cache.reason,formed:completed.map(v=>v[1]).join(' · ')});
@@ -277,7 +295,7 @@ export class Battle {
   }
   openMarket(){
     const s=this.state,base=s.buildings.find(v=>v.type==='core');
-    if(!base||s.rules.trial||s.market?.wave===s.wave)return;
+    if(!base||s.rules.trial||!s.wave||s.wave%7||s.wave>70||s.market?.wave===s.wave)return;
     const offers=[],all=Object.keys(modules);
     const pickOne=source=>{
       const ids=[...new Set(source)].filter(id=>!offers.some(v=>v.id===id));
@@ -285,7 +303,7 @@ export class Battle {
       const fresh=ids.filter(id=>inventories.every(m=>!m[id]));
       const pool=fresh.length?fresh:ids;
       const id=pool[Math.floor(this.random()*pool.length)];
-      offers.push({id,cost:({A:540,B:375,C:260,D:195})[modules[id].tier],sold:false});
+      offers.push({id,cost:merchantPrice(s.wave,id),sold:false});
     };
     const inventories=[s.items,...(this.teamItems?.()||[])];
     const needed=inventories.flatMap(m=>loadouts.map(([, ,ids])=>ids.filter(id=>!m[id]))).filter(arr=>arr.length&&arr.length<3).sort((a,b)=>a.length-b.length);
@@ -298,7 +316,7 @@ export class Battle {
   }
   trading(){
     const s=this.state;
-    return !!(s.market&&s.market.wave===s.wave&&s.status==='playing'&&s.time<s.next&&s.restUntil>s.time);
+    return !!(s.wave<=70&&s.market&&s.market.wave===s.wave&&s.status==='playing'&&s.time<s.next&&s.restUntil>s.time);
   }
   purchase(wave,slot){
     const s=this.state;
@@ -434,7 +452,7 @@ export class Battle {
     h.machine=(h.machine||0)-shield;
     h.hp=Math.max(0,h.hp-loss+shield);
     if(!h.hp)h.recovery=0;
-    h.safe=s.time+1.2;
+    h.safe=s.time+.5;
     this.floatText(h,loss===20?'−1칸':'−½칸',shield?'#73eaff':'#ff827e');
     return true;
   }
@@ -514,16 +532,17 @@ export class Battle {
   }
   waveItem(){
     const s=this.state;
+    if(!s.wave||s.wave%2)return;
     const first=['laser','giant','echo','wavegun','fan','seeker','vortex','guide','cross','satellite'];
     const rand=s.rules.trial?((s.wave*77+13)%101)/101:this.random();
-    const all=s.wave===1?first:Object.keys(rand<.72?arsenal:modules).filter(key=>!s.rules.trial||!expansion[key]);
+    const all=s.wave===2?first:Object.keys(rand<.72?arsenal:modules).filter(key=>!s.rules.trial||!expansion[key]);
     const fresh=all.filter(k=>!s.items[k]);
     let pool=fresh.length?fresh:all;
     if(!s.rules.trial){
       const special=Object.keys(relics).filter(id=>!s.items[id]);
       const missing=loadouts.map(([, ,ids])=>ids.filter(id=>!s.items[id])).filter(a=>a.length&&a.length<3).flat();
       if(missing.length&&this.random()<.24)pool=missing;
-      else if(special.length&&(s.wave===1||this.random()<.23))pool=special;
+      else if(special.length&&(s.wave===2||this.random()<.23))pool=special;
     }
     const id=pool[Math.floor((s.rules.trial?(s.wave*31+22)%97/97:this.random())*pool.length)];
     this.takeItem({id,reason:s.wave+'차 공세'});
@@ -616,12 +635,16 @@ export class Battle {
       const wave=++s.wave;
       s.lastWave=s.time;s.delayed=false;
       s.next=s.time+(s.rules.trial?45:(wave%7===0?145:75)*(s.rules.relaxed?1.5:1));
-      if(wave>=s.nextHeart){
+      const plant=s.buildings.find(v=>v.type==='heartPlant'&&v.hp>0);
+      if(plant&&wave>=plant.grantWave){
         for(const h of [s.hero,...(s.others||[])]){
-          h.machine=(h.machine||0)+20;
-          this.floatText(h,'기계 심장 +1','#77eeff');
+          const gain=Math.min(20,heartLimit-h.maxHp-h.machine);
+          if(gain>0){
+            h.machine+=gain;
+            this.floatText(h,'기계 심장 +'+gain/20,'#77eeff');
+          }
         }
-        s.nextHeart=wave+5+Math.floor(this.random()*6);
+        plant.grantWave=wave+5+Math.floor(this.random()*6);
       }
       this.waveItem();this.teamWave?.();
       if(s.items.convoy){s.ore+=75*s.items.convoy;s.metal+=12*s.items.convoy;if(s.items.squad)s.wood+=30;}
@@ -860,14 +883,21 @@ export class Battle {
     this.effects=this.effects.filter(e=>e.life>0);
     this.reveal();
   }
+  productionRate(b,level=b.level){
+    const m=this.state.items;
+    if(b.type==='forge')return .48*level*(1+.5*(m.reactor||0));
+    const scale=[0,1,1.25,1.5][level];
+    if(b.type==='mill')return .65*scale*(1+.4*(m.timber||0));
+    const vein=terrainAt(this.map,cell(b.x),cell(b.y))===tiles.ore;
+    return (vein?1.1:.55)*scale*(1+.35*(m.drill||0));
+  }
   income(key='ore'){
     const s=this.state;
-    const rates={mine:.9*(1+.35*(s.items.drill??0)),mill:1.3*(1+.4*(s.items.timber??0)),forge:.48*(1+.5*(s.items.reactor??0))};
     const facility={ore:'mine',wood:'mill',metal:'forge'}[key];
     let total=0;
     for(const b of s.buildings){
-      if(b.type==='core')total+=({ore:1,wood:.28,metal:.1})[key];
-      if(b.type===facility)total+=rates[facility]*b.level*(facility==='mine'&&terrainAt(this.map,cell(b.x),cell(b.y))===tiles.ore?2:1);
+      if(b.type==='core')total+=({ore:.8,wood:.2,metal:.1})[key];
+      if(b.type===facility)total+=this.productionRate(b);
     }
     return total;
   }

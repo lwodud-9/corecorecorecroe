@@ -171,7 +171,7 @@ $('speed').onclick=()=>{speed=speed===1?.5:speed===.5?2:1;update();};
 window.addEventListener('pagehide',save);
 window.addEventListener('blur',()=>keys.clear());
 
-for(const [name,types] of Object.entries({기본:['core','wall','turret','mine','barracks','mill','forge'],포탑:['wall','turret','mortar','icegun','tesla','rail'],경제:['mine','mill','forge'],지원:['barracks','workshop','beacon','depot','clinic']})){
+for(const [name,types] of Object.entries({기본:['core','wall','turret','mine','barracks','mill','forge'],포탑:['wall','turret','mortar','icegun','tesla','rail'],경제:['mine','mill','forge'],지원:['barracks','workshop','beacon','depot','clinic','heartPlant']})){
   const tab=document.createElement('button');
   tab.textContent=name;
   tab.classList.toggle('active',name==='기본');
@@ -209,6 +209,7 @@ $('padSize').oninput=adjustPads;
 $('fade').oninput=adjustPads;
 function place(type){
   if(!active)return;
+  if(buildings[type].unique&&battle.state.buildings.some(v=>v.type===type)){notify(buildings[type].name+'는 팀당 한 채입니다.');return;}
   if(type==='core'&&battle.state.built){notify('본진이 이미 있습니다.');return;}
   if(type!=='core'&&!battle.state.built){notify('본진을 먼저 건설하세요.');return;}
   cancelTouch();
@@ -254,7 +255,7 @@ window.addEventListener('keydown',event=>{
   }
   if(event.target instanceof HTMLButtonElement&&[' ','Enter'].includes(event.key))return;
   const key=event.key.toLowerCase();
-  if($('brief').open||$('settings').open||$('board').open||$('basecamp').open)return;
+  if($('brief').open||$('settings').open||$('board').open||$('ranking').open||$('basecamp').open)return;
   if(key==='h'){
     if(!event.repeat)toggleGuide();
     return;
@@ -530,7 +531,7 @@ function renderStats(){
   if(s.rules.blind)values.shift();
   $('consume').textContent=s.pocket.length?'Q '+s.pocket[0]+' ×'+s.pocket.length:'Q 빈 슬롯';
   $('consume').disabled=paused||!s.pocket.length;
-  if(s.hero.safe>s.time)values.push(['무적',Math.ceil(s.hero.safe-s.time)+'초']);
+  if(s.hero.safe>s.time)values.push(['무적',(s.hero.safe-s.time).toFixed(1)+'초']);
   const html=values.map(([label,value])=>'<div>'+label+' <b>'+value+'</b></div>').join('')+
     (s.caches.length?'<em>본진 상자 ×'+s.caches.length+'</em>':'');
   if($('stats').dataset.content!==html){$('stats').dataset.content=html;$('stats').innerHTML=html;}
@@ -667,8 +668,10 @@ function update(){
       ...(b.type==='core'?[]:[['demolish','철거 · Del',false]])
     ];
     inspect=portrait(b.type,b.level)+'<strong>'+d.name+'</strong> · Lv.'+b.level+'<br>내구도 '+Math.ceil(b.hp)+' / '+b.maxHp+
-      (b.level<3?'<br>강화 후 내구도 '+b.maxHp+' → '+(b.maxHp+Math.round(d.hp*.45))+(d.gun?'<br>피해 '+d.gun[0]*b.level+' → '+d.gun[0]*(b.level+1)+' · 범위 '+(d.range+13*(b.level-1))+' → '+(d.range+13*b.level):['mine','mill','forge'].includes(b.type)?' · 생산량 1단계 증가':b.type==='clinic'?' · 회복 간격 '+(35-5*b.level)+'초 → '+(30-5*b.level)+'초':b.type==='barracks'?' · 생산 속도 +25%p':''):'')+
+      (b.level<3?'<br>강화 후 내구도 '+b.maxHp+' → '+(b.maxHp+Math.round(d.hp*.45))+(d.gun?'<br>피해 '+d.gun[0]*b.level+' → '+d.gun[0]*(b.level+1)+' · 범위 '+(d.range+13*(b.level-1))+' → '+(d.range+13*b.level):['mine','mill','forge'].includes(b.type)?'<br>초당 생산 '+battle.productionRate(b).toFixed(2)+' → '+battle.productionRate(b,b.level+1).toFixed(2):b.type==='clinic'?' · 회복 간격 '+(35-5*b.level)+'초 → '+(30-5*b.level)+'초':b.type==='barracks'?' · 생산 속도 +25%p':''):'')+
       '<br>'+d.hint+
+      (b.type==='heartPlant'?'<br>다음 지급 '+b.grantWave+'차 공세':'')+
+      (b.level===3&&['mine','mill','forge'].includes(b.type)?'<br>초당 생산 '+battle.productionRate(b).toFixed(2):'')+
       (d.gun?'<br>누적 피해 '+Math.floor(b.damage):'')+
       (b.type==='barracks'?production(b):'')+'<br>'+
       buttons.map(([action,label,disabled])=>'<button data-action="'+action+'" '+(disabled||!active?'disabled':'')+'>'+label+'</button>').join('');
@@ -823,8 +826,8 @@ requestAnimationFrame(frame);
 
 // Set this to the HTTPS origin of the ranking service when publishing.
 const API_ORIGIN='https://goa-ashland-9.onrender.com';
-$('rank').hidden=$('coop').hidden=!API_ORIGIN;
-if(account){$('rank').textContent='순위 · 내 계정';loadCloud();}
+$('scores').hidden=$('rank').hidden=$('coop').hidden=!API_ORIGIN;
+if(account){$('rank').textContent='내 계정 · 대기실';loadCloud();}
 async function api(path,payload={}){
   if(!API_ORIGIN)throw Error('순위 서버 연결 전입니다. 개인 플레이가 가능합니다.');
   const headers={'Content-Type':'application/json'};
@@ -835,7 +838,7 @@ async function api(path,payload={}){
   return result;
 }
 function accountUI(){
-  $('rank').textContent=account?'순위 · 내 계정':'로그인 · 회원가입';
+  $('rank').textContent=account?'내 계정 · 대기실':'로그인 · 회원가입';
   $('auth').hidden=!!account||!API_ORIGIN;
   $('logout').hidden=!account;
   $('lobby').hidden=!account;
@@ -843,20 +846,31 @@ function accountUI(){
   $('reload').hidden=!API_ORIGIN;
   $('result').textContent=account?account.name+' · 다음 새 작전부터 기록됩니다.':'로그인 후 새 작전을 시작하세요.';
 }
+let rankMode='solo',rankRequest=0;
 async function rankings(){
-  accountUI();
+  const request=++rankRequest;
+  for(const button of document.querySelectorAll('#rankModes [data-mode]'))button.setAttribute('aria-pressed',button.dataset.mode===rankMode);
+  $('scoreHint').textContent=rankMode==='coop'?'협동 작전의 팀 점수를 로그인한 대원별 최고 기록으로 집계합니다.':'로그인한 플레이어의 솔로 최고 기록입니다.';
+  $('leaders').replaceChildren();
+  $('scoreStatus').textContent='순위 불러오는 중…';
   try{
-    const rows=await api('rank');
-    $('leaders').replaceChildren();
+    const rows=await api('rank',{mode:rankMode});
+    if(request!==rankRequest)return;
+    $('scoreStatus').textContent=rows.length?'':'아직 등록된 기록이 없습니다.';
     for(const row of rows){
       const li=document.createElement('li');
-      li.textContent=row.name+'  '+row.score.toLocaleString()+'점';
+      const score=document.createElement('b');
+      score.textContent=row.score.toLocaleString()+'점';
+      li.append(row.name,score);
+      if(account?.name===row.name)li.className='myScore';
       $('leaders').append(li);
     }
-    if(!rows.length)$('result').textContent+=' 아직 등록된 기록이 없습니다.';
-  }catch(error){$('result').textContent=error.message;}
+  }catch(error){if(request===rankRequest)$('scoreStatus').textContent=error.message;}
 }
-$('rank').onclick=()=>{$('board').showModal();rankings();};
+$('scores').onclick=()=>{$('ranking').showModal();rankings();};
+$('closeScores').onclick=()=>$('ranking').close();
+for(const button of document.querySelectorAll('#rankModes [data-mode]'))button.onclick=()=>{rankMode=button.dataset.mode;rankings();};
+$('rank').onclick=()=>{$('board').showModal();accountUI();};
 $('dismiss').onclick=()=>$('board').close();
 $('reload').onclick=rankings;
 $('auth').onsubmit=async event=>{
@@ -868,7 +882,7 @@ $('auth').onsubmit=async event=>{
     account=await api(event.submitter?.value||'login',{name:$('nick').value.trim(),password:$('secret').value});
     try{sessionStorage.setItem('frontier-account',JSON.stringify(account));}catch{}
     saveKey=guestKey+'-'+account.name;pendingSlot=null;revision=0;
-    await loadCloud();await rankings();
+    await loadCloud();accountUI();
   }catch(error){$('result').textContent=error.message;}
   finally{$('secret').value='';delete form.dataset.busy;}
 };
