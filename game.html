@@ -30,7 +30,7 @@
 <button id="deploy">방어 시작</button> <button id="abort">뒤로</button>
 </dialog>
 <dialog id="basecamp"><button id="back">닫기</button><h2>원정 캠프</h2>
-<p id="wealth"></p><details id="hangar"><summary>동료 격납고　<span id="petQty"></span></summary><p>★ 75%　★★ 24%　★★★ 1%<br>한 마리만 동행 · 중복은 100코어 반환 · 다음 작전부터 적용</p><button id="petRoll">동료 영입 · 300코어</button><button id="tenPets">10회 영입 · 3,000코어</button><p id="petResult" role="status"></p><div id="pets"></div></details><h3>일반 작전 속도</h3><label><input type="checkbox" id="relaxed"> 느긋한 작전 · 공세 간격 1.5배</label><p>첫 공세 80초 → 120초. 설정은 다음 새 작전에 적용됩니다.</p><h3>챌린지</h3><p>다음 새 작전에 적용 · 하나당 승리 보상 +25%</p>
+<p id="wealth"></p><details id="breachBook"><summary></summary><div></div></details><details id="hangar"><summary>동료 격납고　<span id="petQty"></span></summary><p>★ 75%　★★ 24%　★★★ 1%<br>한 마리만 동행 · 중복은 100코어 반환 · 다음 작전부터 적용</p><button id="petRoll">동료 영입 · 300코어</button><button id="tenPets">10회 영입 · 3,000코어</button><p id="petResult" role="status"></p><div id="pets"></div></details><h3>일반 작전 속도</h3><label><input type="checkbox" id="relaxed"> 느긋한 작전 · 공세 간격 1.5배</label><p>첫 공세 80초 → 120초. 설정은 다음 새 작전에 적용됩니다.</p><h3>챌린지</h3><p>다음 새 작전에 적용 · 하나당 승리 보상 +25%</p>
 <div id="modes"><label title="기지 분석으로 약한 방향에 증원 · 협동은 방장 설정 적용"><input type="checkbox" id="superHard">슈퍼 하드 · 적응형 AI</label><label><input type="checkbox" id="blind">내 체력 숨김</label><label><input type="checkbox" id="wide">광역 지도</label><label><input type="checkbox" id="elite">정예 증원</label><label><input type="checkbox" id="double">공세 병력 2배</label></div>
 <h3>대원과 치장</h3><p>코어로 구매하면 다음 일반 작전에 바로 장착됩니다. 전초기지를 점령하면 적 본진의 피해 감소율이 낮아집니다. 승리마다 전초기지가 한 곳씩 추가되며 최대 8곳까지 늘어납니다.</p><div id="shop"></div></dialog>
 <dialog id="room">
@@ -84,7 +84,7 @@
 <p>10차까지 살아남아 심연을 봉인하세요. 실패해도 본편 승리는 유지됩니다.</p>
 <div id="gateButtons"><button id="homeward">승리 후 귀환</button> <button id="enterGate">균열 진입</button></div><span id="gateWait">방장이 진입 여부를 결정합니다</span></dialog>
 <dialog id="contract" class="riftPanel"><small>금지된 모듈　/　이번 작전 한정</small><h2 id="curseName"></h2><p id="curseDesc"></p><button id="skipCurse">거절</button> <button id="takeCurse">저주 수락</button></dialog>
-<dialog id="report"><div id="endReel" hidden><canvas id="dawnSky" width="220" height="78"></canvas><div id="thanks"></div></div><div id="sigil">✦</div><small>ASHLAND　 /　 전투 기록</small><h2 id="outcome"></h2><p id="summaryRun"></p><h3>대원별 누적 피해</h3><div id="finalGraph"></div><button id="reportClose">작전실로</button></dialog><dialog id="guide"  aria-labelledby="guide-title">
+<dialog id="report"><div id="endReel" hidden><canvas id="dawnSky" width="220" height="78"></canvas><div id="thanks"></div></div><div id="sigil">✦</div><small>ASHLAND　 /　 전투 기록</small><h2 id="outcome"></h2><p id="summaryRun"></p><div id="breachPrize" hidden></div><h3>대원별 누적 피해</h3><div id="finalGraph"></div><button id="reportClose">작전실로</button></dialog><dialog id="guide"  aria-labelledby="guide-title">
   <div class="guide-heading"><h2 id="guide-title">작전 조작법</h2><button id="close-guide" type="button" autofocus>닫기 · Esc</button></div>
 <p>캠프에서 슈퍼 하드를 선택하면 적이 포탑과 벽, 병력을 분석해 병종과 진입 방향을 바꿉니다. 협동은 방장 설정을 따릅니다.</p>
 <p>5차마다 저주받은 모듈의 이점과 부작용을 읽고 수락하거나 거절하세요. 협동은 선택 중에도 계속됩니다.</p>

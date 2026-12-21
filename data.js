@@ -396,3 +396,37 @@ export const curses=Object.fromEntries([
  ['redOath','A','붉은 맹약','공격력 3배 · 피격 피해 2배','66ffdb7e3c1818'],
  ['lastLight','A','마지막 등대','매 3번째 사격에 관통 광선 8개 · 이동속도 −30%','183c5a18ff183c']
 ].map(([id,tier,name,desc,icon])=>[id,{tier,name,desc,icon}]));
+
+// Each entry pairs a seven-row pixel stamp with its firing rule in volley().
+export const breachGear=[
+ ['wickPin','D','심지못','3회마다 짧고 빠른 불꽃못 1발','0c183c18181830'],
+ ['shuttle','D','북실','짝수 사격마다 좌우 번갈아 관통탄 1발','10482412092408'],
+ ['brakeLamp','D','급제동등','정지 중 4회마다 뒤로 감속탄 3발','667e4218244281'],
+ ['reedPipe','D','갈대피리','5회마다 빠른 탄과 느린 탄을 같은 방향으로 발사','02162a527e4200'],
+ ['seam','C','봉합선','4회마다 양옆에서 중앙으로 꿰뚫는 바늘 4발','81422499244281'],
+ ['firewalk','C','불길 발자국','이동 중 3회마다 뒤로 소이탄 2발','2466922424183c'],
+ ['hourglassGun','C','모래폭포','6회마다 부채꼴로 시간차 감속탄 7발','7e663c183c5a7e'],
+ ['pinWheel','C','바람개비 창','5회마다 회전하는 십자 관통창 4발','0e4c687e163270'],
+ ['hailFront','B','진눈깨비','5회마다 빙결탄 2발 뒤에 폭발탄 1발','5a3c7e00244812'],
+ ['sunDialGun','B','해시계','3회마다 시계 방향으로 회전하는 양방향 광선','183c529192423c'],
+ ['beaconRain','B','융단 신호기','7회마다 전방으로 연속 폭격 3회','10284410284410'],
+ ['petalStorm','A','유리 정원','6회마다 적중하면 파편으로 터지는 꽃잎 6발','245a8124815a24'],
+ ['coalMoon','D','먹빛 달','3회마다 튕기는 검은 달 1발 · 서리 장착 시 빙결','3c6080c0e2733e'],
+ ['veilGun','C','장막의 실','4회마다 갈라졌다 모이는 불꽃 궤적 4줄','81425a24245a81'],
+ ['sinkBell','C','침몰종','6회마다 8방향 감속파 · 불씨 장착 시 점화 및 위력 +50%','183c424266ff18'],
+ ['riftLance','B','균열 작살','4회마다 관통 광선과 되돌아오는 칼날 2개','183c5a18995a18'],
+ ['eclipseGun','A','일식의 눈','5회마다 전방에서 안쪽으로 수렴하는 관통탄 10발','3c4281bd81423c'],
+ ['gateAsh','A','열 번째 문','8회마다 5방향 폭발탄과 5방향 빙결탄을 교차 발사','7e425a5a427e99']
+];
+for(const [i,[id,tier,name,desc,icon]] of breachGear.entries()){
+ arsenal[id]=expansion[id]=[tier,name,desc,icon];
+ modules[id]={tier,name,desc,abyss:i>=12};
+}
+export const abyssGear=breachGear.filter(([id])=>modules[id].abyss);
+classes.pioneer=['심연 개척자',0,'균열 작살로 시작 · 사격 6회마다 현재 위치와 직전 균열에서 동시 사격'];
+export function awardBreach(profile,s){
+ if(s.status!=='won'||!s.trueEnd||s.dark!==10||s.rules.trial||profile.owned.includes('pioneer'))return false;
+ profile.owned=[...profile.owned,'pioneer'];
+ return true;
+}
+combos.push(['검은 서리','coalMoon','frost','먹빛 달이 적을 빙결시킵니다.'],['잔불의 종','sinkBell','ember','침몰종의 감속파가 점화하고 위력이 50% 증가합니다.']);

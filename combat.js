@@ -56,6 +56,38 @@ export function volley(b){
    b.shots.push({x:h.x,y:h.y,dx:Math.cos(angle),dy:Math.sin(angle),r:radius,color:crit?'#ffeb47':color,
      power:st.damage*mul*(crit?1+m.lucky:1),left:st.range,bounce:m.bounce||0,hits:[],travel:0,...opt});
  }
+ if(h.role==='pioneer'&&n%6===0){
+   const origin=h.lastRift||h;
+   for(const u of [origin,h])shoot(a,1.25,{x:u.x,y:u.y,r:8,color:'#9affe9',pierce:3});
+   h.lastRift={x:h.x,y:h.y};
+ }
+ if(m.wickPin&&n%3===0)shoot(a,.85*m.wickPin,{ignite:true,slow:1.7,left:115,color:'#ffa053'});
+ if(m.shuttle&&n%2===0)shoot(a+(n%4?.15:-.15),.5*m.shuttle,{pierce:2,color:'#ede0ac'});
+ if(m.brakeLamp&&!h.moving&&n%4===0)for(const d of [-.46,0,.46])shoot(a+Math.PI+d,.5*m.brakeLamp,{slowHit:true,color:'#fc7378'});
+ if(m.reedPipe&&n%5===0)for(const slow of [.52,1.6])shoot(a,.8*m.reedPipe,{slow,color:'#d9f67a'});
+ if(m.seam&&n%4===0)for(const k of [-2,-1,1,2])shoot(a-.19*k,.7*m.seam,{x:h.x-16*k*Math.sin(a),y:h.y+16*k*Math.cos(a),pierce:2,r:3,color:'#c0ffff'});
+ if(m.firewalk&&h.moving&&n%3===0)for(const k of [-1,1])shoot(a+Math.PI+k*.33,.95*m.firewalk,{ignite:true,color:'#ff6a29'});
+ if(m.hourglassGun&&n%6===0)for(let j=0;j<7;j++)shoot(a+(j-3)*.21,.55*m.hourglassGun,{delay:j*.06,slowHit:true,color:'#f5cf88'});
+ if(m.pinWheel&&n%5===0)for(let j=0;j<4;j++)shoot(a+n*.08+j*tau/4,m.pinWheel,{pierce:3,color:'#69ffe1'});
+ if(m.hailFront&&n%5===0){
+   for(const k of [-1,1])shoot(a+k*.13,.7*m.hailFront,{freeze:true,color:'#88eeff'});
+   shoot(a,1.3*m.hailFront,{warhead:true,delay:.22,color:'#a68fff'});
+ }
+ if(m.sunDialGun&&n%3===0)for(const k of [0,1])ray(b,h,n*tau/36+k*Math.PI,st.range,4,'#ffbc4a',st.damage*1.3*m.sunDialGun);
+ if(m.beaconRain&&n%7===0)for(let j=1;j<=3;j++)shoot(a,1.3*m.beaconRain,{warhead:true,impactTime:.16*j+.15,x:h.x+j*65*Math.cos(a),y:h.y+j*65*Math.sin(a),color:'#ff9752'});
+ if(m.petalStorm&&n%6===0)for(let j=0;j<6;j++)shoot(a+j*tau/6,m.petalStorm,{crystal:true,bend:.55,r:7,color:'#ff95e7'});
+ if(m.coalMoon&&n%3===0)shoot(a,m.coalMoon,{bounce:3,freeze:!!m.frost,r:8,color:'#9576d8'});
+ if(m.veilGun&&n%4===0)for(const k of [-2,-1,1,2])shoot(a+.3*k,m.veilGun,{bend:-.46*k,ignite:true,color:'#fe667c'});
+ if(m.sinkBell&&n%6===0)for(let j=0;j<8;j++)shoot(a+j*tau/8,.65*m.sinkBell*(m.ember?1.5:1),{slowHit:true,ignite:!!m.ember,color:m.ember?'#ff895a':'#6cbeff'});
+ if(m.riftLance&&n%4===0){
+   ray(b,h,a,st.range*1.25,5,'#72ffda',st.damage*1.4*m.riftLance);
+   for(const k of [-1,1])shoot(a+k*.23,m.riftLance,{knife:true,pierce:4,color:'#bfa0ff'});
+ }
+ if(m.eclipseGun&&n%5===0)for(let j=0;j<10;j++){
+   const d=j*tau/10;
+   shoot(d+Math.PI,.9*m.eclipseGun,{x:h.x+110*Math.cos(a)+84*Math.cos(d),y:h.y+110*Math.sin(a)+84*Math.sin(d),pierce:3,left:170,color:'#c77bff'});
+ }
+ if(m.gateAsh&&n%8===0)for(let j=0;j<10;j++)shoot(a+j*tau/10,1.35*m.gateAsh,j%2?{freeze:true,color:'#a7faff'}:{warhead:true,delay:.14,color:'#ff526c'});
  if(m.riftEye&&n%4===0)for(let i=-2;i<=2;i++)shoot(a+i*.22,.72,{pierce:3,color:'#c578ff'});
  if(m.orbitSaw)for(const side of [-1,1])shoot(a+.64*side,.7,{bend:-side*2,blade:true,pierce:2,color:'#ff8298'});
  if(m.lastLight&&n%3===0)for(let i=0;i<8;i++)ray(b,h,a+tau*i/8,st.range,5,'#ffce61',st.damage*1.4);

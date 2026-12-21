@@ -104,6 +104,7 @@ export class Battle {
       for(let i=0;i<this.map.length;i++)if(!visited.has(i)&&[0,4,5].includes(this.map[i]))this.map[i]=2;
       this.specialist({role:options.role},s.items);
       s.hero.skin=options.skin;s.hero.pet=options.pet;
+      s.hero.abyss=!!options.abyss;
       s.hero.role=options.role||'hero';
       if(options.role==='chemist')s.pocket.push('알약');
       if(options.role==='warden')s.hero.revive=1;
@@ -143,7 +144,7 @@ export class Battle {
     this.reveal();
   }
   specialist(h,items){
-    const gift={weaver:'loom',reaper:'sickle',oracle:'relay',pyro:'fuse',nomad:'orbit',wardenX:'duet'}[h.role];
+    const gift={pioneer:'riftLance',weaver:'loom',reaper:'sickle',oracle:'relay',pyro:'fuse',nomad:'orbit',wardenX:'duet'}[h.role];
     if(gift)items[gift]=1;
   }
   floatText(unit,label,color='#fff4bd'){
@@ -318,11 +319,16 @@ export class Battle {
   bundle(d){
     return this.share(Math.floor(({ore:45,wood:30,metal:22})[d.resource]*(d.resource==='wood'&&this.state.hero.role==='hero'?2:1)*(1+.5*(this.state.items.magnet??0))));
   }
+  pool(shared=false){
+    const s=this.state;
+    const unlocked=s.hero.abyss&&(!shared||!s.others?.some(h=>!h.abyss));
+    return Object.keys(modules).filter(k=>s.rules.trial?!expansion[k]:unlocked||!modules[k].abyss);
+  }
   reward(reason){
     const s=this.state;
     const roll=this.random();
     const tier=roll<.05?'A':roll<.22?'B':roll<.6?'C':'D';
-    const pool=Object.keys(modules).filter(id=>modules[id].tier===tier);
+    const pool=this.pool(true).filter(id=>modules[id].tier===tier);
     const id=pool[Math.floor(this.random()*pool.length)];
     const origin=s.buildings.find(b=>b.type==='core')??s.hero;
     s.caches.push({id,reason,x:origin.x,y:origin.y});
@@ -343,7 +349,7 @@ export class Battle {
   openMarket(){
     const s=this.state,base=s.buildings.find(v=>v.type==='core');
     if(!base||s.rules.trial||!s.wave||s.wave%7||s.wave>70||s.market?.wave===s.wave)return;
-    const offers=[],all=Object.keys(modules);
+    const offers=[],all=this.pool(true);
     const pickOne=source=>{
       const ids=[...new Set(source)].filter(id=>!offers.some(v=>v.id===id));
       if(!ids.length)return;
@@ -530,7 +536,7 @@ export class Battle {
     const s=this.state;
     if(s.status!=='playing'||s.rules.trial||s.hero.hp<=0||s.ore<10000)return '광물 10,000과 생존한 개척자가 필요합니다';
     const r=this.random(),tier=r<.60?'D':r<.90?'C':r<.97?'B':'A';
-    const pool=Object.keys(modules).filter(id=>modules[id].tier===tier);
+    const pool=this.pool().filter(id=>modules[id].tier===tier);
     s.ore-=10000;s.metrics.spent+=10000;
     return this.takeItem({id:pool[Math.floor(this.random()*pool.length)],reason:'모듈 조립'});
   }
@@ -637,7 +643,7 @@ export class Battle {
     if(!s.wave||s.wave%3)return;
     const roll=s.rules.trial?((s.wave*77+13)%101)/101:this.random();
     const tier=roll<.04?'A':roll<.2?'B':roll<.58?'C':'D';
-    const all=Object.keys(modules).filter(k=>!s.rules.trial||!expansion[k]);
+    const all=this.pool();
     const candidates=all.filter(k=>modules[k].tier===tier);
     const fresh=candidates.filter(k=>!s.items[k]);
     let pool=fresh.length?fresh:candidates.length?candidates:all;

@@ -498,3 +498,8 @@ aside section[hidden]{display:none!important}
 #report:not(.victory){background:radial-gradient(ellipse at 50% 0,#512729,#10141e 64%);border-color:#b3524f}
 #crew select{background:#112132;border:1px solid #537087;color:#bfe8e0}
 #report .damageBar{font-size:12px}
+#breachBook,#breachPrize{margin:8px 0;padding:10px 12px;border:1px solid #7755a6;background:linear-gradient(108deg,#281d40,#142438);color:#d5bcff;font-size:14px;line-height:1.65;text-align:left}
+#breachBook summary{cursor:pointer;color:#92ffe5}
+#breachBook p{margin:6px 0;color:#daceef}
+#breachPrize b,#breachBook b{color:#ffe7a2}
+#breachPrize .glyph,#breachBook .glyph{color:#74fada;margin:0 24px 13px 0}

@@ -235,7 +235,7 @@ function structure(ctx,b,battle){
   }
 }
 const suits={
-  weaver:['#614a91','#f598fb','#beffff'],reaper:['#343047','#bf97ff','#faedff'],oracle:['#2c6178','#67f2ff','#fffbbe'],
+  pioneer:['#422766','#62ffe0','#ffe6a3'],weaver:['#614a91','#f598fb','#beffff'],reaper:['#343047','#bf97ff','#faedff'],oracle:['#2c6178','#67f2ff','#fffbbe'],
   pyro:['#933836','#ffa045','#ffeeb8'],nomad:['#277a76','#acffb9','#ffffff'],wardenX:['#937432','#ffe588','#fffdca'],
   forker:['#782737','#ff7751','#fff7af'],gyro:['#733066','#ff83e2','#fff1aa'],echoBot:['#873e28','#ffae45','#ffffaf'],
   stalker:['#692657','#ff6995','#fffadc'],siegebot:['#5e2935','#ff722f','#ffdc91'],medusa:['#5c369d','#ab85ea','#dfff6c'],
@@ -334,6 +334,7 @@ function actor(ctx,u){
   if(u.type==='guard'){rect(ink,-11,-8,10,16);rect(trim,-10,-7,8,13);rect(armor,-8,-6,4,11);}
   if(u.type==='ranger'){rect(trim,-8,-14,16,2);rect(trim,4,-18,3,5);}
   if(u.type==='scout'){rect(trim,-9,-9,18,2);}
+  if(u.role==='pioneer'){rect(trim,-10,-16,20,2);rect(visor,-2,-20,4,6);rect('#ab74e6',-11,-6,4,14);rect(trim,-12,7,6,2);}
   if(u.role==='chemist'){rect('#e6ffeb',-6,-16,12,4);rect('#ec425e',-1,-18,3,7);rect('#ec425e',-3,-16,7,3);}
   if(u.role==='builder'){rect('#ffba46',-9,-12,18,3);rect('#ffc54b',-2,-17,4,6);rect('#614137',-11,-6,4,10);}
   if(u.role==='captain'){rect('#452966',-9,-17,18,5);rect('#ffdb81',-6,-13,15,2);rect('#e64769',-10,-4,3,12);}

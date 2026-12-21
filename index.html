@@ -500,6 +500,11 @@ aside section[hidden]{display:none!important}
 #report:not(.victory){background:radial-gradient(ellipse at 50% 0,#512729,#10141e 64%);border-color:#b3524f}
 #crew select{background:#112132;border:1px solid #537087;color:#bfe8e0}
 #report .damageBar{font-size:12px}
+#breachBook,#breachPrize{margin:8px 0;padding:10px 12px;border:1px solid #7755a6;background:linear-gradient(108deg,#281d40,#142438);color:#d5bcff;font-size:14px;line-height:1.65;text-align:left}
+#breachBook summary{cursor:pointer;color:#92ffe5}
+#breachBook p{margin:6px 0;color:#daceef}
+#breachPrize b,#breachBook b{color:#ffe7a2}
+#breachPrize .glyph,#breachBook .glyph{color:#74fada;margin:0 24px 13px 0}
 </style></head>
 <body>
 <header><div class="brand"><i>▰</i><div><small>ASHLAND • 01</small><h1>고아지키기</h1></div></div><div class="resources"><div><small><i id="res-ore"></i>광물</small><strong id="ore">0</strong><em id="income"></em></div><div><small><i id="res-wood"></i>목재</small><strong id="wood"></strong><em id="woodRate"></em></div><div><small><i id="res-metal"></i>합금</small><strong id="metal"></strong><em id="metalRate"></em></div><div><small>개척자</small><strong id="health">5 / 5</strong></div><div><small>웨이브</small><strong id="wave">대기 중</strong></div></div><div class="actions"><button id="speed">1×</button><button id="pause">일시정지</button><button id="help">조작법 · H</button><button id="menu">메뉴</button></div></header>
@@ -530,7 +535,7 @@ aside section[hidden]{display:none!important}
 <button id="deploy">방어 시작</button> <button id="abort">뒤로</button>
 </dialog>
 <dialog id="basecamp"><button id="back">닫기</button><h2>원정 캠프</h2>
-<p id="wealth"></p><details id="hangar"><summary>동료 격납고　<span id="petQty"></span></summary><p>★ 75%　★★ 24%　★★★ 1%<br>한 마리만 동행 · 중복은 100코어 반환 · 다음 작전부터 적용</p><button id="petRoll">동료 영입 · 300코어</button><button id="tenPets">10회 영입 · 3,000코어</button><p id="petResult" role="status"></p><div id="pets"></div></details><h3>일반 작전 속도</h3><label><input type="checkbox" id="relaxed"> 느긋한 작전 · 공세 간격 1.5배</label><p>첫 공세 80초 → 120초. 설정은 다음 새 작전에 적용됩니다.</p><h3>챌린지</h3><p>다음 새 작전에 적용 · 하나당 승리 보상 +25%</p>
+<p id="wealth"></p><details id="breachBook"><summary></summary><div></div></details><details id="hangar"><summary>동료 격납고　<span id="petQty"></span></summary><p>★ 75%　★★ 24%　★★★ 1%<br>한 마리만 동행 · 중복은 100코어 반환 · 다음 작전부터 적용</p><button id="petRoll">동료 영입 · 300코어</button><button id="tenPets">10회 영입 · 3,000코어</button><p id="petResult" role="status"></p><div id="pets"></div></details><h3>일반 작전 속도</h3><label><input type="checkbox" id="relaxed"> 느긋한 작전 · 공세 간격 1.5배</label><p>첫 공세 80초 → 120초. 설정은 다음 새 작전에 적용됩니다.</p><h3>챌린지</h3><p>다음 새 작전에 적용 · 하나당 승리 보상 +25%</p>
 <div id="modes"><label title="기지 분석으로 약한 방향에 증원 · 협동은 방장 설정 적용"><input type="checkbox" id="superHard">슈퍼 하드 · 적응형 AI</label><label><input type="checkbox" id="blind">내 체력 숨김</label><label><input type="checkbox" id="wide">광역 지도</label><label><input type="checkbox" id="elite">정예 증원</label><label><input type="checkbox" id="double">공세 병력 2배</label></div>
 <h3>대원과 치장</h3><p>코어로 구매하면 다음 일반 작전에 바로 장착됩니다. 전초기지를 점령하면 적 본진의 피해 감소율이 낮아집니다. 승리마다 전초기지가 한 곳씩 추가되며 최대 8곳까지 늘어납니다.</p><div id="shop"></div></dialog>
 <dialog id="room">
@@ -584,7 +589,7 @@ aside section[hidden]{display:none!important}
 <p>10차까지 살아남아 심연을 봉인하세요. 실패해도 본편 승리는 유지됩니다.</p>
 <div id="gateButtons"><button id="homeward">승리 후 귀환</button> <button id="enterGate">균열 진입</button></div><span id="gateWait">방장이 진입 여부를 결정합니다</span></dialog>
 <dialog id="contract" class="riftPanel"><small>금지된 모듈　/　이번 작전 한정</small><h2 id="curseName"></h2><p id="curseDesc"></p><button id="skipCurse">거절</button> <button id="takeCurse">저주 수락</button></dialog>
-<dialog id="report"><div id="endReel" hidden><canvas id="dawnSky" width="220" height="78"></canvas><div id="thanks"></div></div><div id="sigil">✦</div><small>ASHLAND　 /　 전투 기록</small><h2 id="outcome"></h2><p id="summaryRun"></p><h3>대원별 누적 피해</h3><div id="finalGraph"></div><button id="reportClose">작전실로</button></dialog><dialog id="guide"  aria-labelledby="guide-title">
+<dialog id="report"><div id="endReel" hidden><canvas id="dawnSky" width="220" height="78"></canvas><div id="thanks"></div></div><div id="sigil">✦</div><small>ASHLAND　 /　 전투 기록</small><h2 id="outcome"></h2><p id="summaryRun"></p><div id="breachPrize" hidden></div><h3>대원별 누적 피해</h3><div id="finalGraph"></div><button id="reportClose">작전실로</button></dialog><dialog id="guide"  aria-labelledby="guide-title">
   <div class="guide-heading"><h2 id="guide-title">작전 조작법</h2><button id="close-guide" type="button" autofocus>닫기 · Esc</button></div>
 <p>캠프에서 슈퍼 하드를 선택하면 적이 포탑과 벽, 병력을 분석해 병종과 진입 방향을 바꿉니다. 협동은 방장 설정을 따릅니다.</p>
 <p>5차마다 저주받은 모듈의 이점과 부작용을 읽고 수락하거나 거절하세요. 협동은 선택 중에도 계속됩니다.</p>
@@ -1017,6 +1022,40 @@ const curses=Object.fromEntries([
  ['lastLight','A','마지막 등대','매 3번째 사격에 관통 광선 8개 · 이동속도 −30%','183c5a18ff183c']
 ].map(([id,tier,name,desc,icon])=>[id,{tier,name,desc,icon}]));
 
+// Each entry pairs a seven-row pixel stamp with its firing rule in volley().
+const breachGear=[
+ ['wickPin','D','심지못','3회마다 짧고 빠른 불꽃못 1발','0c183c18181830'],
+ ['shuttle','D','북실','짝수 사격마다 좌우 번갈아 관통탄 1발','10482412092408'],
+ ['brakeLamp','D','급제동등','정지 중 4회마다 뒤로 감속탄 3발','667e4218244281'],
+ ['reedPipe','D','갈대피리','5회마다 빠른 탄과 느린 탄을 같은 방향으로 발사','02162a527e4200'],
+ ['seam','C','봉합선','4회마다 양옆에서 중앙으로 꿰뚫는 바늘 4발','81422499244281'],
+ ['firewalk','C','불길 발자국','이동 중 3회마다 뒤로 소이탄 2발','2466922424183c'],
+ ['hourglassGun','C','모래폭포','6회마다 부채꼴로 시간차 감속탄 7발','7e663c183c5a7e'],
+ ['pinWheel','C','바람개비 창','5회마다 회전하는 십자 관통창 4발','0e4c687e163270'],
+ ['hailFront','B','진눈깨비','5회마다 빙결탄 2발 뒤에 폭발탄 1발','5a3c7e00244812'],
+ ['sunDialGun','B','해시계','3회마다 시계 방향으로 회전하는 양방향 광선','183c529192423c'],
+ ['beaconRain','B','융단 신호기','7회마다 전방으로 연속 폭격 3회','10284410284410'],
+ ['petalStorm','A','유리 정원','6회마다 적중하면 파편으로 터지는 꽃잎 6발','245a8124815a24'],
+ ['coalMoon','D','먹빛 달','3회마다 튕기는 검은 달 1발 · 서리 장착 시 빙결','3c6080c0e2733e'],
+ ['veilGun','C','장막의 실','4회마다 갈라졌다 모이는 불꽃 궤적 4줄','81425a24245a81'],
+ ['sinkBell','C','침몰종','6회마다 8방향 감속파 · 불씨 장착 시 점화 및 위력 +50%','183c424266ff18'],
+ ['riftLance','B','균열 작살','4회마다 관통 광선과 되돌아오는 칼날 2개','183c5a18995a18'],
+ ['eclipseGun','A','일식의 눈','5회마다 전방에서 안쪽으로 수렴하는 관통탄 10발','3c4281bd81423c'],
+ ['gateAsh','A','열 번째 문','8회마다 5방향 폭발탄과 5방향 빙결탄을 교차 발사','7e425a5a427e99']
+];
+for(const [i,[id,tier,name,desc,icon]] of breachGear.entries()){
+ arsenal[id]=expansion[id]=[tier,name,desc,icon];
+ modules[id]={tier,name,desc,abyss:i>=12};
+}
+const abyssGear=breachGear.filter(([id])=>modules[id].abyss);
+classes.pioneer=['심연 개척자',0,'균열 작살로 시작 · 사격 6회마다 현재 위치와 직전 균열에서 동시 사격'];
+function awardBreach(profile,s){
+ if(s.status!=='won'||!s.trueEnd||s.dark!==10||s.rules.trial||profile.owned.includes('pioneer'))return false;
+ profile.owned=[...profile.owned,'pioneer'];
+ return true;
+}
+combos.push(['검은 서리','coalMoon','frost','먹빛 달이 적을 빙결시킵니다.'],['잔불의 종','sinkBell','ember','침몰종의 감속파가 점화하고 위력이 50% 증가합니다.']);
+
 // Ordered WebSocket frames. The row list itself gives membership and order.
 // Positive IDs are full rows. Negative IDs refer to the previous frame only.
 // The bitset indexes changed columns; unchanged rows need only their ID.
@@ -1191,6 +1230,38 @@ function volley(b){
    b.shots.push({x:h.x,y:h.y,dx:Math.cos(angle),dy:Math.sin(angle),r:radius,color:crit?'#ffeb47':color,
      power:st.damage*mul*(crit?1+m.lucky:1),left:st.range,bounce:m.bounce||0,hits:[],travel:0,...opt});
  }
+ if(h.role==='pioneer'&&n%6===0){
+   const origin=h.lastRift||h;
+   for(const u of [origin,h])shoot(a,1.25,{x:u.x,y:u.y,r:8,color:'#9affe9',pierce:3});
+   h.lastRift={x:h.x,y:h.y};
+ }
+ if(m.wickPin&&n%3===0)shoot(a,.85*m.wickPin,{ignite:true,slow:1.7,left:115,color:'#ffa053'});
+ if(m.shuttle&&n%2===0)shoot(a+(n%4?.15:-.15),.5*m.shuttle,{pierce:2,color:'#ede0ac'});
+ if(m.brakeLamp&&!h.moving&&n%4===0)for(const d of [-.46,0,.46])shoot(a+Math.PI+d,.5*m.brakeLamp,{slowHit:true,color:'#fc7378'});
+ if(m.reedPipe&&n%5===0)for(const slow of [.52,1.6])shoot(a,.8*m.reedPipe,{slow,color:'#d9f67a'});
+ if(m.seam&&n%4===0)for(const k of [-2,-1,1,2])shoot(a-.19*k,.7*m.seam,{x:h.x-16*k*Math.sin(a),y:h.y+16*k*Math.cos(a),pierce:2,r:3,color:'#c0ffff'});
+ if(m.firewalk&&h.moving&&n%3===0)for(const k of [-1,1])shoot(a+Math.PI+k*.33,.95*m.firewalk,{ignite:true,color:'#ff6a29'});
+ if(m.hourglassGun&&n%6===0)for(let j=0;j<7;j++)shoot(a+(j-3)*.21,.55*m.hourglassGun,{delay:j*.06,slowHit:true,color:'#f5cf88'});
+ if(m.pinWheel&&n%5===0)for(let j=0;j<4;j++)shoot(a+n*.08+j*tau/4,m.pinWheel,{pierce:3,color:'#69ffe1'});
+ if(m.hailFront&&n%5===0){
+   for(const k of [-1,1])shoot(a+k*.13,.7*m.hailFront,{freeze:true,color:'#88eeff'});
+   shoot(a,1.3*m.hailFront,{warhead:true,delay:.22,color:'#a68fff'});
+ }
+ if(m.sunDialGun&&n%3===0)for(const k of [0,1])ray(b,h,n*tau/36+k*Math.PI,st.range,4,'#ffbc4a',st.damage*1.3*m.sunDialGun);
+ if(m.beaconRain&&n%7===0)for(let j=1;j<=3;j++)shoot(a,1.3*m.beaconRain,{warhead:true,impactTime:.16*j+.15,x:h.x+j*65*Math.cos(a),y:h.y+j*65*Math.sin(a),color:'#ff9752'});
+ if(m.petalStorm&&n%6===0)for(let j=0;j<6;j++)shoot(a+j*tau/6,m.petalStorm,{crystal:true,bend:.55,r:7,color:'#ff95e7'});
+ if(m.coalMoon&&n%3===0)shoot(a,m.coalMoon,{bounce:3,freeze:!!m.frost,r:8,color:'#9576d8'});
+ if(m.veilGun&&n%4===0)for(const k of [-2,-1,1,2])shoot(a+.3*k,m.veilGun,{bend:-.46*k,ignite:true,color:'#fe667c'});
+ if(m.sinkBell&&n%6===0)for(let j=0;j<8;j++)shoot(a+j*tau/8,.65*m.sinkBell*(m.ember?1.5:1),{slowHit:true,ignite:!!m.ember,color:m.ember?'#ff895a':'#6cbeff'});
+ if(m.riftLance&&n%4===0){
+   ray(b,h,a,st.range*1.25,5,'#72ffda',st.damage*1.4*m.riftLance);
+   for(const k of [-1,1])shoot(a+k*.23,m.riftLance,{knife:true,pierce:4,color:'#bfa0ff'});
+ }
+ if(m.eclipseGun&&n%5===0)for(let j=0;j<10;j++){
+   const d=j*tau/10;
+   shoot(d+Math.PI,.9*m.eclipseGun,{x:h.x+110*Math.cos(a)+84*Math.cos(d),y:h.y+110*Math.sin(a)+84*Math.sin(d),pierce:3,left:170,color:'#c77bff'});
+ }
+ if(m.gateAsh&&n%8===0)for(let j=0;j<10;j++)shoot(a+j*tau/10,1.35*m.gateAsh,j%2?{freeze:true,color:'#a7faff'}:{warhead:true,delay:.14,color:'#ff526c'});
  if(m.riftEye&&n%4===0)for(let i=-2;i<=2;i++)shoot(a+i*.22,.72,{pierce:3,color:'#c578ff'});
  if(m.orbitSaw)for(const side of [-1,1])shoot(a+.64*side,.7,{bend:-side*2,blade:true,pierce:2,color:'#ff8298'});
  if(m.lastLight&&n%3===0)for(let i=0;i<8;i++)ray(b,h,a+tau*i/8,st.range,5,'#ffce61',st.damage*1.4);
@@ -1978,6 +2049,7 @@ class Battle {
       for(let i=0;i<this.map.length;i++)if(!visited.has(i)&&[0,4,5].includes(this.map[i]))this.map[i]=2;
       this.specialist({role:options.role},s.items);
       s.hero.skin=options.skin;s.hero.pet=options.pet;
+      s.hero.abyss=!!options.abyss;
       s.hero.role=options.role||'hero';
       if(options.role==='chemist')s.pocket.push('알약');
       if(options.role==='warden')s.hero.revive=1;
@@ -2017,7 +2089,7 @@ class Battle {
     this.reveal();
   }
   specialist(h,items){
-    const gift={weaver:'loom',reaper:'sickle',oracle:'relay',pyro:'fuse',nomad:'orbit',wardenX:'duet'}[h.role];
+    const gift={pioneer:'riftLance',weaver:'loom',reaper:'sickle',oracle:'relay',pyro:'fuse',nomad:'orbit',wardenX:'duet'}[h.role];
     if(gift)items[gift]=1;
   }
   floatText(unit,label,color='#fff4bd'){
@@ -2192,11 +2264,16 @@ class Battle {
   bundle(d){
     return this.share(Math.floor(({ore:45,wood:30,metal:22})[d.resource]*(d.resource==='wood'&&this.state.hero.role==='hero'?2:1)*(1+.5*(this.state.items.magnet??0))));
   }
+  pool(shared=false){
+    const s=this.state;
+    const unlocked=s.hero.abyss&&(!shared||!s.others?.some(h=>!h.abyss));
+    return Object.keys(modules).filter(k=>s.rules.trial?!expansion[k]:unlocked||!modules[k].abyss);
+  }
   reward(reason){
     const s=this.state;
     const roll=this.random();
     const tier=roll<.05?'A':roll<.22?'B':roll<.6?'C':'D';
-    const pool=Object.keys(modules).filter(id=>modules[id].tier===tier);
+    const pool=this.pool(true).filter(id=>modules[id].tier===tier);
     const id=pool[Math.floor(this.random()*pool.length)];
     const origin=s.buildings.find(b=>b.type==='core')??s.hero;
     s.caches.push({id,reason,x:origin.x,y:origin.y});
@@ -2217,7 +2294,7 @@ class Battle {
   openMarket(){
     const s=this.state,base=s.buildings.find(v=>v.type==='core');
     if(!base||s.rules.trial||!s.wave||s.wave%7||s.wave>70||s.market?.wave===s.wave)return;
-    const offers=[],all=Object.keys(modules);
+    const offers=[],all=this.pool(true);
     const pickOne=source=>{
       const ids=[...new Set(source)].filter(id=>!offers.some(v=>v.id===id));
       if(!ids.length)return;
@@ -2404,7 +2481,7 @@ class Battle {
     const s=this.state;
     if(s.status!=='playing'||s.rules.trial||s.hero.hp<=0||s.ore<10000)return '광물 10,000과 생존한 개척자가 필요합니다';
     const r=this.random(),tier=r<.60?'D':r<.90?'C':r<.97?'B':'A';
-    const pool=Object.keys(modules).filter(id=>modules[id].tier===tier);
+    const pool=this.pool().filter(id=>modules[id].tier===tier);
     s.ore-=10000;s.metrics.spent+=10000;
     return this.takeItem({id:pool[Math.floor(this.random()*pool.length)],reason:'모듈 조립'});
   }
@@ -2511,7 +2588,7 @@ class Battle {
     if(!s.wave||s.wave%3)return;
     const roll=s.rules.trial?((s.wave*77+13)%101)/101:this.random();
     const tier=roll<.04?'A':roll<.2?'B':roll<.58?'C':'D';
-    const all=Object.keys(modules).filter(k=>!s.rules.trial||!expansion[k]);
+    const all=this.pool();
     const candidates=all.filter(k=>modules[k].tier===tier);
     const fresh=candidates.filter(k=>!s.items[k]);
     let pool=fresh.length?fresh:candidates.length?candidates:all;
@@ -3234,7 +3311,7 @@ function structure(ctx,b,battle){
   }
 }
 const suits={
-  weaver:['#614a91','#f598fb','#beffff'],reaper:['#343047','#bf97ff','#faedff'],oracle:['#2c6178','#67f2ff','#fffbbe'],
+  pioneer:['#422766','#62ffe0','#ffe6a3'],weaver:['#614a91','#f598fb','#beffff'],reaper:['#343047','#bf97ff','#faedff'],oracle:['#2c6178','#67f2ff','#fffbbe'],
   pyro:['#933836','#ffa045','#ffeeb8'],nomad:['#277a76','#acffb9','#ffffff'],wardenX:['#937432','#ffe588','#fffdca'],
   forker:['#782737','#ff7751','#fff7af'],gyro:['#733066','#ff83e2','#fff1aa'],echoBot:['#873e28','#ffae45','#ffffaf'],
   stalker:['#692657','#ff6995','#fffadc'],siegebot:['#5e2935','#ff722f','#ffdc91'],medusa:['#5c369d','#ab85ea','#dfff6c'],
@@ -3333,6 +3410,7 @@ function actor(ctx,u){
   if(u.type==='guard'){rect(ink,-11,-8,10,16);rect(trim,-10,-7,8,13);rect(armor,-8,-6,4,11);}
   if(u.type==='ranger'){rect(trim,-8,-14,16,2);rect(trim,4,-18,3,5);}
   if(u.type==='scout'){rect(trim,-9,-9,18,2);}
+  if(u.role==='pioneer'){rect(trim,-10,-16,20,2);rect(visor,-2,-20,4,6);rect('#ab74e6',-11,-6,4,14);rect(trim,-12,7,6,2);}
   if(u.role==='chemist'){rect('#e6ffeb',-6,-16,12,4);rect('#ec425e',-1,-18,3,7);rect('#ec425e',-3,-16,7,3);}
   if(u.role==='builder'){rect('#ffba46',-9,-12,18,3);rect('#ffc54b',-2,-17,4,6);rect('#614137',-11,-6,4,10);}
   if(u.role==='captain'){rect('#452966',-9,-17,18,5);rect('#ffdb81',-6,-13,15,2);rect('#e64769',-10,-4,3,12);}
@@ -4067,7 +4145,7 @@ $('tutorial').onclick=toggleGuide;
 function begin(state,trial){
   markedPing='';
   cancelTouch();
-  const rules={relaxed:$('relaxed').checked,role:profile.role,pet:profile.pet,skin:profile.skin,clears:profile.clears};
+  const rules={abyss:profile.owned.includes('pioneer'),relaxed:$('relaxed').checked,role:profile.role,pet:profile.pet,skin:profile.skin,clears:profile.clears};
   for(const name of challenges)rules[name]=$(name).checked;
   battle=new Battle(state,trial||rules);battle.state.rules.expedition=!trial;
   if(trial?.starter){
@@ -4711,6 +4789,7 @@ function finish(){
   const payout=Math.floor((wonRun?100:0)*(1+bonus*.25))+progress*4+Math.floor(s.kills/10);
   profile.cores+=payout;
   if(wonRun)profile.clears++;
+  showBreach(s);
   save();active=false;keys.clear();ui.place=null;ui.drag=null;ui.wallStart=null;
   submitRun(battle.state);
   const won=battle.state.status==='won';
@@ -4975,7 +5054,15 @@ const catalog=[
   ['halo','금빛 고리','skin',45,'머리 위에 금빛 고리'],
   ['ice','빙하 날개','skin',65,'청록색 날개']
 ];
+function showBreach(s){
+ const prize=$('breachPrize');
+ prize.hidden=!awardBreach(profile,s);
+ if(!prize.hidden)prize.innerHTML=portrait('pioneer',1,'plain')+' <b>영구 해금 · 심연 개척자</b><br>'+abyssGear.map(([id,,name])=>glyph(id)+name).join('　')+'<br>캠프에서 장착 · 다음 작전부터 전용 모듈 6종 등장';
+}
 function camp(){
+  const open=profile.owned.includes('pioneer'),book=$('breachBook');
+  book.querySelector('summary').textContent=open?'심연 기록 · 전용 모듈 6 / 6 해금':'심연 기록 · 다크룸 10차 공세 승리 시 해금';
+  book.querySelector('div').innerHTML=abyssGear.map(([id,tier,name,desc])=>'<p>'+glyph(id)+'<b>'+tier+' · '+name+'</b>　'+desc+'</p>').join('');
   companions();
   $('wealth').textContent=profile.cores+' 코어 · '+profile.clears+'회 승리 · 다음 작전 변이 '+(profile.clears+1)+'단계 · 전초기지 '+frontCount(profile.clears)+'곳';
   $('shop').replaceChildren();
@@ -4983,12 +5070,13 @@ function camp(){
     const owned=profile.owned.includes(id);
     const current=profile[slot]===id;
     const button=document.createElement('button');
-    button.disabled=current||(!owned&&profile.cores<cost);
+    const sealed=id==='pioneer'&&!owned;
+    button.disabled=sealed||current||(!owned&&profile.cores<cost);
     const type=slot==='role'?id:profile.role;
     const skin=slot==='skin'?id:profile.skin;
     button.classList.toggle('equipped',current);
     button.dataset.id=id;
-    button.innerHTML=portrait(type,1,skin)+'<strong>'+name+'</strong><span>'+(current?'사용 중':owned?'장착':cost+' 코어')+'</span><small>'+description+'</small>';
+    button.innerHTML=portrait(type,1,skin)+'<strong>'+name+'</strong><span>'+(sealed?'다크룸 정복':current?'사용 중':owned?'장착':cost+' 코어')+'</span><small>'+description+'</small>';
     button.onclick=()=>{
       const next={...profile,[slot]:id};
       if(!owned){
@@ -5164,6 +5252,7 @@ function receive(m){
    $('menu').click();
    const win=m.state.status==='won',bonus=(win?100:0)+4*(m.state.wave-(m.state.dark==null?m.state.unresolved.length:0))+Math.floor(m.state.kills/10);
    if(win)profile.clears++;
+   showBreach(m.state);
    profile.cores+=bonus;persist();afterAction(battle.state,bonus);
    $('headline').textContent=m.state.status==='won'?'협동 승리':'협동 종료';
    $('intro').textContent=m.state.wave+'차 공세 · 팀 처치 '+m.state.kills+' · '+Math.floor(m.state.time)+'초 · 코어 +'+bonus+' · 다음 변이 '+(profile.clears+1);
@@ -5176,7 +5265,7 @@ async function joinRoom(code){
  try{
    await api('wake').catch(()=>api('rank'));if(socket!==attempt)return;
    const ws=socket=new WebSocket(API_ORIGIN.replace(/^http/,'ws')+'/coop');
-   ws.onopen=()=>{if(socket===ws)transmit('join',{compact:1,stream:2,superHard:$('superHard').checked,pet:profile.pet,code,clears:profile.clears,role:$('role').value,token:account?.expired?undefined:account?.session});};
+   ws.onopen=()=>{if(socket===ws)transmit('join',{abyss:profile.owned.includes('pioneer'),compact:1,stream:2,superHard:$('superHard').checked,pet:profile.pet,code,clears:profile.clears,role:$('role').value,token:account?.expired?undefined:account?.session});};
    ws.onmessage=e=>{if(socket===ws)receive(JSON.parse(e.data));};
    ws.onclose=()=>{if(socket===ws)failure('연결이 끊겼습니다. 방을 다시 열어 주세요.');};
    setTimeout(()=>{if(ws===socket&&$('waiting').hidden&&!online)failure('연결 시간 초과 · 다시 시도하세요.');},20000);
@@ -5186,6 +5275,7 @@ for(const [key,[name]] of Object.entries(classes))$('role').add(new Option(name,
 $('role').onchange=()=>$('ability').textContent=classes[$('role').value][2]+' · '+(aidRoles[$('role').value]||'기본 구조');
 $('coop').onclick=()=>{
  $('identity').textContent=account?.name||'손님으로 참가 · 로그인 없이 플레이 가능';
+ $('role').querySelector('option[value=pioneer]').disabled=!profile.owned.includes('pioneer');
  $('role').value=profile.role;$('role').onchange();
  $('log').textContent=$('roomStatus').textContent=$('code').value='';
  $('setup').hidden=false;$('waiting').hidden=true;$('room').showModal();

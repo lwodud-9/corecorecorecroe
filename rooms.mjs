@@ -44,7 +44,7 @@ export function launch(r){
  r.players.forEach((p,i)=>p.index=i);
  const [host,...guests]=r.players;
  const clears=Math.min(...r.players.map(p=>p.clears||0));
- const b=r.game=new Battle(null,{coop:true,expedition:true,superHard:!!host.superHard,wide:true,players:r.players.length,clears,role:host.role}),s=b.state;
+ const b=r.game=new Battle(null,{coop:true,expedition:true,abyss:!!host.abyss,superHard:!!host.superHard,wide:true,players:r.players.length,clears,role:host.role}),s=b.state;
  s.hero.tag=host.name;s.hero.pet=host.pet;host.hero=s.hero;s.others=[];
  s.freeMill=r.players.some(p=>p.role==='hero');
  const spot=b.planSpot('core');
@@ -52,7 +52,7 @@ export function launch(r){
  s.ore+=80*guests.length;
  for(const p of guests){
    const role=p.role,hp=role==='warden'?150:100;
-   const h=p.hero={...host.hero,pet:p.pet,role,hp,maxHp:hp,id:1000000+p.index,tag:p.name,revive:role==='warden'?1:0};
+   const h=p.hero={...host.hero,abyss:!!p.abyss,pet:p.pet,role,hp,maxHp:hp,id:1000000+p.index,tag:p.name,revive:role==='warden'?1:0};
    for(const [dx,dy] of [[-1,0],[1,0],[0,1],[0,-1],[2,0]]){
      if(b.passable(9+dx,16+dy)&&!s.others.some(v=>v.x===304+32*dx&&v.y===528+32*dy)){h.x+=32*dx;h.y+=32*dy;break;}
    }
@@ -339,7 +339,8 @@ export function rooms(server,allowed,lookup,scoreRun){
        if(!room||room.game||room.players.length>=4||user&&room.players.some(v=>v.name===user.name))return send(p,{bye:'코드, 정원, 중복 접속 또는 진행 여부를 확인하세요.'});
        p.compact=m.compact===1;p.stream=p.compact&&m.stream===2;p.logged=!!user;p.clears=Number.isSafeInteger(m.clears)?Math.max(0,Math.min(m.clears,999)):0;
        if(Number.isInteger(m.pet)&&flock[m.pet])p.pet=m.pet;
-       p.superHard=m.superHard===true;p.index=room.players.length;p.room=room;p.role=typeof m.role==='string'&&Object.hasOwn(classes,m.role)?m.role:'hero';
+       p.abyss=m.abyss===true;p.superHard=m.superHard===true;p.index=room.players.length;p.room=room;p.role=typeof m.role==='string'&&Object.hasOwn(classes,m.role)?m.role:'hero';
+       if(p.role==='pioneer'&&!p.abyss)p.role='hero';
        p.name=user?.name||'손님#'+randomInt(1000,10000);room.players.push(p);
        send(p,{host:!p.index,self:p.name});return roster(room);
      }
@@ -365,7 +366,7 @@ export function rooms(server,allowed,lookup,scoreRun){
      if(m.action==='give'&&!s.portal&&p.hero.hp>0){
        const to=r.players.find(v=>v!==p&&v.hero.id===m.to&&v.hero.hp>0),id=m.id;
        const items=p.index?p.items:s.items;
-       if(!to||typeof id!=='string'||!Object.hasOwn(modules,id)||!items[id]||['heart','reviveKit'].includes(id))return tell(p,'전달할 모듈 또는 동료를 확인하세요');
+       if(!to||typeof id!=='string'||!Object.hasOwn(modules,id)||!items[id]||modules[id].abyss&&!to.abyss||['heart','reviveKit'].includes(id))return tell(p,'전달할 모듈 또는 동료를 확인하세요');
        if(--items[id]===0)delete items[id];
        asPlayer(b,to,()=>b.takeItem({id,reason:p.name+' 전달'}));
        return tell(p,to.name+'에게 '+modules[id].name+' 전달');

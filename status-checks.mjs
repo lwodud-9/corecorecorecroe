@@ -49,5 +49,13 @@ const chips=setup({split:1,snowbell:1});projectile(chips.b,{freeze:true});assert
 const march=setup({},{boss:'flux',march:true,wave:100,chill:3,x:1200,y:528,speed:100});
 march.b.build('core',9,15);let speed;
 march.b.walk=(_,goal,dt,pace)=>{speed=pace;};tick(march.b);assert.equal(speed,90);
-assert.equal(combos.length,79);
+assert.equal(combos.length,81);
 console.log('Control immunity, legacy saves, freeze conversion, 100th march speed and 8 synergies passed');
+for(const [key,partner,n] of [['coalMoon','frost',3],['sinkBell','ember',6]]){
+ const {b,h,t}=setup({[key]:1,[partner]:1});
+ h.volley=n-1;volley(b);
+ const shot=b.shots[0];assert(shot[key==='coalMoon'?'freeze':'ignite']);
+ if(key==='sinkBell')assert(Math.abs(shot.power/b.stats().damage-.975)<1e-6);
+ b.shots=[shot];advance(b,.05);
+ assert(key==='coalMoon'?t.freeze:t.burn&&t.chill);
+}

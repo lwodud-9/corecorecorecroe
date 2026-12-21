@@ -2,7 +2,7 @@ import {flock,pixelPet,recruit} from './wing.js';
 import {decodeMotion} from './stream.js';
 import {variant,summary} from './study.js';
 import {tentArt,skyline} from './art.js';
-import {aidRoles,curses,loadouts,equipped,training,classes,frontCount,arsenal,size,index,buildings,modules,resources,costLabel,wallPath,troops} from './data.js';
+import {awardBreach,abyssGear,aidRoles,curses,loadouts,equipped,training,classes,frontCount,arsenal,size,index,buildings,modules,resources,costLabel,wallPath,troops} from './data.js';
 import {Battle,cameraFor} from './sim.js';
 import {terrainArt,draw,buildingIcon} from './art.js';
 
@@ -135,7 +135,7 @@ $('tutorial').onclick=toggleGuide;
 function begin(state,trial){
   markedPing='';
   cancelTouch();
-  const rules={relaxed:$('relaxed').checked,role:profile.role,pet:profile.pet,skin:profile.skin,clears:profile.clears};
+  const rules={abyss:profile.owned.includes('pioneer'),relaxed:$('relaxed').checked,role:profile.role,pet:profile.pet,skin:profile.skin,clears:profile.clears};
   for(const name of challenges)rules[name]=$(name).checked;
   battle=new Battle(state,trial||rules);battle.state.rules.expedition=!trial;
   if(trial?.starter){
@@ -779,6 +779,7 @@ function finish(){
   const payout=Math.floor((wonRun?100:0)*(1+bonus*.25))+progress*4+Math.floor(s.kills/10);
   profile.cores+=payout;
   if(wonRun)profile.clears++;
+  showBreach(s);
   save();active=false;keys.clear();ui.place=null;ui.drag=null;ui.wallStart=null;
   submitRun(battle.state);
   const won=battle.state.status==='won';
@@ -1043,7 +1044,15 @@ const catalog=[
   ['halo','금빛 고리','skin',45,'머리 위에 금빛 고리'],
   ['ice','빙하 날개','skin',65,'청록색 날개']
 ];
+function showBreach(s){
+ const prize=$('breachPrize');
+ prize.hidden=!awardBreach(profile,s);
+ if(!prize.hidden)prize.innerHTML=portrait('pioneer',1,'plain')+' <b>영구 해금 · 심연 개척자</b><br>'+abyssGear.map(([id,,name])=>glyph(id)+name).join('　')+'<br>캠프에서 장착 · 다음 작전부터 전용 모듈 6종 등장';
+}
 function camp(){
+  const open=profile.owned.includes('pioneer'),book=$('breachBook');
+  book.querySelector('summary').textContent=open?'심연 기록 · 전용 모듈 6 / 6 해금':'심연 기록 · 다크룸 10차 공세 승리 시 해금';
+  book.querySelector('div').innerHTML=abyssGear.map(([id,tier,name,desc])=>'<p>'+glyph(id)+'<b>'+tier+' · '+name+'</b>　'+desc+'</p>').join('');
   companions();
   $('wealth').textContent=profile.cores+' 코어 · '+profile.clears+'회 승리 · 다음 작전 변이 '+(profile.clears+1)+'단계 · 전초기지 '+frontCount(profile.clears)+'곳';
   $('shop').replaceChildren();
@@ -1051,12 +1060,13 @@ function camp(){
     const owned=profile.owned.includes(id);
     const current=profile[slot]===id;
     const button=document.createElement('button');
-    button.disabled=current||(!owned&&profile.cores<cost);
+    const sealed=id==='pioneer'&&!owned;
+    button.disabled=sealed||current||(!owned&&profile.cores<cost);
     const type=slot==='role'?id:profile.role;
     const skin=slot==='skin'?id:profile.skin;
     button.classList.toggle('equipped',current);
     button.dataset.id=id;
-    button.innerHTML=portrait(type,1,skin)+'<strong>'+name+'</strong><span>'+(current?'사용 중':owned?'장착':cost+' 코어')+'</span><small>'+description+'</small>';
+    button.innerHTML=portrait(type,1,skin)+'<strong>'+name+'</strong><span>'+(sealed?'다크룸 정복':current?'사용 중':owned?'장착':cost+' 코어')+'</span><small>'+description+'</small>';
     button.onclick=()=>{
       const next={...profile,[slot]:id};
       if(!owned){
@@ -1232,6 +1242,7 @@ function receive(m){
    $('menu').click();
    const win=m.state.status==='won',bonus=(win?100:0)+4*(m.state.wave-(m.state.dark==null?m.state.unresolved.length:0))+Math.floor(m.state.kills/10);
    if(win)profile.clears++;
+   showBreach(m.state);
    profile.cores+=bonus;persist();afterAction(battle.state,bonus);
    $('headline').textContent=m.state.status==='won'?'협동 승리':'협동 종료';
    $('intro').textContent=m.state.wave+'차 공세 · 팀 처치 '+m.state.kills+' · '+Math.floor(m.state.time)+'초 · 코어 +'+bonus+' · 다음 변이 '+(profile.clears+1);
@@ -1244,7 +1255,7 @@ async function joinRoom(code){
  try{
    await api('wake').catch(()=>api('rank'));if(socket!==attempt)return;
    const ws=socket=new WebSocket(API_ORIGIN.replace(/^http/,'ws')+'/coop');
-   ws.onopen=()=>{if(socket===ws)transmit('join',{compact:1,stream:2,superHard:$('superHard').checked,pet:profile.pet,code,clears:profile.clears,role:$('role').value,token:account?.expired?undefined:account?.session});};
+   ws.onopen=()=>{if(socket===ws)transmit('join',{abyss:profile.owned.includes('pioneer'),compact:1,stream:2,superHard:$('superHard').checked,pet:profile.pet,code,clears:profile.clears,role:$('role').value,token:account?.expired?undefined:account?.session});};
    ws.onmessage=e=>{if(socket===ws)receive(JSON.parse(e.data));};
    ws.onclose=()=>{if(socket===ws)failure('연결이 끊겼습니다. 방을 다시 열어 주세요.');};
    setTimeout(()=>{if(ws===socket&&$('waiting').hidden&&!online)failure('연결 시간 초과 · 다시 시도하세요.');},20000);
@@ -1254,6 +1265,7 @@ for(const [key,[name]] of Object.entries(classes))$('role').add(new Option(name,
 $('role').onchange=()=>$('ability').textContent=classes[$('role').value][2]+' · '+(aidRoles[$('role').value]||'기본 구조');
 $('coop').onclick=()=>{
  $('identity').textContent=account?.name||'손님으로 참가 · 로그인 없이 플레이 가능';
+ $('role').querySelector('option[value=pioneer]').disabled=!profile.owned.includes('pioneer');
  $('role').value=profile.role;$('role').onchange();
  $('log').textContent=$('roomStatus').textContent=$('code').value='';
  $('setup').hidden=false;$('waiting').hidden=true;$('room').showModal();
