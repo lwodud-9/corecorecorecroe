@@ -33,6 +33,12 @@ async function record(op,player,payload={}){
  if(!res.ok)throw Error('저장 서버 응답 오류');
  return res.json();
 }
+db.exec(`CREATE TABLE IF NOT EXISTS medals(name TEXT PRIMARY KEY,win INTEGER,loss INTEGER);
+CREATE TABLE IF NOT EXISTS lobby_photos(id INTEGER PRIMARY KEY, image TEXT);`);
+function medal(name,won,seconds){
+ const col=won?'win':'loss';
+ db.prepare('INSERT INTO medals(name,'+col+') VALUES(?,?) ON CONFLICT(name) DO UPDATE SET '+col+'=min(coalesce('+col+',excluded.'+col+'),excluded.'+col+')').run(name,seconds);
+}
 const server=createServer(async(req,res)=>{
   if(req.method==='GET'&&['/','/index.html'].includes(req.url)){
     res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
@@ -51,13 +57,21 @@ const server=createServer(async(req,res)=>{
   try{
     let body='';
     req.setEncoding('utf8');
-    for await(const chunk of req){body+=chunk;if(body.length>(req.url==='/save'?550000:2048))return fail('입력이 너무 깁니다.');}
+    for await(const chunk of req){body+=chunk;if(body.length>(req.url==='/save'?550000:req.url==='/send'?100000:2048))return fail('입력이 너무 깁니다.');}
     const data=JSON.parse(body);
     const now=Date.now();
     if(req.url==='/wake')return send({ok:true});
     if(req.url==='/rank'){
-      const mode=data.mode==='coop'?'coop':'solo';
-      if(remote)return send(await record('rank','',{mode}));
+      const mode=['cores','honors','coop'].includes(data.mode)?data.mode:'solo';
+      const me=db.prepare('SELECT name FROM sessions WHERE token=? AND expires>?').get(digest((req.headers.authorization||'').replace(/^Bearer /,'')),now)?.name||'';
+      if(remote)return send(await record('rank',me,{mode}));
+      if(mode==='cores'){
+        const list=db.prepare("SELECT p.name, coalesce(json_extract(s.slot,'$.profile.cores'),0) AS score FROM players p LEFT JOIN slots s ON p.name=s.name ORDER BY score DESC,p.name").all().map((v,i)=>({...v,pos:i+1}));
+        const mine=list.find(r=>r.name===me);
+        return send({rows:list.slice(0,100),count:list.length,self:mine?.pos,balance:mine?.score});
+      }
+      if(mode==='honors')return send([db.prepare('SELECT name,score FROM (SELECT name,score FROM players UNION ALL SELECT name,score FROM coop_scores) WHERE score>=0 ORDER BY score DESC,name LIMIT 1').get(),
+        ...['win','loss'].map(col=>db.prepare('SELECT name,'+col+' AS score FROM medals WHERE '+col+' IS NOT NULL ORDER BY score,name LIMIT 1').get())]);
       const sql=mode==='coop'?'SELECT name,score FROM coop_scores':'SELECT name,max(score) AS score FROM runs WHERE score IS NOT NULL GROUP BY name';
       return send(db.prepare(sql+' ORDER BY score DESC,name LIMIT 30').all());
     }
@@ -105,15 +119,19 @@ const server=createServer(async(req,res)=>{
       db.prepare('INSERT OR REPLACE INTO slots VALUES(?,?,?)').run(user.name,rev+1,JSON.stringify(data.slot));return send({rev:rev+1});
     }
     if(req.url==='/messages'){
-      return send(db.prepare('SELECT id,name,body FROM messages ORDER BY id DESC LIMIT 40').all().reverse());
+      return send(db.prepare('SELECT m.id,m.name,m.body,p.image FROM messages m LEFT JOIN lobby_photos p ON m.id=p.id WHERE m.id>? ORDER BY m.id DESC LIMIT 40').all(Number.isSafeInteger(data.after)?data.after:0).reverse());
     }
     if(req.url==='/send'){
       if(typeof data.body!=='string')return fail('메시지를 입력하세요.');
       const body=data.body.trim();
-      if(!body||body.length>120||/[\x00-\x1f]/.test(body))return fail('한 줄에 120자까지 입력하세요.');
+      const image=data.image;
+      if(image!=null&&(typeof image!=='string'||image.length>96000||!/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+=*$/.test(image)))return fail('사진을 확인하세요.');
+      if((!body&&!image)||body.length>120||/[\x00-\x1f]/.test(body))return fail('한 줄에 120자까지 입력하세요.');
       const last=db.prepare('SELECT sent FROM messages WHERE name=? ORDER BY id DESC LIMIT 1').get(user.name);
       if(last&&now-last.sent<1500)return fail('잠시 후 전송하세요.');
-      db.prepare('INSERT INTO messages(name,body,sent) VALUES(?,?,?)').run(user.name,body,now);
+      const entry=db.prepare('INSERT INTO messages(name,body,sent) VALUES(?,?,?)').run(user.name,body,now);
+      if(image)db.prepare('INSERT INTO lobby_photos VALUES(?,?)').run(entry.lastInsertRowid,image);
+      db.exec('DELETE FROM lobby_photos WHERE id <= (SELECT max(id)-40 FROM messages)');
       db.exec('DELETE FROM messages WHERE id <= (SELECT max(id)-200 FROM messages)');
       return send({});
     }
@@ -130,7 +148,7 @@ const server=createServer(async(req,res)=>{
     const {id,wave,kills,won,seconds}=data;
     if(remote){
       if(typeof id!=='string'||![wave,kills,seconds].every(n=>Number.isSafeInteger(n)&&n>=0)||typeof won!=='boolean'||wave>seconds/3||kills>(wave+1)*1200||won&&seconds<12)return fail('기록 검증 실패');
-      const result=await record('finish',user.name,{id,seconds,score:(won?5000:0)+wave*100+kills});
+      const result=await record('finish',user.name,{id,seconds,won,score:(won?5000:0)+wave*100+kills});
       return result.error?fail(result.error):send(result);
     }
     const run=db.prepare('SELECT * FROM runs WHERE id=? AND name=?').get(id,user.name);
@@ -143,13 +161,14 @@ const server=createServer(async(req,res)=>{
     try{
       db.prepare('UPDATE runs SET score=? WHERE id=?').run(score,id);
       db.prepare('UPDATE players SET score=max(score,?) WHERE name=?').run(score,user.name);
-      db.exec('COMMIT');
+      medal(user.name,won,seconds);db.exec('COMMIT');
     }catch(error){db.exec('ROLLBACK');throw error;}
     send({score});
   }catch{fail('요청을 처리하지 못했습니다.');}
 });
-rooms(server,allowed,t=>db.prepare('SELECT name FROM sessions WHERE token=? AND expires>?').get(digest(t),Date.now()),(name,score)=>{
- if(remote)record('coop',name,{score}).catch(()=>console.warn('co-op score unavailable'));
+rooms(server,allowed,t=>db.prepare('SELECT name FROM sessions WHERE token=? AND expires>?').get(digest(t),Date.now()),(name,score,won,seconds)=>{
+ if(remote)record('coop',name,{score,won,seconds}).catch(()=>console.warn('co-op score unavailable'));
  else db.prepare('INSERT INTO coop_scores(name,score) VALUES(?,?) ON CONFLICT(name) DO UPDATE SET score=max(score,excluded.score)').run(name,score);
+ if(!remote)medal(name,won,seconds);
 });
 server.listen(Number(process.env.PORT||8787),'0.0.0.0');

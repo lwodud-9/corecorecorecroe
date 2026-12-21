@@ -7,22 +7,22 @@ export const monarchs={
  abyss:['잿불의 군주','#ff604a','ring dash fan beam dash'],
  dawn:['백야의 세라핌','#ffea9a','beam fan ring beam fan'],
  heart:['맥동하는 성채','#ff4985','ring ring fan dash ring'],
- flux:['천의 얼굴','#9eeafa','fan dash beam ring'],
+ flux:['천면인마','#9eeafa','fan dash beam ring'],
  sentinel:['황혼의 파수꾼','#ffa353','beam dash fan ring beam ring dash fan'],
  eclipse:['대식의 황제','#fa375a','dash beam ring fan dash ring beam']
 };
 export function bossKind(level,wave,final=false){
  if(final)return level>=2?'eclipse':'flux';
- if(wave===79)return 'sentinel';
- if(wave===50)return ['abyss','dawn','heart'][Math.min(2,level)];
+ if(wave===35)return 'sentinel';
+ if(wave===30)return ['abyss','dawn','heart'][Math.min(2,level)];
  const pool=['ram','eye','wasp',...['abyss','dawn'].slice(0,level)];
  return pool[(wave/7-1)%pool.length];
 }
 function crownBoss(s,t,final){
  const lv=s.rules.clears||0,kind=bossKind(lv,s.wave,final);
  const [title,tint,pattern]=monarchs[kind];
- const hp=Math.round((final?23500:s.wave===79?37000:s.wave===50?23000:1150+s.wave*175)*(1+.27*lv)*(1+.6*((s.rules.players||1)-1)));
- Object.assign(t,{boss:kind,title,tint,pattern:pattern.split(' '),maxHp:hp,hp,cool:.35,wind:null,cycle:0,power:final?30+lv*4:s.wave===50?48+4*lv:17+s.wave*.44+lv*2,range:275});
+ const hp=Math.round((final?23500:s.wave===35?37000:s.wave===30?23000:1150+s.wave*175)*(1+.27*lv)*(1+.6*((s.rules.players||1)-1)));
+ Object.assign(t,{boss:kind,title,tint,pattern:pattern.split(' '),maxHp:hp,hp,cool:.35,wind:null,cycle:0,power:final?30+lv*4:s.wave===30?48+4*lv:17+s.wave*.44+lv*2,range:275});
  if(final){s.red=true;t.zone='붉은샛';}
 }
 export function siege(b){
@@ -35,7 +35,7 @@ export function siege(b){
    crownBoss(s,citadel,true);
    b.grid();
  }
- if((s.wave%7===0||s.wave===50||s.wave===79)&&s.wave>0&&s.lastBossWave!==s.wave){
+ if((s.wave%7===0||s.wave===30||s.wave===35)&&s.wave>0&&s.lastBossWave!==s.wave){
    if(!b.spawn(citadel,'enemies','heavy'))return;
    const boss=s.enemies.at(-1);boss.wave=s.lastBossWave=s.wave;
    crownBoss(s,boss,false);boss.speed=68;
@@ -91,12 +91,18 @@ export function invasion(b){
      }
    }
  }
- if(s.wave<100||s.march||s.rules.trial)return;
+ if(s.wave>=35&&!s.rules.trial&&!s.omen){s.omen=true;b.floatText(s.hero,'붉은샛 각성 · 40차에 침공합니다','#ff8368')}
+ if(s.wave<40||s.march||s.rules.trial)return;
  const base=s.bases.find(v=>v.id===-2);
  if(!base)return;
  s.bases=s.bases.filter(u=>u!==base);b.grid();
  crownBoss(s,base,true);
  base.id=s.id++;base.type='heavy';base.march=s.march=true;
- base.maxHp*=2;base.hp=base.maxHp;base.power*=2;base.speed=84;base.wave=100;
+ base.maxHp*=2;base.hp=base.maxHp;base.power*=2;base.speed=84;base.wave=40;base.returning=false;delete base.home;
  s.enemies.push(base);
+ for(const u of s.enemies)if(!u.boss&&!u.enraged&&u.hp>0){
+   u.enraged=true;u.hp*=2;u.maxHp*=2;u.power*=2;
+ }
+ for(const order of s.pending)if(order.base===-2)order.home={x:base.x,y:base.y,id:-2,hp:1};
+ b.floatText(s.hero,'최후의 진격 · 적 전력 두 배','#ff6655');
 }

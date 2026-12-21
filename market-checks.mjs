@@ -31,10 +31,10 @@ assert(h.cursor.ring&&h.cursor.x>h.x&&victim.hp<victim.maxHp);
 const bomb=game({mark:1,bombshell:1});bomb.spawn(bomb.state.hero,'enemies','heavy');
 bomb.state.hero.cursor={x:bomb.state.enemies[0].x,y:bomb.state.hero.y};
 volley(bomb);const t=bomb.state.enemies[0];advance(bomb,.15);assert.equal(t.hp,t.maxHp);advance(bomb,.35);assert(t.hp<t.maxHp);
-for(const wave of [7,14,21,28,35,42,49,56,63,70,77,98]){
+for(const wave of [7,14,21,28,35]){
  const b=game({doubleShot:1,tripleShot:1}),s=b.state;s.wave=wave;s.next=0;s.unresolved=[wave];b.tick(1/30,keys);
  assert(!b.trading());s.enemies=[];b.tick(1/30,keys);
- if(wave>70){assert(!b.trading());assert(!s.market);continue;}
+
  const top=wave<=21?5000:wave<=42?20000:50000;
  assert(s.market.offers.some(o=>modules[o.id].tier==='A'&&o.cost===top));
  for(const o of s.market.offers)assert.equal(o.cost,top*({A:100,B:60,C:30,D:15})[modules[o.id].tier]/100);

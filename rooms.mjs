@@ -2,6 +2,7 @@ import {WebSocketServer} from 'ws';
 import {randomInt} from 'node:crypto';
 import {Battle} from './sim.js';
 import {encodeMotion} from './stream.js';
+import {flock,assistWing} from './wing.js';
 import {advance} from './combat.js';
 import {classes,buildings,troops,inMap,wallPath} from './data.js';
 const send=(p,v)=>{if(p.ws.readyState===1)p.ws.send(JSON.stringify(v));};
@@ -44,14 +45,14 @@ export function launch(r){
  const [host,...guests]=r.players;
  const clears=Math.min(...r.players.map(p=>p.clears||0));
  const b=r.game=new Battle(null,{coop:true,wide:true,players:r.players.length,clears,role:host.role}),s=b.state;
- s.hero.tag=host.name;host.hero=s.hero;s.others=[];
+ s.hero.tag=host.name;s.hero.pet=host.pet;host.hero=s.hero;s.others=[];
  s.freeMill=r.players.some(p=>p.role==='hero');
  const spot=b.planSpot('core');
  b.build('core',spot.x,spot.y);
  s.ore+=80*guests.length;
  for(const p of guests){
    const role=p.role,hp=role==='warden'?150:100;
-   const h=p.hero={...host.hero,role,hp,maxHp:hp,id:1000000+p.index,tag:p.name,revive:role==='warden'?1:0};
+   const h=p.hero={...host.hero,pet:p.pet,role,hp,maxHp:hp,id:1000000+p.index,tag:p.name,revive:role==='warden'?1:0};
    for(const [dx,dy] of [[-1,0],[1,0],[0,1],[0,-1],[2,0]]){
      if(b.passable(9+dx,16+dy)&&!s.others.some(v=>v.x===304+32*dx&&v.y===528+32*dy)){h.x+=32*dx;h.y+=32*dy;break;}
    }
@@ -72,7 +73,7 @@ export function launch(r){
      const x=+k.has('d')-k.has('a'),y=+k.has('s')-k.has('w'),v=b.stats().speed*dt/(Math.hypot(x,y)||1);
      h.moving=!!(x||y);b.move(h,x*v,y*v);
      if(core&&Math.hypot(h.x-core.x,h.y-core.y)<105)b.healHero(h,2*(1+(s.items.heartwood||0))*dt);
-     b.fireHero(k,dt);
+     assistWing(b);b.fireHero(k,dt);
    }
    advance(b,dt,true);
  });};
@@ -219,6 +220,7 @@ function act(r,p,m){
    return broadcast(r,{msg:p.name+' 본진 부활 · 광물 −'+m.cost.toLocaleString('en-US')});
  }
  if(h.hp<=0)return tell(p,'광물을 사용해 본진에서 부활하세요');
+ if(a==='module')return tell(p,b.fabricate());
  if(a==='buy'){
    const before=s.ore,trade=b.purchase(m.wave,m.slot);
    return send(p,{trade,purchased:s.ore<before});
@@ -284,6 +286,7 @@ export function rooms(server,allowed,lookup,scoreRun){
        const room=rooms.get(code);
        if(!room||room.game||room.players.length>=4||user&&room.players.some(v=>v.name===user.name))return send(p,{bye:'코드, 정원, 중복 접속 또는 진행 여부를 확인하세요.'});
        p.compact=m.compact===1;p.stream=p.compact&&m.stream===2;p.logged=!!user;p.clears=Number.isSafeInteger(m.clears)?Math.max(0,Math.min(m.clears,999)):0;
+       if(Number.isInteger(m.pet)&&flock[m.pet])p.pet=m.pet;
        p.index=room.players.length;p.room=room;p.role=typeof m.role==='string'&&Object.hasOwn(classes,m.role)?m.role:'hero';
        p.name=user?.name||'손님#'+randomInt(1000,10000);room.players.push(p);
        send(p,{host:!p.index,self:p.name});return roster(room);
@@ -336,7 +339,7 @@ export function rooms(server,allowed,lookup,scoreRun){
        }
        if(done){
          const s=r.game.state,score=(s.status==='won'?5000:0)+100*(s.wave-s.unresolved.length)+s.kills;
-         for(const p of r.players)if(p.logged)scoreRun(p.name,score);
+         for(const p of r.players)if(p.logged)scoreRun(p.name,score,s.status==='won',Math.floor(s.time));
          end(r);
        }
      }catch(e){console.error(e.name,e.stack?.split('\n')[1]);broadcast(r,{bye:'전투 처리 오류'});end(r);}

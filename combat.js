@@ -4,7 +4,7 @@ const disables=['freeze','root','stun','fear','charm'];
 export function slowFactor(t){
  if(!(t.chill>0))return 1;
  if(!t.boss)return .6;
- return t.wave===50||t.zone||t.march||t.id===-2?.9:.8;
+ return t.wave===30||t.wave===50||t.zone||t.march||t.id===-2?.9:.8;
 }
 // Return a multiplier so a resisted freeze stays part of the original hit.
 export function inflict(t,kind,duration,source){
@@ -56,6 +56,16 @@ export function volley(b){
    b.shots.push({x:h.x,y:h.y,dx:Math.cos(angle),dy:Math.sin(angle),r:radius,color:crit?'#ffeb47':color,
      power:st.damage*mul*(crit?1+m.lucky:1),left:st.range,bounce:m.bounce||0,hits:[],travel:0,...opt});
  }
+ if(m.husk&&n%4===0)for(const d of [-.32,.32])shoot(a+Math.PI+d,.4*m.husk,{bounce:2,color:'#eca578'});
+ if(m.silt&&n%6===0)for(const d of [-.4,0,.4])shoot(a+d,.55*m.silt,{slowHit:true,color:'#79cfff'});
+ if(m.dusk&&n%5===0)for(const k of [-1,1])shoot(a+k*1.57,.65*m.dusk,{blade:true,slow:.6,bend:k,color:'#b08aff'});
+ if(m.tern&&n%4===0)for(const k of [-1,1])shoot(a-k*.24,m.tern,{x:h.x-22*k*Math.sin(a),y:h.y+22*k*Math.cos(a),pierce:2,color:'#c3ffea'});
+ if(m.cometTail&&n%3===0)for(let j=0;j<3;j++)shoot(a,.55*m.cometTail,{delay:j*.11,ignite:true,color:'#ff734b'});
+ if(m.plum&&n%8===0)for(let j=0;j<5;j++)shoot(a+j*tau/5,m.plum,{bend:1.5,r:7,color:'#ff97bb'});
+ if(m.mirrorIce&&n%6===0)for(let j=0;j<4;j++)shoot(a+j*tau/4,m.mirrorIce,{freeze:true,r:8,color:'#80ffff'});
+ if(m.flareGun&&n%5===0)shoot(a,2*m.flareGun,{warhead:true,impactTime:.48,x:h.x+130*Math.cos(a),y:h.y+130*Math.sin(a),color:'#ffa232'});
+ if(m.bladeHalo&&n%4===0)for(let j=0;j<8;j++)shoot(a+j*tau/8,1.3*m.bladeHalo,{knife:true,pierce:6,color:'#ffe283'});
+ if(m.polaris&&n%6===0)for(let j=0;j<6;j++)ray(b,h,a+j*tau/6,st.range,4,'#84faff',st.damage*1.5*m.polaris);
  if(m.compassGun&&n%6===0)for(let j=0;j<4;j++)shoot(j*tau/4,.7*m.compassGun,{pierce:2,color:'#fff099'});
  if(m.twinArc&&n%4===0)for(const k of [-1,1])shoot(a+.45*k,.85*m.twinArc,{bend:-k,color:'#80fff3'});
  if(m.kilnShot&&n%5===0)shoot(a,1.2*m.kilnShot,{ignite:true,r:10,color:'#ff6b22'});
@@ -215,7 +225,9 @@ export function advance(b,dt,extra=false){
  if(!extra)for(const t of targets){
    if(t.burn>0||t.acid>0){
      const both=t.burn>0&&t.acid>0;
+     const before=t.hp;
      t.hp-=(t.id===-2?1-b.shield():1)*dt*((t.burn>0?6*(m.ember||1):0)+(t.acid>0?4*(m.toxin||1):0))*(both?2:1);
+     b.credit({owner:t.dotOwner},Math.min(before,before-t.hp));
      t.burn=(t.burn||0)-dt;t.acid=(t.acid||0)-dt;
    }
    ageEffects(t,dt);
@@ -279,16 +291,18 @@ export function advance(b,dt,extra=false){
        }
        if(p.crystal)shards(b,t,p.power*.52,m.nest?12:7,t.id);
        if(p.electric)ray(b,t,Math.atan2(p.dy,p.dx),120,3,'#8cefff',p.power*(m.chain?1:.5));
+       if(m.ember||p.ignite||m.toxin)t.dotOwner=h.id;
        if(m.ember||p.ignite)t.burn=3;
 
-       if(m.coinShot&&b.random()<(m.drill?.5:.25))s.ore+=4*m.coinShot;
+       if(m.coinShot&&b.random()<(m.drill?.5:.25))s.ore+=b.share(4*m.coinShot);
        if(m.nest&&!p.fragment)shards(b,t,p.power*.36*m.nest,4,t.id);
        if(m.toxin)t.acid=5;
        if(m.toxin&&m.auger)inflict(t,'fracture',4,h);
        if(m.blast){
          const radius=m.gravity?80:50;
          for(const other of targets)if(other!==t&&other.hp>0&&dist(t,other)<radius){
-           other.hp-=(other.id===-2?1-b.shield():1)*power*.45*m.blast*stBoost*(other.fracture>0?1.2:1);
+           const previousHP=other.hp;other.hp-=(other.id===-2?1-b.shield():1)*power*.45*m.blast*stBoost*(other.fracture>0?1.2:1);
+           b.credit(h,Math.min(previousHP,previousHP-other.hp));
            if(m.toxin)inflict(other,'acid',5,h);
          }
          b.effects.push({kind:'burst',x:t.x,y:t.y,r:radius,life:.24});
@@ -327,6 +341,18 @@ export function hostile(b,u,target,dt){
    if(w.left>0)return true;
    u.wind=null;u.cool=u.boss?(u.hp<u.maxHp*.45?.42:.82):w.type==='beam'?2.2:1.45;
    if(w.type==='dash'){u.dash=w.len/350;return true;}
+   if(w.type==='blink'){
+     b.effects.push({kind:'burst',x:u.x,y:u.y,r:42,life:.25,color:u.tint});
+     if(b.passable(w.x>>5,w.y>>5)){u.x=w.x;u.y=w.y;}
+     w.type='spiral';
+   }
+   if(w.type==='spiral'&&u.boss){
+     for(let j=0;j<24&&s.bolts.length<400;j++){
+       const a=u.aim+j*tau/12+(j>=12?.24:0);
+       s.bolts.push({x:u.x,y:u.y,dx:Math.cos(a),dy:Math.sin(a),turnRate:j<12?.78:-.78,speed:104,left:320,power:u.power*.6,color:u.tint,delay:j<12?0:.32});
+     }
+     return true;
+   }
    if(u.boss&&w.type==='beam')for(const k of [-1,1])ray(b,u,u.aim+k*.36,w.len,4,u.tint,u.power*.7,true);
    if(w.type==='beam'){ray(b,u,u.aim,w.len,6,'#ff3056',u.power,true);return true;}
    if(['fork','spiral','echo'].includes(w.type)){
@@ -356,7 +382,20 @@ export function hostile(b,u,target,dt){
  if(u.boss){
    const phase=u.hp/u.maxHp<.45,seq=u.pattern;
    let type=seq[u.cycle++%seq.length];
-   if(u.boss==='flux'||u.boss==='eclipse')type=seq[Math.floor(b.random()*seq.length)];
+   if(u.boss==='flux'||u.boss==='eclipse'){
+     const moves=['spiral','echo','ring','beam','fan','fork'];
+     type=u.cycle%3===1?'blink':moves[Math.floor(b.random()*moves.length)];
+     if(type===u.lastMove)type='spiral'===type?'beam':'spiral';
+     u.lastMove=type;
+     if(type==='blink'){
+       for(let i=0;i<16;i++){
+         const a=tau*(i/16+b.random()),x=Math.floor((target.x+165*Math.cos(a))/32)*32+16,y=Math.floor((target.y+165*Math.sin(a))/32)*32+16;
+         if(!b.passable(x>>5,y>>5)||u.home&&!u.march&&dist({x,y},u.home)>420)continue;
+         u.wind={type,x,y,left:.82,time:.82,len:170};return true;
+       }
+       type='fan';
+     }
+   }else if(u.cycle%3===0)type=['spiral','fork','echo'][Math.floor(u.cycle/3)%3];
    if(u.id===-2&&type==='dash')type='fan';
    if(phase&&u.cycle%2===0)for(let i=0;i<12&&s.bolts.length<390;i++){
      const ang=i*tau/12+s.time;

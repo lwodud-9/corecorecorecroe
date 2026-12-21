@@ -3,9 +3,9 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>고아지키기</title><link rel="stylesheet" href="style.css"></head>
 <body>
 <header><div class="brand"><i>▰</i><div><small>ASHLAND • 01</small><h1>고아지키기</h1></div></div><div class="resources"><div><small><i id="res-ore"></i>광물</small><strong id="ore">0</strong><em id="income"></em></div><div><small><i id="res-wood"></i>목재</small><strong id="wood"></strong><em id="woodRate"></em></div><div><small><i id="res-metal"></i>합금</small><strong id="metal"></strong><em id="metalRate"></em></div><div><small>개척자</small><strong id="health">5 / 5</strong></div><div><small>웨이브</small><strong id="wave">대기 중</strong></div></div><div class="actions"><button id="speed">1×</button><button id="pause">일시정지</button><button id="help">조작법 · H</button><button id="menu">메뉴</button></div></header>
-<main><section class="map"><canvas id="field" width="768" height="512" aria-label="전장"></canvas><button id="revive" type="button" hidden></button><div id="radio" hidden><button id="talk">팀 채팅</button><button id="ping">내 위치</button></div><div id="hazards"><div id="climate"></div><div id="bossBars"></div></div><div id="stats"></div><div class="map-top"><span>01 / 잿빛 변경</span><span id="alert" hidden></span><span id="clock">00:00</span></div><button id="trader" hidden>떠돌이 상인 · M</button><div id="planner"><button id="quick">추천 설치</button><button id="defer">공세 +30초</button><button id="summon">조기 출격</button></div><div id="tips"></div><div class="viewTools"><button id="zoom">1.0× 보기</button><button id="screen">전체화면</button><button id="consume">Q 사용</button><button id="pads">조작 설정</button></div>
-<progress id="rushBar" max="1" value="0"></progress><div id="item-preview" class="item-card" hidden></div><div id="toast" role="status"></div><div class="modal" id="overlay"><canvas id="sunset" width="480" height="270"></canvas><div class="dialog"><small>ASHLAND　 /　 잿빛 변경　 v1.8.1</small><h2 id="headline">고아지키기</h2><p id="intro">25초 안에 본진을 세우세요. 늦으면 추격대가 몰려옵니다. 전초기지를 점령해 보호막을 약화하고 동쪽 적 본진을 파괴하세요.</p><p id="sync">손님 · 기기 저장</p><div class="modal-actions"><button id="start">새 작전</button><button id="trial">동아리 · 5분 방어전</button><button id="resume">이어하기</button><button id="tutorial">조작법</button><button id="camp">캠프</button><button id="coop" hidden>친구와 협동 ↗</button><button id="scores" hidden>온라인 순위</button><button id="rank" hidden>로그인 · 회원가입</button></div></div></div></section>
-<aside><section><div class="section-title">전술 지도</div><canvas id="mini" width="192" height="128" aria-label="미니맵"></canvas></section><section><div class="section-title">현재 목표</div><p id="objective"></p></section><section><div class="section-title">선택 정보</div><div id="inspect">건물이나 병력을 선택하세요.</div></section><section><div class="section-title">획득 모듈</div><div id="links"></div><div id="loot"></div><div id="item-detail" class="item-card" hidden></div></section></aside>
+<main><section class="map"><canvas id="field" width="768" height="512" aria-label="전장"></canvas><button id="revive" type="button" hidden></button><div id="radio" hidden><div id="teamToast"></div><div id="liveGraph" hidden></div><button id="damageToggle">딜량</button><button id="talk">팀 채팅</button><button id="ping">내 위치</button></div><div id="hazards"><div id="climate"></div><div id="bossBars"></div></div><div id="stats"></div><div class="map-top"><span>01 / 잿빛 변경</span><span id="alert" hidden></span><span id="clock">00:00</span></div><button id="trader" hidden>떠돌이 상인 · M</button><div id="planner"><button id="quick">추천 설치</button><button id="defer">공세 +30초</button><button id="summon">조기 출격</button></div><div id="tips"></div><div class="viewTools"><button id="zoom">1.0× 보기</button><button id="screen">전체화면</button><button id="consume">Q 사용</button><button id="pads">조작 설정</button></div>
+<progress id="rushBar" max="1" value="0"></progress><div id="item-preview" class="item-card" hidden></div><div id="toast" role="status"></div><div class="modal" id="overlay"><canvas id="sunset" width="480" height="270"></canvas><div class="dialog"><small>ASHLAND　 /　 잿빛 변경　 v1.9</small><h2 id="headline">고아지키기</h2><p id="intro">25초 안에 본진을 세우세요. 늦으면 추격대가 몰려옵니다. 전초기지를 점령해 보호막을 약화하고 동쪽 적 본진을 파괴하세요.</p><p id="sync">손님 · 기기 저장</p><div class="modal-actions"><button id="start">새 작전</button><button id="trial">동아리 · 5분 방어전</button><button id="resume">이어하기</button><button id="tutorial">조작법</button><button id="camp">캠프</button><button id="coop" hidden>친구와 협동 ↗</button><button id="scores" hidden>온라인 순위</button><button id="rank" hidden>로그인 · 회원가입</button></div></div></div></section>
+<aside><section><div class="section-title">전술 지도</div><canvas id="mini" width="192" height="128" aria-label="미니맵"></canvas></section><section><div class="section-title">현재 목표</div><p id="objective"></p></section><section><div class="section-title">선택 정보</div><div id="inspect">건물이나 병력을 선택하세요.</div></section><section><div class="section-title">획득 모듈</div><button id="fab">모듈 조립 · 광물 10,000</button><small id="odds">D 60% · C 30% · B 7% · A 3%</small><div id="links"></div><div id="loot"></div><div id="item-detail" class="item-card" hidden></div></section></aside>
 <section class="bar"><div class="section-title">건설 <span id="build-info"></span></div><div id="filters"></div><div id="build"></div><div class="controls">Space 정지 · T 추천 설치 · G 전군 · H 도움말</div></section><div id="touch">
   <div class="stick" id="walkPad"><span>이동</span><i></i></div>
   <div id="commands">
@@ -30,7 +30,7 @@
 <button id="deploy">방어 시작</button> <button id="abort">뒤로</button>
 </dialog>
 <dialog id="basecamp"><button id="back">닫기</button><h2>원정 캠프</h2>
-<p id="wealth"></p><h3>일반 작전 속도</h3><label><input type="checkbox" id="relaxed"> 느긋한 작전 · 공세 간격 1.5배</label><p>첫 공세 80초 → 120초. 설정은 다음 새 작전에 적용됩니다.</p><h3>챌린지</h3><p>다음 새 작전에 적용 · 하나당 승리 보상 +25%</p>
+<p id="wealth"></p><details id="hangar"><summary>동료 격납고　<span id="petQty"></span></summary><p>★ 75%　★★ 24%　★★★ 1%<br>한 마리만 동행 · 중복은 100코어 반환 · 다음 작전부터 적용</p><button id="petRoll">동료 영입 · 300코어</button><p id="petResult" role="status"></p><div id="pets"></div></details><h3>일반 작전 속도</h3><label><input type="checkbox" id="relaxed"> 느긋한 작전 · 공세 간격 1.5배</label><p>첫 공세 80초 → 120초. 설정은 다음 새 작전에 적용됩니다.</p><h3>챌린지</h3><p>다음 새 작전에 적용 · 하나당 승리 보상 +25%</p>
 <div id="modes"><label><input type="checkbox" id="blind">내 체력 숨김</label><label><input type="checkbox" id="wide">광역 지도</label><label><input type="checkbox" id="elite">정예 증원</label><label><input type="checkbox" id="double">공세 병력 2배</label></div>
 <h3>대원과 치장</h3><p>코어로 구매하면 다음 일반 작전에 바로 장착됩니다. 전초기지를 점령하면 적 본진의 피해 감소율이 낮아집니다. 승리마다 전초기지가 한 곳씩 추가되며 최대 8곳까지 늘어납니다.</p><div id="shop"></div></dialog>
 <dialog id="room">
@@ -42,7 +42,7 @@
 <form id="joinRoom"><input id="code" inputmode="numeric" placeholder="방 코드 6자리" aria-label="방 코드" pattern="[0-9]{6}" maxlength="6" required><button>참가</button></form>
 <p>같은 기지와 자원, 병력을 공유합니다. 3웨이브마다 각자 장비를 받습니다. 협동에서는 모든 대원을 체험할 수 있습니다.</p></section>
 <section hidden id="waiting"><small>친구에게 이 코드를 알려 주세요</small><h2 id="number"></h2><div id="roster"></div><button id="launch">작전 시작</button></section>
-<p id="roomStatus" role="status"></p><p>동료가 살아 있으면 본진에서 부활할 수 있습니다. 공동 광물은 50차까지 1,000개, 51차부터 5,000개가 듭니다. 보유한 무료 부활은 먼저 자동으로 사용합니다. 방장이 나가면 작전이 끝납니다. 가장 낮은 변이로 출전합니다. 승리 시 각자 변이 +1, 싱글 진행은 유지됩니다.</p></dialog>
+<p id="roomStatus" role="status"></p><p>생산·채집·보상은 참여 인원수로 나눠 공동 창고에 넣습니다. 동료가 살아 있으면 본진에서 부활할 수 있습니다. 공동 광물은 50차까지 1,000개, 51차부터 5,000개가 듭니다. 보유한 무료 부활은 먼저 자동으로 사용합니다. 방장이 나가면 작전이 끝납니다. 가장 낮은 변이로 출전합니다. 승리 시 각자 변이 +1, 싱글 진행은 유지됩니다.</p></dialog>
 <dialog id="comms"><button id="mute">닫기</button><h3>팀 채팅</h3><div id="log"></div><form id="radioForm"><input id="line" maxlength="90" aria-label="팀 메시지" required><button>전송</button></form></dialog>
 <dialog id="board">
 <button id="dismiss">닫기</button><h2>계정 · 대기실</h2>
@@ -51,11 +51,11 @@
 <input id="secret" aria-label="비밀번호" type="password" placeholder="비밀번호 8자 이상" autocomplete="current-password" minlength="8" maxlength="128" required>
 <label><input type="checkbox" id="showSecret"> 비밀번호 표시</label><br><button value="login">로그인</button><button value="register">회원가입</button></form>
 <button id="logout">로그아웃</button>
-<p id="result" role="status"></p><section id="lobby" hidden><h3>공개 대기실</h3><div id="messages"></div><form id="say"><input id="message" placeholder="메시지 입력" required maxlength="120"><button>보내기</button></form></section></dialog>
+<p id="result" role="status"></p><section id="lobby" hidden><h3>공개 대기실</h3><div id="messages"></div><label>사진 첨부 · 공개 대기실에 표시됩니다<input type="file" id="photo" accept="image/jpeg,image/png,image/webp"></label><form id="say"><input id="message" placeholder="메시지 입력" maxlength="120"><button>보내기</button></form></section></dialog>
 <dialog id="ranking" aria-labelledby="scoreTitle">
-<button id="closeScores">닫기</button><small>ASHLAND　 /　 TOP 30</small><h2 id="scoreTitle">온라인 순위</h2>
-<div id="rankModes"><button data-mode="solo">솔로</button><button data-mode="coop">협동</button><button id="reload">새로고침</button></div>
-<p>승리 5,000점 + 방어 차수 × 100 + 처치 수</p>
+<button id="closeScores">닫기</button><small>ASHLAND　 /　 RECORDS</small><h2 id="scoreTitle">온라인 순위</h2>
+<div id="rankModes"><button data-mode="cores">코어</button><button data-mode="honors">업적</button><button data-mode="solo">솔로</button><button data-mode="coop">협동</button><button id="reload">새로고침</button></div>
+<section id="mineRank" hidden></section><div id="filtersRank" hidden><input id="rankSearch" placeholder="상위 100명 닉네임 검색"><button id="reverse" aria-pressed="false">역순</button></div>
 <p id="scoreHint"></p><p id="scoreStatus" role="status"></p><ol id="leaders"></ol></dialog>
 <dialog id="settings"><h3>조이스틱 설정</h3><label>크기 <input id="padSize" type="range" min="65" max="100" value="100"></label><label>투명도 <input type="range" id="fade" min="0" max="70" value="0"></label><button id="done">닫기</button></dialog>
 <dialog id="market" aria-label="떠돌이 상인">
@@ -64,13 +64,13 @@
 <small>잿빛 변경　/　정비 장터</small><h2>떠돌이 상인</h2>
 <div id="purse"></div><div id="shelves"></div><div id="receipt" role="status"></div>
 </dialog>
-<dialog id="guide" aria-labelledby="guide-title">
+<dialog id="report"><div id="sigil">✦</div><small>ASHLAND　 /　 전투 기록</small><h2 id="outcome"></h2><p id="summaryRun"></p><h3>대원별 누적 피해</h3><div id="finalGraph"></div><button id="reportClose">작전실로</button></dialog><dialog id="guide"  aria-labelledby="guide-title">
   <div class="guide-heading"><h2 id="guide-title">작전 조작법</h2><button id="close-guide" type="button" autofocus>닫기 · Esc</button></div>
-<p>빨간 칸은 건설 금지 구역입니다. 적 본진 14칸, 전초기지 9칸 이내에는 포탑과 본진을, 적 본진 10칸, 전초기지 3칸 이내에는 모든 시설을 지을 수 없습니다. 최종 보스는 영지 안에서 추격하며, 이탈하면 귀환해 회복합니다. 포탑은 영지 보스를 공격할 수 없습니다. 79차에는 황혼의 파수꾼이 출격합니다.</p>
+<p>빨간 칸은 건설 금지 구역입니다. 적 본진 14칸, 전초기지 9칸 이내에는 포탑과 본진을, 적 본진 10칸, 전초기지 3칸 이내에는 모든 시설을 지을 수 없습니다. 최종 보스는 영지 안에서 추격하며, 이탈하면 귀환해 회복합니다. 포탑은 영지 보스를 공격할 수 없습니다. 35차에는 황혼의 파수꾼이 출격합니다.</p>
 <p>경제 탭의 개간 키트(K)로 바위나 숲을 선택하면 광물 1,000을 써서 주변 3×3칸의 바위와 숲을 제거합니다. 물과 자원은 유지됩니다.</p>
-<p>보스는 빙결·속박·공포·매혹·기절에 면역입니다. 빙결 공격은 보스에게 피해를 50% 더 줍니다. 둔화는 일반 적 40%, 중간 보스 20%, 50차 및 최종 보스 10%입니다. 화상·부식·방어력 감소는 그대로 적용됩니다.</p>
+<p>보스는 빙결·속박·공포·매혹·기절에 면역입니다. 빙결 공격은 보스에게 피해를 50% 더 줍니다. 둔화는 일반 적 40%, 중간 보스 20%, 30차 및 최종 보스 10%입니다. 화상·부식·방어력 감소는 그대로 적용됩니다.</p>
 <p>피격 시 반 칸, 50차부터 한 칸이 닳고 0.5초간 무적입니다. 지원 탭에서 심장 조립소(J)를 설치하면 5~10웨이브마다 기계 심장을 받습니다. 빨간 하트와 합쳐 최대 12칸이며 기계 심장이 먼저 소모됩니다. 빨간 하트는 본진이나 의무소(C) 근처에서 회복하세요.</p>
-<p>7차마다 중간 보스가 출격합니다. 70차까지는 7의 배수 차수 방어 후 정비 중 M 또는 상인 버튼으로 거래하세요. 세트 진행도는 획득 모듈에서 확인할 수 있습니다. 50차에는 변이에 따른 군주가 나타납니다. 동쪽 붉은샛에 진입해 최종 보스를 격파하세요. 100차까지 버티면 최종 보스가 체력과 건물·병력 대상 공격력 2배로 직접 진격합니다.</p>
+<p>7차마다 중간 보스가 출격합니다. 35차까지는 7의 배수 차수 방어 후 정비 중 M 또는 상인 버튼으로 거래하세요. 세트 진행도는 획득 모듈에서 확인할 수 있습니다. 30차에는 변이에 따른 군주가 나타납니다. 동쪽 붉은샛에 진입해 최종 보스를 격파하세요. 35차부터 경고가 뜨며 40차에는 최종 보스와 일반 적이 체력과 건물·병력 대상 공격력 2배로 직접 진격합니다.</p>
 <p>붉은샛에 먼저 진입해도 됩니다. 폭우의 낙뢰와 지진의 진원은 원으로 표시됩니다. 약제사를 제외하면 알약은 약 36% 확률로 능력치 하락을 일으킬 수 있습니다.</p>
   <p class="touchHelp">왼쪽 원을 밀어 이동하고 오른쪽 원을 밀어 연사하세요. 빈 땅을 탭해 본진을 설치하고 건설 메뉴에서 시설을 골라 배치하세요. 방벽은 드래그로 이어집니다. 취소 후 건물을 탭하면 강화·수리·철거·생산 메뉴가 열립니다. 전군 또는 드래그로 보병을 선택하고 지시를 누른 뒤 목표를 탭하세요. 정보에서 미니맵과 모듈을 확인하세요.</p><p>적이 떨어뜨린 알약·기어는 E로 줍고 Q로 사용합니다. 부대 선택 후 R을 누르고 지점을 지정하면 공격하며 이동합니다. Ctrl+숫자 1~3으로 부대 지정, Shift+숫자로 불러옵니다.</p><dl>
     <dt><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dt><dd>개척자 이동</dd>

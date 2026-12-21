@@ -391,3 +391,42 @@ aside section[hidden]{display:none!important}
 #revive:not([hidden]){position:absolute;z-index:12;left:50%;top:53%;transform:translate(-50%,-50%);white-space:nowrap;max-width:96%;font:inherit;font-weight:bold;background:#242031f7;box-shadow:0 4px 0 #0c121a;color:var(--gold);border:2px solid var(--gold);padding:12px 16px}
 #revive:disabled{opacity:.95;color:#eee;border-color:#768797}
 #revive:not(:disabled):hover{background:#325148}
+#stats{pointer-events:auto;touch-action:none;cursor:move;user-select:none}
+#hangar,#mineRank,#report,#teamToast,#liveGraph,#ranking{font-family:Ash,monospace}
+#hangar{padding:12px;border:1px solid #486665;background:#112327;margin:10px 0}
+#hangar summary{color:#9bf4dc;cursor:pointer}
+#pets{display:grid;grid-template-columns:repeat(auto-fit,minmax(119px,1fr));gap:5px}
+#pets button{font:12px Ash,monospace;line-height:1.65;color:#ffde95}
+#pets canvas{display:block;margin:auto;width:56px;image-rendering:pixelated}
+#pets button[aria-pressed=true],#petRoll{background:#295549;border-color:#86ffd2}
+#petResult,#sigil,#mineRank,#petQty{color:#ffd872}
+#fab{font-size:12px;width:100%;margin:6px 0}#odds{color:#96acba}
+#liveGraph,#teamToast:not(:empty){max-width:min(235px,58vw);padding:9px;overflow-wrap:anywhere;background:#0c131bec;margin:4px 0;color:#c7fbea;line-height:1.5}
+#liveGraph{font-size:11px;width:205px}#teamToast{font-size:13px;pointer-events:none}
+.bar{background:linear-gradient(90deg,#385679 var(--pct),#141e28 var(--pct));padding:7px;margin:4px 0;text-shadow:1px 1px #111;text-align:left}
+.bar.mine{background:linear-gradient(90deg,#216752 var(--pct),#141e28 var(--pct))}
+#report{text-align:center;width:min(420px,94vw);border:1px solid #b3524f;background:radial-gradient(ellipse at 50% 0,#512729,#10141e 64%)}
+#report.victory{background:linear-gradient(#174236,#0c161f);border-color:#55ba9e}
+#report::backdrop{background:#07070cd9}#report h2{font-size:30px}#sigil{font-size:48px;animation:shatter .7s ease-out}
+@keyframes shatter{0%{transform:scale(3) rotate(-40deg);opacity:0}65%{transform:scale(.8);filter:drop-shadow(0 0 20px #ff8f70)}}
+#ranking{background:#0a0e14;width:min(540px,95vw);padding:18px}#ranking h2{font-size:30px}
+#rankModes{flex-wrap:wrap}#rankModes button{white-space:nowrap;font-size:13px;padding:7px}
+#mineRank{padding:18px 12px;border:1px solid #225966;background:#0c2024;border-radius:12px;font-size:17px;margin:14px 0}
+#rankSearch{width:72%;padding:9px;background:#181c21;color:white;border:1px solid #293445}
+#reverse[aria-pressed=true]{color:gold}
+#leaders.cores,#leaders.honors{list-style:none;padding:0}
+#leaders.cores li{background:linear-gradient(110deg,#182c31,#112127);border-radius:9px;margin:6px 0;padding:14px 10px}
+#leaders.cores b,#leaders.honors span{color:#5bdfed}
+#leaders.cores .myScore{outline:1px solid #72f9b6}
+#leaders.honors li{border:1px solid #896e35;text-align:center;padding:22px;margin:12px 0;color:#adb7bc;background:linear-gradient(#1e1a12,#12141a);border-radius:14px}
+#leaders.honors li:nth-child(2){border-color:#306977;background:linear-gradient(#0d282e,#12141a)}
+#leaders.honors li:last-child{border-color:#743d51;background:linear-gradient(#291723,#12141a)}
+#leaders.honors strong,#leaders.honors span{display:block;margin:7px;font-size:20px}
+#leaders.honors strong{color:#ffdd8c}
+#photo{max-width:100%;display:block;font-size:12px;margin:8px 0}
+#messages img{display:block;max-width:100%;max-height:220px;object-fit:contain}
+#sigil{position:relative;line-height:1}#sigil canvas{image-rendering:pixelated;width:116px}#sigil i{position:absolute;width:5px;height:5px;left:50%;top:45%;background:#ff805e}
+#leaders.cores li[data-pos="1"]{border:1px solid #ad842b;color:#ffcd58}
+#leaders.cores li[data-pos="2"]{border:1px solid #8193a4;color:#d6e7f8}
+#leaders.cores li[data-pos="3"]{border:1px solid #995638;color:#ffb679}
+#report{max-height:92dvh;overflow:auto}#rankSearch{max-width:68%}

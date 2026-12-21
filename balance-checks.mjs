@@ -53,15 +53,15 @@ assert(Math.hypot(boss.x-boss.home.x,boss.y-boss.home.y)<16);
 assert(boss.hp>damaged&&boss.returning);
 const healed=boss.hp;b.damage(rail,boss,5000,true,'impact');assert.equal(boss.hp,healed);
 assert(b.restricted('turret',x-14,y));assert(b.restricted('wall',x-10,y));
-s.wave=79;siege(b);
-assert(s.enemies.some(u=>u.boss==='sentinel'&&u.wave===79));
-console.log('Boss retreat, regeneration, tower immunity and wave 79 passed');
+s.wave=35;siege(b);
+assert(s.enemies.some(u=>u.boss==='sentinel'&&u.wave===35));
+console.log('Boss retreat, regeneration, tower immunity and wave 35 passed');
 
 // Opening aid changes wave budgets and incoming wall damage only.
 for(const players of [1,2,3,4]){
  const game=new Battle(null,{players,coop:players>1,wide:players>1}),run=game.state;
  run.others=Array.from({length:players-1},()=>({...run.hero}));
- for(const wave of [4,7,8,9,10,11,15,19,20,21,50,79]){
+ for(const wave of [4,7,8,9,10,11,15,19,20,21,30,39,40]){
    run.wave=wave-1;run.next=0;run.unresolved=[];run.pending=[];run.enemies=[];
    game.rush();
    const original=run.bases.reduce((sum,base)=>sum+Math.round((base.id<=-4?.52:1)*(1+.55*(players-1))*Math.min(players>1?24:40,3+wave*2+(base.id===-2?2:0)+(wave%4===0?6:0))),0);

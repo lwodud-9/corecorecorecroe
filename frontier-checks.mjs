@@ -11,12 +11,12 @@ function game(level=0){
 for(const level of [0,1,2,4]){
  const b=game(level),s=b.state;
  s.wave=7;siege(b);assert(s.enemies.some(u=>u.boss));s.enemies=[];
- s.wave=50;siege(b);
+ s.wave=30;siege(b);
  assert.equal(s.enemies[0].boss,['abyss','dawn','heart','heart'][Math.min(3,level)]);
  s.enemies=[];const c=s.bases.find(t=>t.id===-2);
  s.hero.x=c.x-75;s.hero.y=c.y;siege(b);assert.equal(c.boss,level>=2?'eclipse':'flux');
  const {hp,power}=c;
- s.wave=100;invasion(b);assert(s.march&&c.hp===hp*2&&c.power===power*2);assert(s.enemies.includes(c));
+ s.wave=40;invasion(b);assert(s.march&&c.hp===hp*2&&c.power===power*2);assert(s.enemies.includes(c));
  s.hero.x=304;s.hero.y=528;
  const x=c.x;for(let i=0;i<150;i++)tick(b);
  assert(c.x<x&&s.status==='playing');c.hp=0;tick(b);assert.equal(s.status,'won');
@@ -36,5 +36,5 @@ for(let i=0;i<8;i++){
  let rolls=[0,(i+.5)/11,.99];b.random=()=>rolls.shift();s.pocket.push('알약');b.use();
  const after=[s.hero.maxHp,b.stats().rate,b.stats().range,b.stats().speed][i%4];assert(i<4?after>before:after<before);
 }
-assert.equal(Object.keys(classes).length,12);assert.equal(Object.keys(modules).length,140);
+assert.equal(Object.keys(classes).length,12);assert.equal(Object.keys(modules).length,150);
 console.log('Boss stages, invasion, movement, victory, weather, pills and minimum mutation passed');
