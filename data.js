@@ -280,6 +280,11 @@ combos.push(
  ['유성 궤도','comet','laser','세 갈래 광선 주기 6회 → 4회'],
  ['증원 작전','convoy','squad','공세마다 목재 30 추가']
 );
+export const aidRoles={
+ warden:'구조 후 동료 무적 5초',chemist:'동료를 체력 ⅔로 구조',
+ tracker:'4칸 이내 구조',captain:'구조 재사용 35초',
+ builder:'구조 시 가장 가까운 손상 건물 내구도 +100'
+};
 export const classes={
  weaver:['직조사',120,'색실 쌍탄으로 시작 · 교차 사격 특화'],
  reaper:['월광 사냥꾼',190,'관통 낫으로 시작 · 체력이 절반 이하면 매번 낫 발사'],
@@ -379,3 +384,15 @@ for(const [id,tier,name,desc,icon] of [
 ]){
  arsenal[id]=expansion[id]=[tier,name,desc,icon];modules[id]={tier,name,desc};
 }
+
+// Optional relics never enter the automatic drops or paid assembly pool.
+export const curses=Object.fromEntries([
+ ['riftEye','D','깨진 초점','4번째 사격마다 관통탄 5발 추가 · 사거리 −25%','183c7edb7e3c18'],
+ ['tilt','D','나사 풀린 총열','연사 +50% · 조준이 좌우로 흔들림','060c1932664c18'],
+ ['milkFog','C','백색 포말','연사 4배 · 위력 32%, 불규칙한 산탄','183c7e5a7e663c'],
+ ['orbitSaw','C','목 없는 위성','회전 칼날 두 발 추가 · 이동속도 −20%','183e65db53fc18'],
+ ['duskCrown','B','침묵의 왕관','공격력 2배 · 연사 −30%','81423c7e5a7e3c'],
+ ['shortSun','B','꺼져가는 항성','탄환 반경 +5, 공격력 +80% · 사거리 −40%','4218bd7ebd1842'],
+ ['redOath','A','붉은 맹약','공격력 3배 · 피격 피해 2배','66ffdb7e3c1818'],
+ ['lastLight','A','마지막 등대','매 3번째 사격에 관통 광선 8개 · 이동속도 −30%','183c5a18ff183c']
+].map(([id,tier,name,desc,icon])=>[id,{tier,name,desc,icon}]));

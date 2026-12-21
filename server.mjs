@@ -120,9 +120,9 @@ const server=createServer(async(req,res)=>{
       }
       if(!['grant','kick','ban','unban'].includes(action)||typeof target!=='string'||target===user.name||
          !/^[가-힣a-zA-Z0-9_]{2,16}$/.test(target)||typeof request!=='string'||!/^[a-f0-9-]{36}$/.test(request))return fail('대상 또는 작업을 확인하세요.');
-      if(action==='grant'&&(!Number.isSafeInteger(amount)||amount<=0))return fail('지급량은 양의 정수만 가능합니다.');
+      if(action==='grant'&&(!Number.isSafeInteger(amount)||amount===0))return fail('0이 아닌 정수를 입력하세요.');
       const result=await record('manage',user.name,{action,target,amount,request});
-      if(!result.ok)return fail('변경하지 못했습니다. 계정 목록을 확인하세요.');
+      if(!result.ok)return fail(result.error||'변경하지 못했습니다. 계정 목록을 확인하세요.');
       if(action==='ban'||action==='kick'){
         db.prepare('DELETE FROM sessions WHERE name=?').run(target);
         party.disconnect(target,action==='kick'?'관리자가 접속을 종료했습니다.':'관리자가 계정 이용을 정지했습니다.');

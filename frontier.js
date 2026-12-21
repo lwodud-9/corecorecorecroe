@@ -1,6 +1,12 @@
 const skies=['폭우','질풍','지진','폭염','유성우','자기 폭풍'];
 const skyNear=(u,v,d)=>Math.hypot(u.x-v.x,u.y-v.y)<d;
 export const monarchs={
+ riders:['황혼의 기수','#cf8aff','fan dash beam ring'],
+ emberKnight:['화염 기사','#ff7d4e','dash fan dash'],
+ rimeKnight:['서리 기사','#74ffff','beam ring beam'],
+ galeKnight:['폭풍 기사','#88ec99','spiral fan dash'],
+ umbra:['적월 산양','#ff416a','beam ring beam fork'],
+ omega:['오메가 사탄','#f36833','beam spiral fan blink ring'],
  ram:['철갑 산군','#d89652','dash ring dash fan'],
  eye:['흑요 감시자','#bb87ff','beam fan beam ring'],
  wasp:['독침 여왕','#a7e96c','fan dash fan ring'],
@@ -12,18 +18,21 @@ export const monarchs={
  eclipse:['대식의 황제','#fa375a','dash beam ring fan dash ring beam']
 };
 export function bossKind(level,wave,final=false){
- if(final)return level>=2?'eclipse':'flux';
+ if(final)return level>=5?'umbra':level===4?'riders':level>=2?'eclipse':'flux';
  if(wave===35)return 'sentinel';
  if(wave===30)return ['abyss','dawn','heart'][Math.min(2,level)];
  const pool=['ram','eye','wasp',...['abyss','dawn'].slice(0,level)];
  return pool[(wave/7-1)%pool.length];
 }
-function crownBoss(s,t,final){
- const lv=s.rules.clears||0,kind=bossKind(lv,s.wave,final);
+function crownBoss(s,t,final,forced){
+ const lv=s.rules.clears||0,kind=forced||bossKind(lv,s.wave,final);
  const [title,tint,pattern]=monarchs[kind];
  const hp=Math.round((final?23500:s.wave===35?37000:s.wave===30?23000:1150+s.wave*175)*(1+.27*lv)*(1+.6*((s.rules.players||1)-1)));
  Object.assign(t,{boss:kind,title,tint,pattern:pattern.split(' '),maxHp:hp,hp,cool:.35,wind:null,cycle:0,power:final?30+lv*4:s.wave===30?48+4*lv:17+s.wave*.44+lv*2,range:275});
- if(final){s.red=true;t.zone='붉은샛';}
+ if(final){
+   t.stage=1;t.finalForm=true;
+   if(kind==='riders')t.hp=t.maxHp=Math.round(t.hp*1.65);
+   s.red=true;t.zone='붉은샛';}
 }
 export function siege(b){
  const s=b.state;
@@ -71,7 +80,7 @@ export function weather(b,dt){
    b.effects.push({kind:'burst',r:p.r,x:p.x,y:p.y,life:.27,color:'#93ffff'});
    if(p.quake){const t=s.buildings.find(v=>v.id===p.quake&&v.type!=='core');if(t)t.hp=0;}
    else{
-     for(const t of s.enemies)if(skyNear(t,p,p.r))t.hp-=p.meteor?140:70;
+     for(const t of s.enemies)if(skyNear(t,p,p.r))t.hp=Math.max(t.stage===1?t.maxHp/2:0,t.hp-(p.meteor?140:70));
      if(!p.meteor)for(const t of [s.hero,...(s.others||[]),...s.friends])if(t.hp>0&&skyNear(t,p,p.r)&&!(t.safe>s.time)){if(t.type==='hero')b.hurtHero(t);else t.hp-=18;}
      b.effects.push({kind:'beam',x:p.x-38,y:p.y-410,tx:p.x,ty:p.y,color:'#baffff',r:5,life:.17});
    }
@@ -96,7 +105,9 @@ export function invasion(b){
  const base=s.bases.find(v=>v.id===-2);
  if(!base)return;
  s.bases=s.bases.filter(u=>u!==base);b.grid();
- crownBoss(s,base,true);
+ if(!base.finalForm)crownBoss(s,base,true);
+ for(const v of s.enemies)if(v.master===base.id){v.master=s.id;v.march=true;}
+ 
  base.id=s.id++;base.type='heavy';base.march=s.march=true;
  base.maxHp*=2;base.hp=base.maxHp;base.power*=2;base.speed=84;base.wave=40;base.returning=false;delete base.home;
  s.enemies.push(base);
@@ -105,4 +116,77 @@ export function invasion(b){
  }
  for(const order of s.pending)if(order.base===-2)order.home={x:base.x,y:base.y,id:-2,hp:1};
  b.floatText(s.hero,'최후의 진격 · 적 전력 두 배','#ff6655');
+}
+
+// Reuse the fort, squad and terrain for the night siege. Keep campaign wave
+// intact so survival scores and mutation progress cannot be counted twice.
+const nightOrder=['ram','eye','wasp','abyss','dawn','heart','flux','eclipse','umbra','omega'];
+export function crossGate(b,enter){
+ const s=b.state;if(!s.portal)return;
+ s.portal=false;
+ if(!enter){s.status='won';return;}
+ s.dark=0;s.march=false;s.bases=[];s.unresolved=[];s.pending=[];s.enemies=[];s.bolts=[];
+ s.sky=null;s.skyEnd=0;s.strikes=[];s.counter=null;b.shots=[];b.clearTeamShots?.();s.market=null;s.vote=null;s.delayed=false;
+ s.restUntil=s.next=s.time+30;b.grid();
+ const core=s.buildings.find(u=>u.type==='core');
+ core.hp=core.maxHp;
+ for(const h of [s.hero,...s.others||[]]){
+   h.hp=h.maxHp;h.safe=s.time+4;
+   h.x=core.x;h.y=core.y;
+   for(let k=0;k<24;k++){
+     const x=(core.x>>5)+Math.round(2*Math.cos(k)),y=(core.y>>5)+Math.round(2*Math.sin(k));
+     if(b.passable(x,y,true)){h.x=x*32+16;h.y=y*32+16;break;}
+   }
+ }
+}
+function rift(b,core,n){
+ const distances=b.field(core.x>>5,core.y>>5,true);
+ for(let j=0;j<240;j++){
+   const a=n*2.4+j*.39,r=14-Math.floor(j/24);
+   const x=(core.x>>5)+Math.round(r*Math.cos(a)),y=(core.y>>5)+Math.round(r*Math.sin(a));
+   if(b.passable(x,y)&&b.passable(x-1,y)&&distances[y*b.state.cols+x]>=0)return {x:x*32+16,y:y*32+16};
+ }
+ return {x:b.state.hero.x,y:b.state.hero.y};
+}
+export function nightSiege(b,core){
+ const s=b.state;
+ if(!core||s.unresolved.length||s.dark>=10)return;
+ const n=s.dark+1;
+ s.rift??=rift(b,core,n);
+ if(s.time<s.next)return;
+ const gate=s.rift,kind=nightOrder[n-1],wave=100+n;
+ if(!b.spawn(gate,'enemies','heavy')){s.rift=null;return;}
+ const boss=s.enemies.at(-1);
+ crownBoss(s,boss,n>=7,kind);
+ boss.wave=wave;boss.march=true;boss.speed=65;boss.zone='다크룸';
+ boss.maxHp=boss.hp=Math.round((n===10?72000:n>=7?19000+(n-7)*4000:3500+n*1250)*(1+.45*(s.rules.players-1||0)+.18*(s.rules.clears||0)));
+ boss.power=20+n*2;
+ s.dark=n;s.rift=null;s.delayed=false;s.unresolved=[wave];s.lastWave=s.time;
+ const flanks=[gate,rift(b,core,n+1),rift(b,core,n+2)];
+ for(let i=0;i<10+3*n;i++)if(b.spawn(flanks[i%3],'enemies',['runner','heavy','gyro','caster','echoBot'][i%5],i)){
+   const v=s.enemies.at(-1);v.wave=wave;v.hp=v.maxHp*=2+n*.48;v.cool=i*.09;v.speed*=.9+(i%6)*.04;
+ }
+}
+export function bossStages(b){
+ const s=b.state;
+ for(const u of s.enemies.concat(s.bases)){
+   if(!u.finalForm||u.hp<=0)continue;
+   if(u.boss==='riders'&&u.stage===1&&!u.escort){
+     u.escort=true;b.floatText(u,'세 기사를 쓰러뜨려 봉인 해제',u.tint);
+     for(const [i,kind] of ['emberKnight','rimeKnight','galeKnight'].entries()){
+       if(b.spawn(u,'enemies','heavy',i+1)){
+         const v=s.enemies.at(-1);crownBoss(s,v,false,kind);
+         v.hp=v.maxHp=Math.round(u.maxHp*.11);v.speed=79;v.master=u.id;v.wave=u.wave;v.march=u.march;
+       }
+     }
+   }
+   if(u.boss==='riders')u.locked=u.stage===1&&u.hp<=u.maxHp*.5&&s.enemies.some(v=>v.master===u.id&&v.hp>0);
+   if(u.stage===2||u.hp>u.maxHp*.5)continue;
+   if(u.locked)continue;
+   u.stage=2;u.wind=null;u.dash=0;u.cool=1.1;u.cycle=0;
+   u.title=({flux:'천면인마 · 잔상의 무도',eclipse:'대식의 황제 · 검은 만찬',riders:'침묵의 해일',umbra:'적월 산양 · 핏빛 성흔',omega:'오메가 사탄 · 종언의 왕좌'})[u.boss];
+   u.tint=({riders:'#59e2ff',flux:'#cf9dff',eclipse:'#ff9a47',omega:'#ffcc52',umbra:'#ff284f'})[u.boss];
+   b.effects.push({kind:'burst',x:u.x,y:u.y,r:120,life:.25,color:u.tint});
+   b.floatText(u,'Ⅱ · '+u.title,u.tint);
+ }
 }

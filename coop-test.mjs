@@ -32,6 +32,6 @@ for(let n=2;n<=4;n++){
    w.items.reviveKit=1;w.hero.hp=0;b.tick(1/30,new Set());
    assert(w.hero.hp>0);assert(!w.items.reviveKit);assert(s.ore>=2500);
  }
- s.bases=[];s.enemies=s.enemies.filter(e=>!e.march);b.tick(1/30,new Set());assert.equal(s.status,'won');
+ s.bases=[];s.enemies=s.enemies.filter(e=>!e.march);b.tick(1/30,new Set());if(s.portal)b.chooseGate(false);assert.equal(s.status,'won');
  console.log(n,'ok');
 }

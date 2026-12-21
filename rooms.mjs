@@ -4,11 +4,11 @@ import {Battle} from './sim.js';
 import {encodeMotion} from './stream.js';
 import {flock,assistWing} from './wing.js';
 import {advance} from './combat.js';
-import {classes,buildings,troops,inMap,wallPath} from './data.js';
+import {modules,classes,buildings,troops,inMap,wallPath} from './data.js';
 const send=(p,v)=>{if(p.ws.readyState===1)p.ws.send(JSON.stringify(v));};
 const tell=(p,msg)=>send(p,{msg});
 const broadcast=(r,v)=>r.players.forEach(p=>send(p,v));
-const roster=r=>broadcast(r,{room:r.code,names:r.players.map(p=>p.name+' · '+classes[p.role][0]+' · 변이 '+(p.clears+1))});
+const roster=r=>broadcast(r,{room:r.code,superHard:!!r.players[0]?.superHard,names:r.players.map(p=>p.name+' · '+classes[p.role][0]+' · 변이 '+(p.clears+1))});
 const privateKeys=['hero','items','pocket','effectsUntil','rewards'];
 function asPlayer(b,p,fn){
  if(!p.index)return fn();
@@ -44,7 +44,7 @@ export function launch(r){
  r.players.forEach((p,i)=>p.index=i);
  const [host,...guests]=r.players;
  const clears=Math.min(...r.players.map(p=>p.clears||0));
- const b=r.game=new Battle(null,{coop:true,wide:true,players:r.players.length,clears,role:host.role}),s=b.state;
+ const b=r.game=new Battle(null,{coop:true,expedition:true,superHard:!!host.superHard,wide:true,players:r.players.length,clears,role:host.role}),s=b.state;
  s.hero.tag=host.name;s.hero.pet=host.pet;host.hero=s.hero;s.others=[];
  s.freeMill=r.players.some(p=>p.role==='hero');
  const spot=b.planSpot('core');
@@ -61,6 +61,8 @@ export function launch(r){
    b.specialist(h,p.items);
    if(role==='captain'){b.spawn(s.buildings[0],'friends','guard');b.spawn(s.buildings[0],'friends','soldier',1);}
  }
+ b.clearTeamShots=()=>{for(const p of guests)p.shots=[];};
+ b.teamGear=h=>r.players.find(a=>a.hero===h)?.items;
  b.teamItems=()=>guests.filter(p=>!p.left).map(p=>p.items);
  b.teamWave=()=>{for(const p of guests)if(!p.left)asPlayer(b,p,()=>{
    b.waveItem();if(p.role==='chemist')s.pocket.push('알약');
@@ -207,10 +209,11 @@ const point=v=>v&&Number.isFinite(v.x)&&Number.isFinite(v.y)&&inMap(Math.floor(v
 // Lock one ballot per wave. The preparation timer caps idle resource farming.
 export function ballot(r,p,m){
  const s=r.game.state;
- if(s.march||s.wave>=40||s.unresolved.length||s.status!=='playing'){
+ if(s.portal)return false;
+ if(s.march||(s.dark==null&&s.wave>=40)||s.unresolved.length||s.status!=='playing'){
    s.vote=null;return true;
  }
- const wave=s.wave+1;
+ const wave=s.dark!=null?101+s.dark:s.wave+1;
  const v=s.vote?.wave===wave?s.vote:(s.vote={wave,yes:[],locked:false});
  if(v.locked)return true;
  v.yes=v.yes.filter(id=>r.players.some(a=>a.hero.id===id));
@@ -226,6 +229,11 @@ export function ballot(r,p,m){
 }
 function act(r,p,m){
  const b=r.game,s=b.state,a=m.action,h=p.hero;
+ if(s.portal){
+   if(a==='gate'&&!p.index&&typeof m.enter==='boolean'){b.chooseGate(m.enter);r.paused=false;}
+   return;
+ }
+ if(a==='curse')return b.decideCurse(m.id,m.yes===true);
  if(a==='summon')return ballot(r,p,m);
  if(['pause','defer'].includes(a)){
    if(p.index)return tell(p,'방장만 조절할 수 있습니다');
@@ -234,7 +242,27 @@ function act(r,p,m){
    if(a==='defer')b.postpone();
    return;
  }
- if(a==='ping'){s.ping={x:h.x,y:h.y,until:s.time+5};broadcast(r,{msg:p.name+' · 내 위치 확인!'});return;}
+ if(a==='ping'){
+   if(p.lastPing&&Date.now()-p.lastPing<600)return;
+   p.lastPing=Date.now();
+   const label=['공격','방어','집결'].includes(m.label)?m.label:'내 위치 확인';
+   const {x,y}=point(m)?m:h;
+   s.ping={x,y,label,until:s.time+5};broadcast(r,{msg:p.name+' · '+label+'!'});return;
+ }
+ if(a==='rescue'&&h.hp>0){
+   const reach=p.role==='tracker'?129:65;
+   const ally=r.players.find(v=>v.hero.hp<=0&&Math.hypot(v.hero.x-h.x,v.hero.y-h.y)<=reach);
+   if(!ally)return tell(p,'쓰러진 동료 '+(reach>>5)+'칸 이내로 이동하세요');
+   if(h.rescueUntil>s.time)return tell(p,'구조 대기 '+Math.ceil(h.rescueUntil-s.time)+'초');
+   const v=ally.hero;
+   v.hp=Math.ceil(v.maxHp/(p.role==='chemist'?15:30))*10;v.safe=s.time+(p.role==='warden'?5:2);v.recovery=0;v.x=h.x;v.y=h.y;
+   if(p.role==='builder'){
+     const repair=b.nearest(h,s.buildings.filter(t=>t.hp<t.maxHp),Infinity);
+     if(repair)repair.hp=Math.min(repair.maxHp,repair.hp+100);
+   }
+   h.rescueUntil=s.time+(p.role==='captain'?35:60);h.rescues=(h.rescues||0)+1;
+   return broadcast(r,{msg:p.name+' → '+ally.name+' 구조 완료'});
+ }
  if(a==='revive'){
    const err=revive(r,p,m.cost);
    if(err)return tell(p,err);
@@ -311,7 +339,7 @@ export function rooms(server,allowed,lookup,scoreRun){
        if(!room||room.game||room.players.length>=4||user&&room.players.some(v=>v.name===user.name))return send(p,{bye:'코드, 정원, 중복 접속 또는 진행 여부를 확인하세요.'});
        p.compact=m.compact===1;p.stream=p.compact&&m.stream===2;p.logged=!!user;p.clears=Number.isSafeInteger(m.clears)?Math.max(0,Math.min(m.clears,999)):0;
        if(Number.isInteger(m.pet)&&flock[m.pet])p.pet=m.pet;
-       p.index=room.players.length;p.room=room;p.role=typeof m.role==='string'&&Object.hasOwn(classes,m.role)?m.role:'hero';
+       p.superHard=m.superHard===true;p.index=room.players.length;p.room=room;p.role=typeof m.role==='string'&&Object.hasOwn(classes,m.role)?m.role:'hero';
        p.name=user?.name||'손님#'+randomInt(1000,10000);room.players.push(p);
        send(p,{host:!p.index,self:p.name});return roster(room);
      }
@@ -333,7 +361,20 @@ export function rooms(server,allowed,lookup,scoreRun){
      }
      if(m.action==='resync'){p.frame=-1;p.landRev=-1;p.inflight=[];}
      r.dirty=true;
-     asPlayer(r.game,p,()=>act(r,p,m));
+     const b=r.game,s=b.state;
+     if(m.action==='give'&&!s.portal&&p.hero.hp>0){
+       const to=r.players.find(v=>v!==p&&v.hero.id===m.to&&v.hero.hp>0),id=m.id;
+       const items=p.index?p.items:s.items;
+       if(!to||typeof id!=='string'||!Object.hasOwn(modules,id)||!items[id]||['heart','reviveKit'].includes(id))return tell(p,'전달할 모듈 또는 동료를 확인하세요');
+       if(--items[id]===0)delete items[id];
+       asPlayer(b,to,()=>b.takeItem({id,reason:p.name+' 전달'}));
+       return tell(p,to.name+'에게 '+modules[id].name+' 전달');
+     }
+     const before=[s.ore,s.wood,s.metal];
+     asPlayer(b,p,()=>act(r,p,m));
+     for(const [i,k] of ['ore','wood','metal'].entries()){
+       const spent=before[i]-s[k];if(spent>0)p.hero[k+'Used']=(p.hero[k+'Used']||0)+spent;
+     }
     }catch{ws.close();}
    });
  });
@@ -348,7 +389,7 @@ export function rooms(server,allowed,lookup,scoreRun){
      if(!r.game)continue;
      try{
        for(const p of r.players)if(Date.now()-p.last>650)p.keys.clear();
-       if(!r.paused&&ballot(r)){
+       if(!r.paused&&r.game.state.status==='playing'&&ballot(r)){
          const s=r.game.state;
          if(s.unresolved.length&&!s.march)s.next=Math.max(s.next,s.time+1);
          r.game.tick(1/30,r.players[0].keys);
@@ -364,7 +405,7 @@ export function rooms(server,allowed,lookup,scoreRun){
          r.dirty=false;
        }
        if(done){
-         const s=r.game.state,score=(s.status==='won'?5000:0)+100*(s.wave-s.unresolved.length)+s.kills;
+         const s=r.game.state,score=(s.status==='won'?5000:0)+100*(s.wave-(s.dark==null?s.unresolved.length:0))+s.kills;
          for(const p of r.players)if(p.logged)scoreRun(p.name,score,s.status==='won',Math.floor(s.time));
          end(r);
        }

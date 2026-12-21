@@ -24,7 +24,7 @@ for(let i=0;i<40;i++){
  b.damage(s.hero,core,100,true,'impact');
  assert(Math.abs(hp-core.hp-100*(1-b.shield()))<.01);
  s.wave=1;s.next=0;tick(b);
- assert.equal(s.enemies.length,s.bases.length);
+ assert.equal(s.enemies.filter(u=>u.master==null).length,s.bases.length);
  const shield=b.shield();s.bases[0].hp=0;tick(b);assert(b.shield()<shield);
 }
 const w=create('warden'),s=w.state;

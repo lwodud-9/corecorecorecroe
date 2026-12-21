@@ -1,8 +1,8 @@
 import {assistWing} from './wing.js';
-import {weather,siege,invasion} from './frontier.js';
+import {weather,siege,invasion,crossGate,nightSiege,bossStages} from './frontier.js';
 import {localTargets,inflict,slowFactor,shards,advance,volley,hostile,enemyFire} from './combat.js';
 import {nextStep} from './routes.js';
-import {relics,loadouts,equipped,expansion,training,frontCount,arsenal,size,width,height,index,inMap,terrainAt,generateMap,buildings,tiles,modules,resources,combos,troops,dimensions,wildMap} from './data.js';
+import {curses,relics,loadouts,equipped,expansion,training,frontCount,arsenal,size,width,height,index,inMap,terrainAt,generateMap,buildings,tiles,modules,resources,combos,troops,dimensions,wildMap} from './data.js';
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const cell=(value)=>Math.floor(value/size);
 const center=(value)=>value*size+size/2;
@@ -120,6 +120,12 @@ export class Battle {
     if(s.wave>70)s.market=null;
     if(s.market)for(const offer of s.market.offers)if(!offer.sold)offer.cost=merchantPrice(s.wave,offer.id);
     for(const base of s.bases)if(base.boss)base.home??={x:base.x,y:base.y};
+    if(saved&&!s.rules.trial)for(const u of s.bases.concat(s.enemies)){
+      if(u.boss&&(u.id===-2||u.march)&&!u.finalForm&&s.dark==null){
+        u.finalForm=true;u.stage=1;
+        if(u.hp<u.maxHp/2)u.stage=2;
+      }
+    }
     s.wood??=120;
     s.metal??=70;
     s.deadline??=s.time+25;
@@ -332,7 +338,7 @@ export class Battle {
     const completed=loadouts.filter(([, ,ids])=>ids.includes(id)&&s.items[id]===1&&equipped(s.items,ids));
     s.rewards.push({id,reason:cache.reason,formed:completed.map(v=>v[1]).join(' · ')});
     if(completed.length)this.floatText(s.hero,completed[0][1]+' 완성','#ffdb73');
-    return modules[id].name+' 획득';
+    return (modules[id]||curses[id]).name+' 획득';
   }
   openMarket(){
     const s=this.state,base=s.buildings.find(v=>v.type==='core');
@@ -374,10 +380,10 @@ export class Battle {
     const m=this.state.items;
     const moving=this.state.hero.moving&&m.boots&&m.feather;
     return {
-      damage:(23+5*(m.giant||0)+3*(m.needle||0)+8*(m.hammer||0)+5*Math.max(0,(m.echo||0)-1))*(this.state.hero.moving?1:1+.45*(m.static||0)),
-      boost:1+.25*(m.crown||0),speed:133*(1+(this.state.hero.stridePlus||0)/100)*(this.state.effectsUntil.fast>this.state.time?1.5:1)*(1+.15*(m.boots||0)),
-      rate:(1+(this.state.hero.haste||0)/100)*(this.state.hero.hp<this.state.hero.maxHp/2?1+.7*(m.reserve||0):1)*(this.state.effectsUntil.rapid>this.state.time?2:1)*(1+.35*(m.pulse||0)+(moving?.4:0)+(!this.state.hero.moving&&m.static&&m.pulse?.5:0))/.37,
-      range:210+(this.state.hero.reachPlus||0)+40*(m.needle||0)+(this.state.hero.role==='tracker'?90:0)+75*(m.lens||0),velocity:320*(1+.25*(m.needle||0)+.3*(m.feather||0))
+      damage:(m.redOath?3:1)*(m.milkFog?.32:1)*(m.shortSun?1.8:1)*(m.duskCrown?2:1)*(23+5*(m.giant||0)+3*(m.needle||0)+8*(m.hammer||0)+5*Math.max(0,(m.echo||0)-1))*(this.state.hero.moving?1:1+.45*(m.static||0)),
+      boost:1+.25*(m.crown||0),speed:133*(m.orbitSaw?.8:1)*(m.lastLight?.7:1)*(1+(this.state.hero.stridePlus||0)/100)*(this.state.effectsUntil.fast>this.state.time?1.5:1)*(1+.15*(m.boots||0)),
+      rate:(m.milkFog?4:1)*(m.tilt?1.5:1)*(m.duskCrown?.7:1)*(1+(this.state.hero.haste||0)/100)*(this.state.hero.hp<this.state.hero.maxHp/2?1+.7*(m.reserve||0):1)*(this.state.effectsUntil.rapid>this.state.time?2:1)*(1+.35*(m.pulse||0)+(moving?.4:0)+(!this.state.hero.moving&&m.static&&m.pulse?.5:0))/.37,
+      range:(m.riftEye?.75:1)*(m.shortSun?.6:1)*(210+(this.state.hero.reachPlus||0)+40*(m.needle||0)+(this.state.hero.role==='tracker'?90:0)+75*(m.lens||0)),velocity:320*(1+.25*(m.needle||0)+.3*(m.feather||0))
     };
   }
   reach(b){
@@ -504,7 +510,8 @@ export class Battle {
   hurtHero(h){
     const s=this.state;
     if(h.hp<=0||h.safe>s.time)return false;
-    const loss=s.wave>=50?20:10;
+    const owner=h===s.hero?s.items:this.teamGear?.(h);
+    const loss=(s.wave>=50?20:10)*(owner?.redOath?2:1);
     const shield=Math.min(h.machine||0,loss);
     h.machine=(h.machine||0)-shield;
     h.hp=Math.max(0,h.hp-loss+shield);
@@ -560,7 +567,8 @@ export class Battle {
         power*=1-this.shield();
       }
       if(turret&&b.boss)power*=.1;
-      const dealt=Math.max(0,Math.min(b.hp,power));b.hp-=dealt;
+      const floor=b.stage===1?b.maxHp*.5:0;
+      const dealt=Math.max(0,Math.min(b.hp-floor,power));b.hp-=dealt;
       if(allied)this.credit(source,dealt);
       this.floatText(b,Math.ceil(dealt),allied?'#ffdf96':'#ff786c');
       if(buildings[source.type]?.gun)source.damage+=dealt;
@@ -585,6 +593,7 @@ export class Battle {
     const dx=Number(keys.has('arrowright'))-Number(keys.has('arrowleft'));
     const dy=Number(keys.has('arrowdown'))-Number(keys.has('arrowup'));
     const s=this.state,m=s.items;
+    if(!m.mark&&!m.pilot)delete hero.cursor;
     if((m.mark||m.pilot)&&(dx||dy||hero.cursor)){
       const p=hero.cursor??={x:hero.x,y:hero.y};
       const st=this.stats(),step=dt*235*(m.mark&&m.lens?1.4:1)/(Math.hypot(dx,dy)||1);
@@ -610,8 +619,21 @@ export class Battle {
     const posts=this.state.bases.filter(v=>v.type==='outpost'&&v.hp>0).length;
     return .15*Math.min(4,posts)+.036*Math.max(0,posts-4);
   }
+  offerCurse(){
+    const h=this.state.hero;
+    if(h.curse||h.hp<=0)return;
+    const pool=Object.keys(curses).filter(k=>!this.state.items[k]);
+    if(pool.length)h.curse=pool[Math.floor(this.random()*pool.length)];
+  }
+  decideCurse(id,yes){
+    const h=this.state.hero;
+    if(!id||id!==h.curse||h.hp<=0||!Object.hasOwn(curses,id))return;
+    delete h.curse;
+    if(yes)this.takeItem({id,reason:'저주 계약'});
+  }
   waveItem(){
     const s=this.state;
+    if(!s.rules.trial&&s.wave>0&&s.wave%5===0)this.offerCurse();
     if(!s.wave||s.wave%3)return;
     const roll=s.rules.trial?((s.wave*77+13)%101)/101:this.random();
     const tier=roll<.04?'A':roll<.2?'B':roll<.58?'C':'D';
@@ -666,7 +688,7 @@ export class Battle {
   }
   bossRecovery(u,dt){
     const s=this.state;
-    if(!u.boss||u.hp<=0)return;
+    if(!u.boss||u.hp<=0||u.stage===1&&u.hp<=u.maxHp*.5)return;
     if(u.hp<(u.lastHealth??u.maxHp)-.001)u.lastWound=s.time;
     const resting=u.home&&!u.march&&distance(u,u.home)<65&&s.time-(u.lastWound??s.time)>4;
     if(u.hp<u.maxHp){
@@ -775,6 +797,15 @@ export class Battle {
         const fast=s.kills-(s.lastKills||0)>=.75*(s.lastCount||1);
         pressure=loss>60||home.hp/home.maxHp<.55||s.hero.hp<45?.75:fast&&loss<=0?1.25:1;
       }
+      if(s.rules.superHard&&home){
+        const guns=s.buildings.filter(v=>v.type!=='core'&&buildings[v.type].gun);
+        const walls=s.buildings.filter(v=>v.type==='wall');
+        const threat=s.friends.length>guns.length*2?'gyro':walls.length>guns.length*4?'siegebot':guns.length?'sniperBot':'runner';
+        const strength=v=>[...guns,...walls].reduce((a,g)=>a+((g.x-home.x)*(v.x-home.x)+(g.y-home.y)*(v.y-home.y)>0?g.level*(g.type==='wall'?1:4):0),0);
+        const weak=s.bases.slice().sort((a,b)=>strength(a)-strength(b))[0];
+        s.counter={id:weak?.id,type:threat,label:({gyro:'병력 밀집 · 회전탄',siegebot:'성벽 집중 · 공성병',sniperBot:'포대 집중 · 저격병',runner:'빈틈 침투 · 돌격병'})[threat]};
+        pressure=1.25+Math.min(.5,(s.kills-(s.lastKills||0))/Math.max(1,s.lastCount||1)*.35);
+      }
       if(pressure!==(s.pressure??1))s.metrics.changes++;
       s.pressure=pressure;s.lastHP=home?.hp;s.lastKills=s.kills;s.lastCount=0;
       s.unresolved.push(wave);
@@ -785,7 +816,7 @@ export class Battle {
         const flank=base.id<=-4;
         if(flank&&wave<2)continue;
         const sizePerBase=s.rules.trial?2+wave:Math.min(s.rules.coop?24:40,3+wave*2+(base.id===-2?2:0)+surge);
-        const count=Math.round((flank?.52:1)*scale*sizePerBase);
+        const count=Math.round((base.id===s.counter?.id?1.45:1)*(flank?.52:1)*scale*sizePerBase);
         s.lastCount+=count;
         for(let i=0;i<count;i++){
           let type='raider';
@@ -802,6 +833,7 @@ export class Battle {
             if(wave>=9&&i%16===9)type='gyro';
             if(wave>=12&&i%17===11)type='echoBot';
           }
+          if(s.counter&&i%3===0)type=s.counter.type;
           s.pending.push({wave,base:base.id,type,i,at:s.time+.45*i+(i>=Math.ceil(count/2)?3:0)});
         }
       }
@@ -855,9 +887,10 @@ export class Battle {
     if(s.others)for(const h of s.others)light(h,visible);
     for(const u of s.friends)light(u,visible);
   }
+  chooseGate(enter){crossGate(this,enter);}
   tick(dt,keys){
     const s=this.state;
-    if(s.status!=='playing')return;
+    if(s.status!=='playing'||s.portal)return;
     s.time+=dt;
     if(s.rules.trial&&!s.built&&s.time+1e-8>=s.deadline){s.status='lost';s.timeout=true;return;}
     const hero=s.hero,core=s.buildings.find(u=>u.type==='core');
@@ -903,7 +936,9 @@ export class Battle {
         }
       }
     }
-    this.rush();invasion(this);weather(this,dt);siege(this);
+    if(s.dark!=null)nightSiege(this,core);
+    else{this.rush();invasion(this);weather(this,dt);siege(this);}
+    bossStages(this);
     for(const base of s.bases){
       if(base.hp<=0)continue;
       base.cool=(base.cool??0)-dt;
@@ -1027,6 +1062,7 @@ export class Battle {
     s.enemies=s.enemies.filter(u=>u.hp>0);
     s.unresolved=s.unresolved.filter(wave=>{
       if(s.pending.some(o=>o.wave===wave)||s.enemies.some(u=>u.wave===wave))return true;
+      if(s.dark!=null){s.next=s.restUntil=s.time+25;s.ore+=this.share(400);s.wood+=this.share(80);}
       if(!s.rules.trial&&s.wave===wave){
         const weekly=wave%7===0;
         s.next=Math.max(s.next,s.time+(weekly?105:30));
@@ -1051,7 +1087,15 @@ export class Battle {
     }
     this.teamRevive?.(core);
     if((hero.hp<=0&&!s.others?.some(h=>h.hp>0))||(s.built&&!s.buildings.some(u=>u.type==='core')))s.status='lost';
-    else if((s.rules.trial&&s.time>=300)||(!s.bases.some(u=>u.type==='enemycore')&&!s.enemies.some(v=>v.boss&&(v.wave===30||v.wave===35||v.march))))s.status='won';
+    else if(s.dark!=null){
+      if(s.dark===10&&!s.unresolved.length){s.trueEnd=true;s.status='won';}
+    }
+    else if((s.rules.trial&&s.time>=300)||(!s.bases.some(u=>u.type==='enemycore')&&!s.enemies.some(v=>v.boss&&(v.wave===30||v.wave===35||v.march)))){
+      if(core&&core.hp>0&&!s.rules.trial&&s.rules.expedition&&this.random()<.6){
+        s.portal=true;s.vote=null;s.unresolved=[];s.pending=[];s.market=null;
+      }else s.status='won';
+    }
+    if(s.status==='lost'&&s.dark!=null){s.darkLost=true;s.status='won';}
     for(const e of this.effects)e.life-=dt;
     this.effects=this.effects.filter(e=>e.life>0);
     this.reveal();

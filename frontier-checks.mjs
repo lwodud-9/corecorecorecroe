@@ -14,12 +14,13 @@ for(const level of [0,1,2,4]){
  s.wave=30;siege(b);
  assert.equal(s.enemies[0].boss,['abyss','dawn','heart','heart'][Math.min(3,level)]);
  s.enemies=[];const c=s.bases.find(t=>t.id===-2);
- s.hero.x=c.x-75;s.hero.y=c.y;siege(b);assert.equal(c.boss,level>=2?'eclipse':'flux');
+ s.hero.x=c.x-75;s.hero.y=c.y;siege(b);assert.equal(c.boss,level===4?'riders':level>=2?'eclipse':'flux');
  const {hp,power}=c;
  s.wave=40;invasion(b);assert(s.march&&c.hp===hp*2&&c.power===power*2);assert(s.enemies.includes(c));
  s.hero.x=304;s.hero.y=528;
  const x=c.x;for(let i=0;i<150;i++)tick(b);
- assert(c.x<x&&s.status==='playing');c.hp=0;tick(b);assert.equal(s.status,'won');
+ assert(c.x<x&&s.status==='playing');for(const rider of s.enemies)if(rider.master===c.id)rider.hp=0;
+ c.hp=0;tick(b);assert.equal(s.status,'won');
 }
 for(let test=0;test<12;test++)for(let n=2;n<=4;n++){
  const r={players:Array.from({length:n},(_,index)=>({index,name:'P'+index,role:'hero',keys:new Set(),clears:index===1?1:5}))};
