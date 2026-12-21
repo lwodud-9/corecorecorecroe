@@ -1725,7 +1725,14 @@ function expeditionUI(s){
  if(screen.open||document.querySelector('dialog[open]'))return;
  keys.clear();screen.dataset.id=id;
  $('curseName').innerHTML=glyph(id)+entry.tier+' · '+entry.name;
- $('curseDesc').textContent=entry.desc+(online?' · 팀 전투는 계속됩니다.':'');
+ const [benefit,...cost]=entry.desc.split(' · ');
+ const desc=$('curseDesc');
+ desc.replaceChildren();
+ for(const [label,value] of [['효과',benefit],['대가',cost.join(' · ')]]){
+   const line=document.createElement('span');
+   line.textContent=label+'　'+value;desc.append(line);
+ }
+ if(online)desc.append('팀 전투는 계속됩니다.');
  screen.showModal();
 }
 function gateChoice(enter){

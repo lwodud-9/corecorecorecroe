@@ -2,7 +2,7 @@ import {assistWing} from './wing.js';
 import {weather,siege,invasion,crossGate,nightSiege,bossStages} from './frontier.js';
 import {localTargets,inflict,slowFactor,shards,advance,volley,hostile,enemyFire} from './combat.js';
 import {nextStep} from './routes.js';
-import {curses,relics,loadouts,equipped,expansion,training,frontCount,arsenal,size,width,height,index,inMap,terrainAt,generateMap,buildings,tiles,modules,resources,combos,troops,dimensions,wildMap} from './data.js';
+import {pactStats,curses,relics,loadouts,equipped,expansion,training,frontCount,arsenal,size,width,height,index,inMap,terrainAt,generateMap,buildings,tiles,modules,resources,combos,troops,dimensions,wildMap} from './data.js';
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const cell=(value)=>Math.floor(value/size);
 const center=(value)=>value*size+size/2;
@@ -385,12 +385,12 @@ export class Battle {
   stats(){
     const m=this.state.items;
     const moving=this.state.hero.moving&&m.boots&&m.feather;
-    return {
+    return pactStats(m,this.state.hero,{
       damage:(m.redOath?3:1)*(m.milkFog?.32:1)*(m.shortSun?1.8:1)*(m.duskCrown?2:1)*(23+5*(m.giant||0)+3*(m.needle||0)+8*(m.hammer||0)+5*Math.max(0,(m.echo||0)-1))*(this.state.hero.moving?1:1+.45*(m.static||0)),
       boost:1+.25*(m.crown||0),speed:133*(m.orbitSaw?.8:1)*(m.lastLight?.7:1)*(1+(this.state.hero.stridePlus||0)/100)*(this.state.effectsUntil.fast>this.state.time?1.5:1)*(1+.15*(m.boots||0)),
       rate:(m.milkFog?4:1)*(m.tilt?1.5:1)*(m.duskCrown?.7:1)*(1+(this.state.hero.haste||0)/100)*(this.state.hero.hp<this.state.hero.maxHp/2?1+.7*(m.reserve||0):1)*(this.state.effectsUntil.rapid>this.state.time?2:1)*(1+.35*(m.pulse||0)+(moving?.4:0)+(!this.state.hero.moving&&m.static&&m.pulse?.5:0))/.37,
       range:(m.riftEye?.75:1)*(m.shortSun?.6:1)*(210+(this.state.hero.reachPlus||0)+40*(m.needle||0)+(this.state.hero.role==='tracker'?90:0)+75*(m.lens||0)),velocity:320*(1+.25*(m.needle||0)+.3*(m.feather||0))
-    };
+    });
   }
   reach(b){
     const m=this.state.items;

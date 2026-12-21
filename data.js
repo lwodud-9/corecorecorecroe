@@ -430,3 +430,48 @@ export function awardBreach(profile,s){
  return true;
 }
 combos.push(['검은 서리','coalMoon','frost','먹빛 달이 적을 빙결시킵니다.'],['잔불의 종','sinkBell','ember','침몰종의 감속파가 점화하고 위력이 50% 증가합니다.']);
+
+// The preview and the stat calculation use the same multipliers.
+const pactLabels={damage:'공격력',rate:'연사',range:'사거리',velocity:'탄속',speed:'이동속도'};
+export const pacts=[
+ ['rustNail','D','휘어진 대못','3회마다 적 4명을 관통하는 못','083e1c181c0c06',{velocity:.85}],
+ ['widowThread','D','과부의 실패','짝수 사격마다 좌우로 굽이치는 실탄','7e243c183c247e',{damage:.9}],
+ ['blindSpot','D','등 뒤의 눈','후방으로 빙결탄 추가','004238c7384200',{range:.85}],
+ ['ashPipe','D','재떨이','4회마다 짧은 화염 산탄 5발','042810007e663c',{rate:.9}],
+ ['bentCoin','D','반쪽짜리 동전','3회마다 4번 튕기는 쌍탄','3c424c4854423c',{speed:.92}],
+ ['tinToe','D','양철 구두','', '303030347e427e',{speed:1.27,velocity:.75}],
+ ['longFuse','D','젖은 화약','', '1028043c52663c',{range:1.5,rate:.8}],
+ ['saltGlass','D','소금 유리','', '7e6246321c180c',{velocity:1.65,damage:.87}],
+ ['forkTongue','C','갈라진 혀','사격마다 양쪽에서 휘어 들어오는 독니 2발','814224185a2424',{damage:.78}],
+ ['chainedHand','C','수갑 찬 손','2회마다 양옆으로 귀환 칼날','24429966429966',{speed:.85}],
+ ['graveMoth','C','무덤나방','4회마다 가장 가까운 적을 향해 매혹탄 3발','8142a57e5a9981',{rate:.85}],
+ ['coldWake','C','얼음 장례','이동 사격 2회마다 뒤에 시한 폭탄 설치','18423c5a24667e',{range:.8}],
+ ['tollGate','C','통행세','5회마다 좌우에서 쏟아지는 평행 광선 4줄','7e425a5a5a4281',{damage:.8}],
+ ['spoolGun','C','녹슨 태엽','4회마다 시간차로 회전하는 전기탄 6발','1c225d514d221c',{velocity:.7}],
+ ['dryWell','C','마른 우물','','7e42427e665a42',{damage:1.65,velocity:.65}],
+ ['heavyBoot','C','납으로 된 신발','','606060707c7e55',{rate:1.65,speed:.78}],
+ ['stillLung','B','멎은 숨','정지 사격마다 전방 관통 광선','18425a5a5a6600',{damage:.76}],
+ ['wolfHour','B','늑대의 시간','이동 사격마다 유도 칼날 2개','81c3665a3c1808',{rate:.75}],
+ ['lostEcho','B','빈 방의 메아리','이전 사격 위치에서 직전 방향으로 폭발탄','7c445c545e027e',{range:.74}],
+ ['blackSnow','B','검은 눈보라','5회마다 12방향 빙결탄을 나선형으로 발사','183c5a995a3c18',{speed:.8}],
+ ['stingClock','B','열세 시','13회마다 3중 원형 탄막 39발','3c42519145423c',{damage:.75}],
+ ['splinterSun','B','부서진 태양','3회마다 파편을 뿜는 거대 불덩이','81243cdb3c2481',{rate:.77}],
+ ['emptyMag','B','빈 탄창','','7e424a424a423c',{rate:2.25,damage:.6}],
+ ['redTide','A','홍수의 서약','3회마다 전방을 휩쓰는 붉은 광선 7줄','081c3e7f55aa55',{rate:.68}],
+ ['whiteGrave','A','백색 묘지','6회마다 가까운 적 최대 5곳에 시차 폭격','183c187e1818ff',{speed:.75}],
+ ['mirrorCourt','A','거울 재판','짝수 사격마다 전방에서 역방향 관통탄 7발','7e425a66665a7e',{damage:.66}],
+ ['thornSaint','A','가시 성자','4회마다 돌아오는 파편 칼날 6개','99245aa55a2499',{range:.65}],
+ ['stormDebt','A','폭풍의 빚','4회마다 최대 5개 적을 향해 번개 광선','0e1c387c183060',{damage:.72}],
+ ['openJaw','A','끝없는 식욕','사격마다 근거리 폭발탄 3발','c3a581005a423c',{range:.55}],
+ ['blackHeart','A','검은 맥박','체력 절반 이하에서 공격력 3배','0066dbbd663c18',{rate:.75}]
+];
+for(const [id,tier,name,effect,icon,stats] of pacts){
+ const labels=Object.entries(stats).map(([k,x])=>pactLabels[k]+(x>1?' +':' −')+Math.round(Math.abs(x-1)*100)+'%');
+ const benefit=effect||labels.shift();
+ curses[id]={tier,name,icon,stats,desc:benefit+' · '+labels.join(', ')};
+}
+export function pactStats(m,h,stats){
+ for(const [id,,,,,mods] of pacts)if(m[id])for(const key in mods)stats[key]*=mods[key];
+ if(m.blackHeart&&h.hp<=h.maxHp*.5)stats.damage*=3;
+ return stats;
+}

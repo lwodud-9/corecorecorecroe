@@ -503,3 +503,6 @@ aside section[hidden]{display:none!important}
 #breachBook p{margin:6px 0;color:#daceef}
 #breachPrize b,#breachBook b{color:#ffe7a2}
 #breachPrize .glyph,#breachBook .glyph{color:#74fada;margin:0 24px 13px 0}
+#contract{max-height:94dvh;overflow:auto}
+#curseDesc span{display:block;padding:9px 10px;margin:6px 0;text-align:left;line-height:1.5;background:#101525;color:#93f7d5;border-left:3px solid}
+#curseDesc span+span{color:#ff9d9a;background:#280f20}

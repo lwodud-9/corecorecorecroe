@@ -31,19 +31,19 @@ function turn(p,a,step){
  const angle=t+Math.max(-step,Math.min(step,Math.atan2(Math.sin(a-t),Math.cos(a-t))));
  p.dx=Math.cos(angle);p.dy=Math.sin(angle);
 }
-function ray(b,u,a,len,r,color,power,hostile=false){
+function ray(b,u,a,len,r,color,power,hostile=false,origin=u){
  const s=b.state,dx=Math.cos(a),dy=Math.sin(a);
  const candidates=hostile?[...s.buildings,...s.friends,s.hero,...(s.others||[])]:[...s.enemies,...s.bases];
  for(let d=0;d<len;d+=4){
-   const x=Math.floor((u.x+dx*d)/32),y=Math.floor((u.y+dy*d)/32);
+   const x=Math.floor((origin.x+dx*d)/32),y=Math.floor((origin.y+dy*d)/32);
    if(!b.ground(x,y)){len=d;break;}
    if(hostile&&b.byCell.get(index(x,y))?.id>0){len=Math.min(len,d+21);break;}
  }
  for(const v of candidates){
-   const x=v.x-u.x,y=v.y-u.y,t=x*dx+y*dy;
+   const x=v.x-origin.x,y=v.y-origin.y,t=x*dx+y*dy;
    if(v.hp>0&&t>=0&&t<=len&&Math.abs(x*dy-y*dx)<=r+9)b.damage(u,v,power,!hostile,'impact');
  }
- b.effects.push({kind:'beam',x:u.x,y:u.y,tx:u.x+dx*len,ty:u.y+dy*len,color,r,life:.18});
+ b.effects.push({kind:'beam',x:origin.x,y:origin.y,tx:origin.x+dx*len,ty:origin.y+dy*len,color,r,life:.18});
 }
 export function volley(b){
  const s=b.state,h=s.hero,m=s.items,st=b.stats(),a=h.aim+(m.tilt?Math.sin(s.time*13)*.42:0)+(m.milkFog?(b.random()-.5)*1.22:0);
@@ -170,8 +170,49 @@ export function volley(b){
  if(m.scissor)for(const k of [-1,1])shoot(a-k*.23,.8*m.scissor,{x:h.x-k*19*Math.sin(a),y:h.y+k*19*Math.cos(a),pierce:2,color:'#84ffe1'});
 
  const pair=[-1,1];
- const aimList=m.relay||m.eclipseRay||m.tide?[...s.enemies,...s.bases]:[];
+ const aimList=m.relay||m.eclipseRay||m.tide||m.graveMoth||m.whiteGrave||m.stormDebt?[...s.enemies,...s.bases]:[];
  const lock=b.nearest(h,aimList,st.range+60);
+ // Contract attacks only trigger on a direct shot, never from fragments.
+ if(m.rustNail&&n%3===0)shoot(a,1.1,{pierce:4,r:3,slow:1.75,color:'#d79162'});
+ if(m.widowThread&&n%2===0)for(const k of pair)shoot(a,.5,{wave:k*1.3,color:'#c09dff'});
+ if(m.blindSpot)shoot(a+Math.PI,.65,{freeze:true,color:'#7cdaff'});
+ if(m.ashPipe&&n%4===0)for(let j=-2;j<=2;j++)shoot(a+.3*j,.65,{left:105,ignite:true,color:'#ff9248'});
+ if(m.bentCoin&&n%3===0)for(const k of pair)shoot(a+.43*k,.8,{bounce:4,color:'#ffe08c'});
+ if(m.forkTongue)for(const k of pair)shoot(a+.53*k,.63,{bend:-k*.87,venom:true,color:'#c4ff44'});
+ if(m.chainedHand&&n%2===0)for(const k of pair)shoot(a+k*tau/4,.88,{knife:true,pierce:3,color:'#e382ad'});
+ if(m.graveMoth&&lock&&n%4===0)for(let j=-1;j<=1;j++)shoot(Math.atan2(lock.y-h.y,lock.x-h.x)+j*.29,.85,{charm:true,r:7,color:'#ff8bdd'});
+ if(m.coldWake&&h.moving){
+   h.wakeCount=(h.wakeCount||0)+1;
+   if(h.wakeCount%2===0)shoot(a,1.65,{impactTime:.66,warhead:true,r:8,color:'#7ffaff'});
+ }
+ if(m.tollGate&&n%5===0)for(const k of [-2,-1,1,2])ray(b,h,a,st.range,5,'#ffdc96',st.damage*1.2,false,{x:h.x-22*k*Math.sin(a),y:h.y+22*k*Math.cos(a)});
+ if(m.spoolGun&&n%4===0)for(let j=0;j<6;j++)shoot(a+j*tau/6,.75,{delay:.055*j,electric:true,color:'#a8a7ff'});
+ if(m.stillLung&&!h.moving)ray(b,h,a,st.range,5,'#d5fff9',st.damage*1.15);
+ if(m.wolfHour&&h.moving)for(const k of pair)shoot(a+k*.56,.85,{hunt:true,knife:true,r:6,color:'#c983ef'});
+ if(m.lostEcho){
+   if(h.echoOrigin)shoot(h.echoOrigin.a,.78,{x:h.echoOrigin.x,y:h.echoOrigin.y,warhead:true,color:'#fa9170'});
+   h.echoOrigin={a,x:h.x,y:h.y};
+ }
+ if(m.blackSnow&&n%5===0)for(let j=0;j<12;j++)shoot(a+j*tau/12,.75,{freeze:true,bend:1,delay:.03*j,color:'#86dfff'});
+ if(m.stingClock&&n%13===0)for(let j=0;j<39;j++){
+   const layer=Math.floor(j/13);
+   shoot(a+j*tau/13+layer*.16,.8,{delay:layer*.15,pierce:1,color:['#ffce73','#ff744d','#ff4479'][layer]});
+ }
+ if(m.splinterSun&&n%3===0)shoot(a,1.8,{r:15,ignite:true,crystal:true,color:'#ff8442'});
+ if(m.redTide&&n%3===0)for(let j=-3;j<=3;j++)ray(b,h,a+j*.245,st.range*1.2,6,'#ff395a',st.damage*1.45);
+ if(m.whiteGrave&&n%6===0||m.stormDebt&&n%4===0){
+   const close=aimList.filter(t=>t.hp>0&&dist(h,t)<=st.range).sort((u,v)=>dist(h,u)-dist(h,v)).slice(0,5);
+   close.forEach((t,i)=>{
+     if(m.whiteGrave&&n%6===0)shoot(a,2.2,{x:t.x,y:t.y,impactTime:.21+i*.11,warhead:true,r:9,color:'#ffeedd'});
+     if(m.stormDebt&&n%4===0)ray(b,h,Math.atan2(t.y-h.y,t.x-h.x),st.range,5,'#bc92ff',st.damage*2.5);
+   });
+ }
+ if(m.mirrorCourt&&n%2===0)for(let j=-3;j<=3;j++){
+   const d=a+j*.18;
+   shoot(d+Math.PI,.7,{x:h.x+st.range*.82*Math.cos(d),y:h.y+st.range*.82*Math.sin(d),pierce:3,color:'#b9ffff'});
+ }
+ if(m.thornSaint&&n%4===0)for(let j=0;j<6;j++)shoot(a+j*tau/6,.82,{knife:true,crystal:true,r:6,color:'#caef71'});
+ if(m.openJaw)for(const j of [-1,0,1])shoot(a+j*.43,.55,{warhead:true,left:Math.min(95,st.range),r:7,color:'#ff7145'});
  if(m.loom)for(const i of m.wavegun?[-2,-1,1,2]:pair)shoot(a+.08*i,.52*m.loom,{wave:i,color:i>0?'#ff75c4':'#65fff7'});
  if(m.sickle&&(n%2===0||m.returner||h.role==='reaper'&&h.hp<h.maxHp/2))shoot(a,1.45*m.sickle,{r:12,pierce:10,bend:n%2?.4:-.4,blade:true,color:'#d3baff'});
  if(m.relay&&lock&&n%(h.role==='oracle'&&!h.moving?2:3)===0){
@@ -282,9 +323,9 @@ export function advance(b,dt,extra=false){
    if(p.returning)turn(p,Math.atan2(h.y-p.y,h.x-p.x),10);
    else{
      if(m.guide&&h.firing)turn(p,h.aim,dt*7*m.guide);
-     if(m.seeker){
+     if(m.seeker||p.hunt){
        const t=b.nearest(p,targets.filter(v=>!p.hits.includes(v.id)),m.sprint?300:150);
-       if(t)turn(p,Math.atan2(t.y-p.y,t.x-p.x),dt*(p.seekFast?18:6)*m.seeker);
+       if(t)turn(p,Math.atan2(t.y-p.y,t.x-p.x),dt*(p.seekFast||p.hunt?18:6)*(m.seeker||1));
      }
      if(p.bend)turn(p,Math.atan2(p.dy,p.dx)+p.bend*dt*2,1);
      if(p.wave)turn(p,Math.atan2(p.dy,p.dx)+dt*10*p.wave*Math.cos(p.travel/24),1);
@@ -327,12 +368,12 @@ export function advance(b,dt,extra=false){
        }
        if(p.crystal)shards(b,t,p.power*.52,m.nest?12:7,t.id);
        if(p.electric)ray(b,t,Math.atan2(p.dy,p.dx),120,3,'#8cefff',p.power*(m.chain?1:.5));
-       if(m.ember||p.ignite||m.toxin)t.dotOwner=h.id;
+       if(m.ember||p.ignite||m.toxin||p.venom)t.dotOwner=h.id;
        if(m.ember||p.ignite)t.burn=3;
 
        if(m.coinShot&&b.random()<(m.drill?.5:.25))s.ore+=b.share(4*m.coinShot);
        if(m.nest&&!p.fragment)shards(b,t,p.power*.36*m.nest,4,t.id);
-       if(m.toxin)t.acid=5;
+       if(m.toxin||p.venom)t.acid=5;
        if(m.toxin&&m.auger)inflict(t,'fracture',4,h);
        if(m.blast){
          const radius=m.gravity?80:50;
