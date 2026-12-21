@@ -9,6 +9,8 @@ const directions=[[1,0],[-1,0],[0,1],[0,-1]];
 const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
 
 const aggroRadius={runner:134,heavy:126,raider:108,caster:164,sniperBot:192};
+// Fade the opening aid out over waves 11–20. Keep club trials comparable.
+const openingAid=s=>s.rules.trial?0:clamp((20-s.wave)/10,0,1);
 const heartLimit=240;
 function capHearts(h){
   h.maxHp=Math.min(heartLimit,h.maxHp);
@@ -514,6 +516,7 @@ export class Battle {
     const mods=this.state.items;
     if(target.type==='hero'&&!this.hurtHero(target))return;
     if(!allied&&target.level)damage*=target.type==='wall'?.75**(mods.bark||0):.8**(mods.plating||0);
+    if(!allied&&target.type==='wall'&&target.level)damage*=1-.30*openingAid(this.state);
     if(allied&&target.boss&&target.id===-2&&buildings[source.type]?.gun)return;
     if(allied&&target.id<0){
       damage*=1+.4*(mods.auger||0);
@@ -754,10 +757,14 @@ export class Battle {
       if(pressure!==(s.pressure??1))s.metrics.changes++;
       s.pressure=pressure;s.lastHP=home?.hp;s.lastKills=s.kills;s.lastCount=0;
       s.unresolved.push(wave);
+      const aid=openingAid(s),guests=s.others?.length||0;
+      const scale=pressure*(1+.55*guests)*(s.rules.double?2:1)*(1-aid*(s.rules.coop?.30:.20));
+      const surge=wave%4===0?6-3*aid:0;
       for(const base of s.bases){
         const flank=base.id<=-4;
         if(flank&&wave<2)continue;
-        const count=Math.round((flank?.52:1)*pressure*(1+.55*(s.others?.length||0))*(s.rules.double?2:1)*(s.rules.trial?2+wave:Math.min(s.rules.coop?24:40,3+wave*2+(base.id===-2?2:0)+(wave%4===0?6:0))));
+        const sizePerBase=s.rules.trial?2+wave:Math.min(s.rules.coop?24:40,3+wave*2+(base.id===-2?2:0)+surge);
+        const count=Math.round((flank?.52:1)*scale*sizePerBase);
         s.lastCount+=count;
         for(let i=0;i<count;i++){
           let type='raider';

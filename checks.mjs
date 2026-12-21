@@ -25,7 +25,7 @@ for(const n of [0,2,4]){
 const c=new Battle();
 c.build('core',10,16);
 step(c,30*86.5);
-assert.equal(c.state.enemies.length,17);
+assert.equal(c.state.enemies.length,14);
 const save=JSON.parse(JSON.stringify(c.state));
 const loaded=new Battle(save);
 assert.equal(loaded.state.deadline,25);

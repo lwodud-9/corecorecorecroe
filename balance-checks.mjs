@@ -56,3 +56,29 @@ assert(b.restricted('turret',x-14,y));assert(b.restricted('wall',x-10,y));
 s.wave=79;siege(b);
 assert(s.enemies.some(u=>u.boss==='sentinel'&&u.wave===79));
 console.log('Boss retreat, regeneration, tower immunity and wave 79 passed');
+
+// Opening aid changes wave budgets and incoming wall damage only.
+for(const players of [1,2,3,4]){
+ const game=new Battle(null,{players,coop:players>1,wide:players>1}),run=game.state;
+ run.others=Array.from({length:players-1},()=>({...run.hero}));
+ for(const wave of [4,7,8,9,10,11,15,19,20,21,50,79]){
+   run.wave=wave-1;run.next=0;run.unresolved=[];run.pending=[];run.enemies=[];
+   game.rush();
+   const original=run.bases.reduce((sum,base)=>sum+Math.round((base.id<=-4?.52:1)*(1+.55*(players-1))*Math.min(players>1?24:40,3+wave*2+(base.id===-2?2:0)+(wave%4===0?6:0))),0);
+   if(wave>=20)assert.equal(run.lastCount,original);
+   else assert(run.lastCount<original);
+   if(wave===9)assert.equal(run.lastCount,[0,70,119,192,281][players]);
+   delete run.items.bark;delete run.items.plating;
+   for(const type of ['wall','core']){
+     const target={type,level:1,x:100,y:50,hp:190};
+     game.damage(run.hero,target,100,false,'red');
+     assert.equal(Math.round(target.hp),90+(type==='wall'?3*Math.max(0,Math.min(10,20-wave)):0));
+   }
+ }
+}
+{
+ const trial=new Battle(null,{trial:true}),wall={type:'wall',level:1,x:10,y:10,hp:190};
+ trial.state.wave=8;trial.state.next=0;trial.rush();
+ assert.equal(trial.state.lastCount,33);
+ trial.damage(trial.state.hero,wall,100,false,'red');assert.equal(wall.hp,90);
+}
