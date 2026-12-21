@@ -686,7 +686,7 @@ export class Battle {
   postpone(){
     const s=this.state;
     if(s.rules.trial||!s.built||s.delayed)return false;
-    s.next+=30;if(s.market)s.restUntil=s.next;s.delayed=true;return true;
+    s.next=Math.max(s.next,s.time)+30;if(s.market)s.restUntil=s.next;s.delayed=true;return true;
   }
   aura(u,type){
     let level=0;
@@ -775,7 +775,7 @@ export class Battle {
     const s=this.state;
     if(!s.rules.trial&&s.wave%7===0&&s.unresolved.includes(s.wave)){s.next=Math.max(s.next,s.time+1);}
     
-    if(!s.march&&s.time>=s.next){
+    if(!s.march&&s.time>=s.next&&(!s.vote||s.vote.locked)){
       s.market=null;
       const wave=++s.wave;
       s.lastWave=s.time;s.delayed=false;
@@ -918,7 +918,9 @@ export class Battle {
     }
     const foes=[...s.enemies,...s.bases];
     const turretTargets=s.rules.trial?foes:s.enemies.concat(s.bases.filter(v=>v.boss));
-    for(const key of Object.keys(resources))s[key]+=this.income(key)*dt;
+    if(!s.vote||s.vote.locked||s.time<s.next){
+      for(const key of Object.keys(resources))s[key]+=this.income(key)*dt;
+    }
     for(const b of s.buildings){
       b.hp=Math.min(b.maxHp,b.hp+(3*(s.items.alloy??0)+(b.type==='wall'&&s.items.timber&&s.items.alloy?6:0))*dt);
       if((s.hero.role==='builder'||s.others?.some(h=>h.role==='builder'))&&buildings[b.type].gun&&b.type!=='core')b.hp=Math.min(b.maxHp,b.hp+2*dt);

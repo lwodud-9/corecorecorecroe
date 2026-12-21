@@ -154,7 +154,7 @@ export function nightSiege(b,core){
  if(!core||s.unresolved.length||s.dark>=10)return;
  const n=s.dark+1;
  s.rift??=rift(b,core,n);
- if(s.time<s.next)return;
+ if(s.time<s.next||s.vote&&!s.vote.locked)return;
  const gate=s.rift,kind=nightOrder[n-1],wave=100+n;
  if(!b.spawn(gate,'enemies','heavy')){s.rift=null;return;}
  const boss=s.enemies.at(-1);

@@ -236,6 +236,16 @@ export function ballot(r,p,m){
  }
  return s.next-s.time>1/30;
 }
+export function stepRoom(r){
+  if(!r.paused&&r.game.state.status==='playing'&&!r.game.state.portal){
+    // An outstanding vote gates wave starts, never the world clock or inputs.
+    ballot(r);
+    const s=r.game.state;
+    if(s.unresolved.length&&!s.march)s.next=Math.max(s.next,s.time+1);
+    r.game.tick(1/30,r.players[0].keys);
+    for(const p of r.players)p.held=(p.held||0)+1;
+  }
+}
 function act(r,p,m){
  const b=r.game,s=b.state,a=m.action,h=p.hero;
  if(s.portal){
@@ -399,12 +409,7 @@ export function rooms(server,allowed,lookup,scoreRun){
      if(!r.game)continue;
      try{
        for(const p of r.players)if(Date.now()-p.last>650)p.keys.clear();
-       if(!r.paused&&r.game.state.status==='playing'&&ballot(r)){
-         const s=r.game.state;
-         if(s.unresolved.length&&!s.march)s.next=Math.max(s.next,s.time+1);
-         r.game.tick(1/30,r.players[0].keys);
-         for(const p of r.players)p.held=(p.held||0)+1;
-       }
+       stepRoom(r);
        const done=r.game.state.status!=='playing';
        if(done||ticks%3===0){
          r.common=r.world=null;

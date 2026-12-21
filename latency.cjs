@@ -15,7 +15,7 @@ await a.addInitScript(delay=>{
  addEventListener('keydown',e=>{if('ws'.includes(e.key))window.records.push([performance.now(),window.drawn.at(-1)?.[1],e.key])})
 },+(process.env.DELAY||150));
 await a.route('http://localhost:8787/',async route=>{
- const res=await route.fetch(),body=(await res.text()).replace('draw(ctx,mini,terrain,battle,camera,ui);','window.drawn.push([performance.now(),battle.state.hero.y,battle.state.time]); draw(ctx,mini,terrain,battle,camera,ui);');
+ const res=await route.fetch(),body=(await res.text()).replace('draw(ctx,screenMini,terrain,battle,camera,ui);','window.drawn.push([performance.now(),battle.state.hero.y,battle.state.time]); draw(ctx,screenMini,terrain,battle,camera,ui);');
  await route.fulfill({response:res,body});
 });
 await a.goto('http://localhost:8787/');

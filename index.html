@@ -567,7 +567,7 @@ aside section[hidden]{display:none!important}
 <body>
 <header><div class="brand"><i>▰</i><div><small>ASHLAND • 01</small><h1>고아지키기</h1></div></div><div class="resources"><div><small><i id="res-ore"></i>광물</small><strong id="ore">0</strong><em id="income"></em></div><div><small><i id="res-wood"></i>목재</small><strong id="wood"></strong><em id="woodRate"></em></div><div><small><i id="res-metal"></i>합금</small><strong id="metal"></strong><em id="metalRate"></em></div><div><small>개척자</small><strong id="health">5 / 5</strong></div><div><small>웨이브</small><strong id="wave">대기 중</strong></div></div><div class="actions"><button id="speed">1×</button><button id="pause">일시정지</button><button id="help">조작법 · H</button><button id="menu">메뉴</button></div></header>
 <main><section class="map"><canvas id="field" width="768" height="512" aria-label="전장"></canvas><button id="revive" type="button" hidden></button><div id="radio" hidden><div id="teamToast"></div><div id="liveGraph" hidden></div><button id="damageToggle">딜량</button><button id="talk">팀 채팅</button><button id="ping">내 위치</button></div><button id="summon" hidden>공세 수락</button><div id="hazards"><div id="climate"></div><div id="bossBars"></div></div><div id="stats"></div><div class="map-top"><span>01 / 잿빛 변경</span><span id="alert" hidden></span><span id="clock">00:00</span></div><button id="trader" hidden>떠돌이 상인 · M</button><div id="planner"><button id="quick">추천 설치</button><button id="defer">공세 +30초</button></div><div id="tips"></div><div class="viewTools"><button id="zoom">1.0× 보기</button><button id="screen">전체화면</button><button id="consume">Q 사용</button><button id="pads">조작 설정</button></div>
-<progress id="rushBar" max="1" value="0"></progress><div id="item-preview" class="item-card" hidden></div><div id="toast" role="status"></div><div class="modal" id="overlay"><canvas id="sunset" width="480" height="270"></canvas><div class="dialog"><small>ASHLAND　 /　 잿빛 변경　 v2.3</small><h2 id="headline">고아지키기</h2><div id="hardNotice">슈퍼 하드 클리어　<b>+10,000 코어</b><small>캠프에서 선택 · 협동은 각자 지급</small></div><p id="intro">25초 안에 본진을 세우세요. 늦으면 추격대가 몰려옵니다. 전초기지를 점령해 보호막을 약화하고 동쪽 적 본진을 파괴하세요.</p><p id="sync">손님 · 기기 저장</p><div class="modal-actions"><button id="start">새 작전</button><button id="trial">동아리 · 5분 방어전</button><button id="resume">이어하기</button><button id="tutorial">조작법</button><button id="camp">캠프</button><button id="coop" hidden>친구와 협동 ↗</button><button id="scores" hidden>온라인 순위</button><button id="rank" hidden>로그인 · 회원가입</button></div></div></div></section>
+<progress id="rushBar" max="1" value="0"></progress><div id="item-preview" class="item-card" hidden></div><div id="toast" role="status"></div><div class="modal" id="overlay"><canvas id="sunset" width="480" height="270"></canvas><div class="dialog"><small>ASHLAND　 /　 잿빛 변경　 v2.3.1</small><h2 id="headline">고아지키기</h2><div id="hardNotice">슈퍼 하드 클리어　<b>+10,000 코어</b><small>캠프에서 선택 · 협동은 각자 지급</small></div><p id="intro">25초 안에 본진을 세우세요. 늦으면 추격대가 몰려옵니다. 전초기지를 점령해 보호막을 약화하고 동쪽 적 본진을 파괴하세요.</p><p id="sync">손님 · 기기 저장</p><div class="modal-actions"><button id="start">새 작전</button><button id="trial">동아리 · 5분 방어전</button><button id="resume">이어하기</button><button id="tutorial">조작법</button><button id="camp">캠프</button><button id="coop" hidden>친구와 협동 ↗</button><button id="scores" hidden>온라인 순위</button><button id="rank" hidden>로그인 · 회원가입</button></div></div></div></section>
 <aside><section><div class="section-title">전술 지도</div><canvas id="mini" width="192" height="128" aria-label="미니맵"></canvas></section><section><div class="section-title">현재 목표</div><p id="objective"></p></section><section><div class="section-title">선택 정보</div><div id="inspect">건물이나 병력을 선택하세요.</div></section><section><div class="section-title">획득 모듈</div><button id="fab">모듈 조립 · 광물 10,000</button><small id="odds">D 60% · C 30% · B 7% · A 3%</small><div id="links"></div><div id="loot"></div><div id="item-detail" class="item-card" hidden></div></section></aside>
 <section class="bar"><div class="section-title">건설 <span id="build-info"></span></div><div id="filters"></div><div id="build"></div><div class="controls">Space 정지 · T 추천 설치 · G 전군 · H 도움말</div></section><div id="touch"><button id="radar" aria-label="미니맵 확대 또는 축소" aria-pressed="false"><canvas id="miniTouch" width="192" height="128"></canvas></button>
   <div class="stick" id="walkPad"><span>이동</span><i></i></div>
@@ -2155,7 +2155,7 @@ function nightSiege(b,core){
  if(!core||s.unresolved.length||s.dark>=10)return;
  const n=s.dark+1;
  s.rift??=rift(b,core,n);
- if(s.time<s.next)return;
+ if(s.time<s.next||s.vote&&!s.vote.locked)return;
  const gate=s.rift,kind=nightOrder[n-1],wave=100+n;
  if(!b.spawn(gate,'enemies','heavy')){s.rift=null;return;}
  const boss=s.enemies.at(-1);
@@ -2881,7 +2881,7 @@ class Battle {
   postpone(){
     const s=this.state;
     if(s.rules.trial||!s.built||s.delayed)return false;
-    s.next+=30;if(s.market)s.restUntil=s.next;s.delayed=true;return true;
+    s.next=Math.max(s.next,s.time)+30;if(s.market)s.restUntil=s.next;s.delayed=true;return true;
   }
   aura(u,type){
     let level=0;
@@ -2970,7 +2970,7 @@ class Battle {
     const s=this.state;
     if(!s.rules.trial&&s.wave%7===0&&s.unresolved.includes(s.wave)){s.next=Math.max(s.next,s.time+1);}
     
-    if(!s.march&&s.time>=s.next){
+    if(!s.march&&s.time>=s.next&&(!s.vote||s.vote.locked)){
       s.market=null;
       const wave=++s.wave;
       s.lastWave=s.time;s.delayed=false;
@@ -3113,7 +3113,9 @@ class Battle {
     }
     const foes=[...s.enemies,...s.bases];
     const turretTargets=s.rules.trial?foes:s.enemies.concat(s.bases.filter(v=>v.boss));
-    for(const key of Object.keys(resources))s[key]+=this.income(key)*dt;
+    if(!s.vote||s.vote.locked||s.time<s.next){
+      for(const key of Object.keys(resources))s[key]+=this.income(key)*dt;
+    }
     for(const b of s.buildings){
       b.hp=Math.min(b.maxHp,b.hp+(3*(s.items.alloy??0)+(b.type==='wall'&&s.items.timber&&s.items.alloy?6:0))*dt);
       if((s.hero.role==='builder'||s.others?.some(h=>h.role==='builder'))&&buildings[b.type].gun&&b.type!=='core')b.hp=Math.min(b.maxHp,b.hp+2*dt);
@@ -4998,7 +5000,7 @@ function update(){
       btn.disabled=paused||v.locked;
       btn.dataset.ready=mine?'yes':'no';
       btn.textContent=(s.dark!=null?'다크룸 '+(s.dark+1):v.wave)+'차 공세  ·  '+(v.locked?countdown+'초 뒤 시작':(mine?'수락 취소':'수락')+'  '+v.yes.length+' / '+v.need);
-      if(waiting&&!v.locked){banner.hidden=false;$('wave').textContent='투표 대기';banner.textContent='정비 종료 · 투표 대기';}
+      if(waiting&&!v.locked){banner.hidden=false;$('wave').textContent='투표 대기';banner.textContent='공세 투표 대기 · 자동 생산 일시 정지';}
     }else if(s.unresolved.length&&!s.march&&s.dark==null){
       $('wave').textContent=s.wave+'차 방어 중';
       if(s.wave<35)banner.hidden=true;
@@ -5657,7 +5659,7 @@ function resetMovement(){
  correction=lastDraw=ack=null;tracks=[];
 }
 function readControl(){
- return !paused&&!$('contract').open&&!$('gateDialog').open&&!forge.open&&!guide.open&&!$('comms').open&&!$('market').open&&!$('settings').open&&!document.hidden&&battle.state.hero.hp>0;
+ return !paused&&!battle.state.portal&&!$('contract').open&&!$('gateDialog').open&&!forge.open&&!guide.open&&!$('comms').open&&!$('market').open&&!$('settings').open&&!document.hidden&&battle.state.hero.hp>0;
 }
 let keyFlush;
 function sendControls(now=performance.now()){
@@ -5678,7 +5680,7 @@ function sendControls(now=performance.now()){
  lastKeys=signature;lastSent=now;
 }
 function predicted(hero,now){
- if(!ack||!historyKeys.length||hero.hp<=0||paused||document.hidden||now-receivedAt>450)return hero;
+ if(battle.state.portal||!ack||!historyKeys.length||hero.hp<=0||paused||document.hidden||now-receivedAt>450)return hero;
  const actor={...hero},last=historyKeys.at(-1);
  const speed=battle.stats().speed;
  for(let i=0;i<historyKeys.length;i++){

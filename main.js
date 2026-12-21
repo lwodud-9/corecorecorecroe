@@ -678,7 +678,7 @@ function update(){
       btn.disabled=paused||v.locked;
       btn.dataset.ready=mine?'yes':'no';
       btn.textContent=(s.dark!=null?'다크룸 '+(s.dark+1):v.wave)+'차 공세  ·  '+(v.locked?countdown+'초 뒤 시작':(mine?'수락 취소':'수락')+'  '+v.yes.length+' / '+v.need);
-      if(waiting&&!v.locked){banner.hidden=false;$('wave').textContent='투표 대기';banner.textContent='정비 종료 · 투표 대기';}
+      if(waiting&&!v.locked){banner.hidden=false;$('wave').textContent='투표 대기';banner.textContent='공세 투표 대기 · 자동 생산 일시 정지';}
     }else if(s.unresolved.length&&!s.march&&s.dark==null){
       $('wave').textContent=s.wave+'차 방어 중';
       if(s.wave<35)banner.hidden=true;
@@ -1337,7 +1337,7 @@ function resetMovement(){
  correction=lastDraw=ack=null;tracks=[];
 }
 function readControl(){
- return !paused&&!$('contract').open&&!$('gateDialog').open&&!forge.open&&!guide.open&&!$('comms').open&&!$('market').open&&!$('settings').open&&!document.hidden&&battle.state.hero.hp>0;
+ return !paused&&!battle.state.portal&&!$('contract').open&&!$('gateDialog').open&&!forge.open&&!guide.open&&!$('comms').open&&!$('market').open&&!$('settings').open&&!document.hidden&&battle.state.hero.hp>0;
 }
 let keyFlush;
 function sendControls(now=performance.now()){
@@ -1358,7 +1358,7 @@ function sendControls(now=performance.now()){
  lastKeys=signature;lastSent=now;
 }
 function predicted(hero,now){
- if(!ack||!historyKeys.length||hero.hp<=0||paused||document.hidden||now-receivedAt>450)return hero;
+ if(battle.state.portal||!ack||!historyKeys.length||hero.hp<=0||paused||document.hidden||now-receivedAt>450)return hero;
  const actor={...hero},last=historyKeys.at(-1);
  const speed=battle.stats().speed;
  for(let i=0;i<historyKeys.length;i++){
