@@ -385,3 +385,5 @@ aside section[hidden]{display:none!important}
 #closeScores,#leaders b{float:right}
 #leaders b,#leaders li::marker{color:#ffc968}
 #leaders li{min-height:31px}
+
+#auth #showSecret{display:inline-block;width:auto;margin-right:5px}#auth small{line-height:1.5;color:#c4d8de}

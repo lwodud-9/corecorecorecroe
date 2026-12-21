@@ -171,7 +171,7 @@ $('speed').onclick=()=>{speed=speed===1?.5:speed===.5?2:1;update();};
 window.addEventListener('pagehide',save);
 window.addEventListener('blur',()=>keys.clear());
 
-for(const [name,types] of Object.entries({기본:['core','wall','turret','mine','barracks','mill','forge'],포탑:['wall','turret','mortar','icegun','tesla','rail'],경제:['mine','mill','forge'],지원:['barracks','workshop','beacon','depot','clinic','heartPlant']})){
+for(const [name,types] of Object.entries({기본:['core','wall','turret','mine','barracks','mill','forge'],포탑:['wall','turret','mortar','icegun','tesla','rail'],경제:['mine','mill','forge','clearLand'],지원:['barracks','workshop','beacon','depot','clinic','heartPlant']})){
   const tab=document.createElement('button');
   tab.textContent=name;
   tab.classList.toggle('active',name==='기본');
@@ -298,10 +298,17 @@ function nearby(point,list,radius=19){
 function install(at,keep=false){
   const type=ui.place;
   if(!type)return;
-  if(online){transmit("build",{type,...at});if(!keep&&type!=="wall")ui.place=null;update();return;}
+  if(buildings[type].tool){
+    const reason=battle.canBuild(type,at.x,at.y);
+    if(reason){notify(reason);return;}
+    keep=false;
+  }
+  if(online){transmit("build" ,{type,...at});if(!keep&&type!=="wall")ui.place=null;update();return;}
   const error=battle.build(type,at.x,at.y);
   if(error){notify(error+' · 추천 설치를 눌러보세요');return;}
-  notify(buildings[type].name+' 건설 완료');
+  if(buildings[type].tool){
+    terrain=terrainArt(battle.map);notify('개간 완료 · 광물 −1,000');
+  }else notify(buildings[type].name+' 건설 완료');
   if(type==='core'||(!keep&&type!=='wall'))ui.place=null;
   if(type==='barracks'&&!ui.place){
     ui.selected=new Set([battle.state.buildings.at(-1).id]);
@@ -311,7 +318,7 @@ function install(at,keep=false){
   update();
 }
 $('quick').onclick=()=>{
-  if(!active||!ui.place)return;
+  if(!active||!ui.place||buildings[ui.place].tool)return;
   const spot=battle.planSpot(ui.place);
   if(spot)install(spot);
   else notify('자원과 빈 땅을 확인하세요 · '+costLabel(buildings[ui.place]));
@@ -578,7 +585,7 @@ function update(){
   const banner=$('alert');
   const countdown=Math.max(0,Math.ceil(s.next-s.time));
   const rest=s.restUntil>s.time;
-  $('quick').hidden=!ui.place;
+  $('quick').hidden=!ui.place||!!buildings[ui.place].tool;
   $('quick').textContent=ui.place?buildings[ui.place].name+' 추천 설치':'';
   $('defer').hidden=s.rules.trial||!s.built||!!ui.place;
   $('defer').disabled=!!s.delayed;
@@ -631,7 +638,7 @@ function update(){
     button.classList.toggle('active',ui.place===type);
   }
   renderStats();
-  if(ui.place)$('objective').textContent=buildings[ui.place].hint;
+  if(ui.place)$('objective').textContent=buildings[ui.place].hint+(!s.rules.trial&&buildings[ui.place].gun?' · 적 본진 12칸 / 전초기지 9칸 내 설치 금지':'');
   $('build-info').title=ui.place?buildings[ui.place].hint:'';
   const loot=Object.entries(s.items).map(([id,n])=>'<button type="button" aria-label="'+modules[id].name+'" data-item="'+id+'" data-tier="'+modules[id].tier+'">'+glyph(id)+(n>1?'×'+n:'')+'</button>').join('');
   if($('loot').dataset.content!==loot){
@@ -677,7 +684,7 @@ function update(){
       buttons.map(([action,label,disabled])=>'<button data-action="'+action+'" '+(disabled||!active?'disabled':'')+'>'+label+'</button>').join('');
   }else if(friends.length){
     const lead=friends.reduce((a,b)=>a.range>=b.range?a:b);
-    inspect=portrait(lead.type)+troops[lead.type].name+' · '+friends.length+'기 선택<br>최장 사거리 '+lead.range+' · 공격 '+lead.power+'<br>'+troops[lead.type].hint+
+    inspect=portrait(lead.type)+troops[lead.type].name+' · '+friends.length+'기 선택<br>최장 사거리 '+lead.range+' · 공격 '+lead.power+'<br>'+troops[lead.type].hint+(lead.type==='doctor'?'<br>치료제 '+(lead.charges??6)+'/6 · 본진에서 12초당 1회 충전':'')+
       '<br><button data-action="advance">공격 이동</button><button data-action="follow">합류</button><button data-action="stop">정지</button>';
   }
   else if(drop)inspect=resources[drop.resource]+' +'+battle.bundle(drop)+' · E 수거';
@@ -832,12 +839,25 @@ async function api(path,payload={}){
   if(!API_ORIGIN)throw Error('순위 서버 연결 전입니다. 개인 플레이가 가능합니다.');
   const headers={'Content-Type':'application/json'};
   if(account)headers.Authorization='Bearer '+account.session;
+  const owner=account;
   const response=await fetch(API_ORIGIN+'/'+path,{method:'POST',headers,body:JSON.stringify(payload),signal:AbortSignal.timeout(85000)});
-  const result=await response.json();
+  const result=await response.json().catch(()=>{throw Error('서버가 응답하지 않습니다. 잠시 후 다시 시도하세요.');});
+  if(response.status===401&&owner&&owner===account){
+    try{sessionStorage.removeItem('frontier-account');}catch{}
+    loadingCloud=true;
+    account.expired=true;
+    statusCloud('세션 만료 · 기기에 저장 중 · 다시 로그인하세요');
+    if(!active)accountUI();
+  }
   if(!response.ok)throw Error(result.error||'서버 오류');
   return result;
 }
 function accountUI(){
+  if(account?.expired&&!active){
+    $('auth').hidden=false;$('logout').hidden=true;$('lobby').hidden=true;
+    $('rank').textContent='다시 로그인';$('nick').value=account.name;
+    $('result').textContent='세션 만료 · 같은 아이디로 다시 로그인하세요.';return;
+  }
   $('rank').textContent=account?'내 계정 · 대기실':'로그인 · 회원가입';
   $('auth').hidden=!!account||!API_ORIGIN;
   $('logout').hidden=!account;
@@ -873,18 +893,29 @@ for(const button of document.querySelectorAll('#rankModes [data-mode]'))button.o
 $('rank').onclick=()=>{$('board').showModal();accountUI();};
 $('dismiss').onclick=()=>$('board').close();
 $('reload').onclick=rankings;
+$('showSecret').onchange=()=>{$('secret').type=$('showSecret').checked?'text':'password';};
+$('board').addEventListener('close',()=>{$('secret').value='';$('showSecret').checked=false;$('secret').type='password';});
 $('auth').onsubmit=async event=>{
   event.preventDefault();
   const form=$('auth');
   if(form.dataset.busy)return;
+  const name=$('nick').value.trim(),password=$('secret').value;
+  if(!/^[가-힣a-zA-Z0-9_]{2,16}$/.test(name)){$('result').textContent='아이디는 한글·영문·숫자·밑줄 2~16자로 입력하세요.';return;}
+  if(password.length<8||password.length>128||new TextEncoder().encode(password).length>72){$('result').textContent='비밀번호는 8자 이상, 최대 72바이트입니다.';return;}
+  for(const button of form.querySelectorAll('button'))button.disabled=true;
   form.dataset.busy='yes';$('result').textContent='계정 확인 중… 서버가 처음 깨어나는 데 시간이 걸릴 수 있어요.';
   try{
-    account=await api(event.submitter?.value||'login',{name:$('nick').value.trim(),password:$('secret').value});
+    account=await api(event.submitter?.value||'login',{name,password});
     try{sessionStorage.setItem('frontier-account',JSON.stringify(account));}catch{}
     saveKey=guestKey+'-'+account.name;pendingSlot=null;revision=0;
-    await loadCloud();accountUI();
+    $('secret').value='';await loadCloud();accountUI();
+    if(loadingCloud&&!account.expired)$('result').textContent='로그인 완료 · 저장 동기화가 중단됐습니다. 다시 로그인하세요.';
   }catch(error){$('result').textContent=error.message;}
-  finally{$('secret').value='';delete form.dataset.busy;}
+  finally{
+    $('showSecret').checked=false;$('secret').type='password';
+    for(const button of form.querySelectorAll('button'))button.disabled=false;
+    delete form.dataset.busy;
+  }
 };
 $('logout').onclick=async()=>{
   const pending=api('logout');
@@ -896,7 +927,7 @@ $('logout').onclick=async()=>{
   try{await pending;}catch{$('result').textContent='이 기기에서 로그아웃했습니다. 서버 세션 만료 대기 중';}
 };
 async function startRun(state){
-  if(!account)return;
+  if(!account||account.expired)return;
   state.owner=account.name;
   try{state.runId=(await api('start')).id;if(battle.state===state)save();}
   catch(error){notify(error.message);}
@@ -947,7 +978,7 @@ $('back').onclick=()=>$('basecamp').close();
 
 let reading=false;
 async function readChat(){
-  if(!account||!$('board').open||reading)return;
+  if(!account||account.expired||!$('board').open||reading)return;
   reading=true;
   const session=account.session;
   try{
@@ -1011,6 +1042,7 @@ function receive(m){
    online=true;$('room').close();begin(m.state);$('radio').hidden=false;
    notify('협동 시작 · Enter 팀 채팅 · 내 위치로 신호 보내기');
  }else{
+   if(m.state.land){battle.map=m.state.land;terrain=terrainArt(battle.map);}
    Object.assign(battle.state,m.state);battle.grid();battle.reveal();
  }
  paused=!!m.state.suspended;
@@ -1031,7 +1063,7 @@ async function joinRoom(code){
  try{
    await api('rank');if(socket!==attempt)return;
    const ws=socket=new WebSocket(API_ORIGIN.replace(/^http/,'ws')+'/coop');
-   ws.onopen=()=>{if(socket===ws)transmit('join',{code,clears:profile.clears,role:$('role').value,token:account?.session});};
+   ws.onopen=()=>{if(socket===ws)transmit('join',{code,clears:profile.clears,role:$('role').value,token:account?.expired?undefined:account?.session});};
    ws.onmessage=e=>{if(socket===ws)receive(JSON.parse(e.data));};
    ws.onclose=()=>{if(socket===ws)failure('연결이 끊겼습니다. 방을 다시 열어 주세요.');};
    setTimeout(()=>{if(ws===socket&&$('waiting').hidden&&!online)failure('연결 시간 초과 · 다시 시도하세요.');},20000);

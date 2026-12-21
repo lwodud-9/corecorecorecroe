@@ -47,7 +47,7 @@ export function launch(r){
    if(h.hp>0){
      const x=+k.has('d')-k.has('a'),y=+k.has('s')-k.has('w'),v=b.stats().speed*dt/(Math.hypot(x,y)||1);
      h.moving=!!(x||y);b.move(h,x*v,y*v);
-     if(core&&Math.hypot(h.x-core.x,h.y-core.y)<105)b.healHero(h,4*(1+(s.items.heartwood||0))*dt);
+     if(core&&Math.hypot(h.x-core.x,h.y-core.y)<105)b.healHero(h,2*(1+(s.items.heartwood||0))*dt);
      b.fireHero(k,dt);
    }
    advance(b,dt,true);
@@ -74,6 +74,7 @@ function snapshot(r,p){
  asPlayer(b,p,()=>{
    const {land,seen,pending,rewards,...state}=s;
    if(!p.ready)Object.assign(state,{land,seen});
+   if((s.landRev||0)!==(p.landRev||0)){state.land=land;p.landRev=s.landRev;}
    const reward=rewards[0];
    if(reward){reward.until??=s.time+2.6;if(reward.until<=s.time)rewards.shift();}
    send(p,{state:{...state,pending:pending.length?[1]:[],rewards,suspended:r.paused},shots,effects:b.effects});
@@ -101,7 +102,7 @@ function act(r,p,m){
  if(a==='use')return tell(p,b.use());
  if(a==='build'&&tile(m)&&typeof m.type==='string'&&Object.hasOwn(buildings,m.type)){
    const err=b.build(m.type,m.x,m.y);
-   return send(p,{msg:err||buildings[m.type].name+' 건설 완료',select:!err&&m.type==='barracks'?s.buildings.at(-1).id:null});
+   return send(p,{msg:err||(buildings[m.type].tool?'개간 완료 · 광물 −1,000':buildings[m.type].name+' 건설 완료'),select:!err&&m.type==='barracks'?s.buildings.at(-1).id:null});
  }
  if(a==='walls'&&tile(m.from)&&tile(m.to)){
    let n=0;for(const v of wallPath(m.from,m.to))if(!b.build('wall',v.x,v.y))n++;

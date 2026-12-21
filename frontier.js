@@ -19,7 +19,7 @@ export function bossKind(level,wave,final=false){
 function crownBoss(s,t,final){
  const lv=s.rules.clears||0,kind=bossKind(lv,s.wave,final);
  const [title,tint,pattern]=monarchs[kind];
- const hp=Math.round((final?6800:s.wave===50?16500:850+s.wave*115)*(1+.27*lv)*(1+.6*((s.rules.players||1)-1)));
+ const hp=Math.round((final?15500:s.wave===50?21000:1150+s.wave*155)*(1+.27*lv)*(1+.6*((s.rules.players||1)-1)));
  Object.assign(t,{boss:kind,title,tint,pattern:pattern.split(' '),maxHp:hp,hp,cool:.35,wind:null,cycle:0,power:final?30+lv*4:s.wave===50?48+4*lv:17+s.wave*.44+lv*2,range:275});
  if(final){s.red=true;t.zone='붉은샛';}
 }
@@ -28,7 +28,11 @@ export function siege(b){
  if(s.rules.trial)return;
  const citadel=s.bases.find(t=>t.id===-2);
  if(!citadel)return;
- if(!citadel.boss&&(citadel.hp<=0||[s.hero,...(s.others||[]),...s.friends].some(v=>v.hp>0&&skyNear(v,citadel,235))))crownBoss(s,citadel,true);
+ if(!citadel.boss&&(citadel.hp<=0||citadel.hp<citadel.maxHp||[s.hero,...(s.others||[]),...s.friends].some(v=>v.hp>0&&skyNear(v,citadel,310)))){
+   citadel.home={x:citadel.x,y:citadel.y};
+   crownBoss(s,citadel,true);
+   b.grid();
+ }
  if((s.wave%7===0||s.wave===50)&&s.wave>0&&s.lastBossWave!==s.wave){
    if(!b.spawn(citadel,'enemies','heavy'))return;
    const boss=s.enemies.at(-1);boss.wave=s.lastBossWave=s.wave;

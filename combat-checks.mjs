@@ -44,10 +44,11 @@ for(const astar of [false,true])for(const adaptive of [false,true]){
  const game=new Battle(null,{trial:true,astar,adaptive}),s=game.state;
  game.build('core',10,16);s.ore=s.metal=10000;
  for(const x of [8,12])for(const y of [13,15,17,19])game.build('turret',x,y);
+ for(const tower of s.buildings.filter(v=>v.type==='turret'))game.upgrade(tower);
  const keys=new Set(['arrowright']);
  for(let i=0;i<9100&&s.status==='playing';i++)game.tick(1/30,keys);
  console.log(astar,adaptive,s.status,s.time,s.wave,s.kills,s.metrics);
- assert.equal(Object.values(s.items).reduce((a,b)=>a+b,0),Math.floor(s.wave/2));
+ assert.equal(Object.values(s.items).reduce((a,b)=>a+b,0),Math.floor(s.wave/3));
  assert(s.metrics.queries>0);
  assert.equal(s.status,'won');
  assert.equal(s.metrics.changes>0,adaptive);

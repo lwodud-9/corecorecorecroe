@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict';
+import {Battle} from './sim.js';
+import {index,modules} from './data.js';
+import {siege} from './frontier.js';
+const b=new Battle(),s=b.state,h=s.hero;
+b.map.fill(0);s.drops=[];s.ore=s.metal=s.wood=5000;
+assert(!b.build('core',9,15));
+const boss=s.bases.find(v=>v.id===-2),post=s.bases[0];
+const x=boss.x>>5,y=boss.y>>5;
+h.x=boss.x-320;h.y=boss.y;b.reveal();
+for(const type of ['rail','turret','tesla','icegun','mortar']){
+ assert(b.build(type,x-12,y));
+ assert(!b.canBuild(type,x-13,y));
+ assert(b.restricted(type,(post.x>>5)-9,post.y>>5));
+}
+assert(b.restricted('wall',x-3,y));assert(!b.restricted('wall',x-4,y));
+h.x=boss.x-230;siege(b);assert(boss.boss);assert(!b.byCell.has(index(x,y)));
+h.x-=500;
+for(let i=0;i<60;i++)b.tick(1/30,new Set());
+assert(boss.x<boss.home.x-150);assert(b.restricted('rail',x+12,y));
+const g=new Battle(),v=g.state;g.map.fill(0);v.drops=[];v.ore=1100;v.items.thrift=4;
+assert(!g.build('core',9,15));v.ore=1000;
+for(const [i,t] of [[10,2],[11,3],[12,1],[13,4]])g.map[index(i,16)]=t;
+g.map[index(10,17)]=4;
+assert(g.build('clearLand',12,16));assert.equal(v.ore,1000);
+assert(!g.build('clearLand',11,16));assert.equal(v.ore,0);
+assert.deepEqual([10,11,12,13].map(i=>g.map[index(i,16)]),[0,0,1,4]);
+assert.equal(v.land[index(10,17)],4);assert.equal(v.landRev,1);
+assert.equal(new Battle(JSON.parse(JSON.stringify(v))).map[index(10,16)],0);
+const a={hp:55,maxHp:65,x:315,y:529,type:'doctor'},c={...a,hp:65};
+v.friends=[a,c];v.hero.hp=30;
+g.doctor(a,null,.03);assert.equal(a.hp,60);assert.equal(v.hero.hp,30);
+g.doctor(c,null,.03);assert.equal(v.hero.recovery,5);
+const other={...c,charges:6,nextHeal:0};g.doctor(other,null,.03);assert.equal(other.charges,6);
+for(let i=1;i<=9;i++){v.time=i*4;g.doctor(c,null,.03);}
+assert.equal(c.charges,0);assert.equal(v.hero.hp,60);
+g.doctor(c,v.buildings[0],12);assert.equal(v.hero.recovery,5);
+const rail={x:0,y:0,type:'rail',damage:0,cool:0,level:1,hp:100};
+const targets=[1,2,3,4].map(id=>({id,x:id*30,y:0,hp:100,maxHp:100}));
+g.tower(rail,targets);assert.deepEqual(targets.map(t=>t.hp),[53,78.85,78.85,100]);assert.equal(rail.cool,2.6);
+let seed=123;g.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+const tiers={A:0,B:0,C:0,D:0};
+for(v.wave=1;v.wave<=3000;v.wave++)g.waveItem();
+assert.equal(v.rewards.length,1000);
+for(const r of v.rewards)tiers[modules[r.id].tier]++;
+assert(tiers.D>tiers.A+tiers.B);
+console.log('Zones, pursuit, clearing, healing locks, rail and rewards passed',tiers);

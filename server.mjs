@@ -69,7 +69,10 @@ const server=createServer(async(req,res)=>{
       if(remote){
         if(Buffer.byteLength(password)>72)return fail('비밀번호는 72바이트까지 가능합니다.');
         const status=await authenticate(req.url.slice(1),name,password);
-        if(status!==200)return fail(status>=500||status===429?'계정 서버가 혼잡합니다. 잠시 후 다시 시도하세요.':req.url==='/register'?'사용 중인 아이디이거나 가입할 수 없습니다.':'아이디 또는 비밀번호를 확인하세요.');
+        if(status!==200){
+          if(status===429||status>=500||status===403)return fail('계정 서버에 연결하지 못했습니다. 잠시 후 다시 시도하세요.');
+          return fail(req.url==='/register'?'가입하지 못했습니다. 이미 가입한 아이디면 로그인을 눌러 주세요.':'아이디와 비밀번호를 확인하세요. 영문 대소문자를 구분합니다.');
+        }
         db.prepare('INSERT OR IGNORE INTO players(name) VALUES(?)').run(name);
       }else{
       const user=db.prepare('SELECT * FROM players WHERE name=?').get(name);
@@ -86,7 +89,7 @@ const server=createServer(async(req,res)=>{
     }
     const auth=digest((req.headers.authorization||'').replace(/^Bearer /,''));
     const user=db.prepare('SELECT name FROM sessions WHERE token=? AND expires>?').get(auth,now);
-    if(!user)return fail('다시 로그인하세요.');
+    if(!user)return send({error:'세션이 만료됐습니다. 다시 로그인하세요.'},401);
     if(req.url==='/load'||req.url==='/save'){
       const write=req.url==='/save';
       if(write){

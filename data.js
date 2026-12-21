@@ -39,7 +39,7 @@ export const modules = {
   scope:{tier:'C',name:'밤눈',desc:'포탑 사거리 +25.'},
   coil:{tier:'B',name:'과전류',desc:'포탑 연사 속도 +30%.'},
   prism:{tier:'A',name:'유리 혜성',desc:'개척자 탄환이 적을 한 번 더 관통.'},
-  heartwood:{tier:'D',name:'나이테',desc:'본진 근처 2.5초마다 반 칸 추가 회복.'},
+  heartwood:{tier:'D',name:'나이테',desc:'본진 근처 5초마다 반 칸 추가 회복.'},
   crown:{tier:'A',name:'잿빛 왕관',desc:'모든 아군 공격 피해 +25%.'},
   boots:{tier:'D',name:'질주 부츠',desc:'개척자 이동 속도 +15%.'},
   magnet:{tier:'D',name:'수거 자석',desc:'자원 상자에서 얻는 양 +50%.'},
@@ -231,12 +231,13 @@ combos.push(
 );
 
 Object.assign(buildings,{
+ clearLand:{name:'개간 키트',cost:1000,key:'K',range:0,tool:true,hint:'광물 1,000 · 바위나 숲을 눌러 주변 3×3칸 개간 · 1회용'},
  heartPlant:{name:'심장 조립소',unique:true,cost:250,wood:70,metal:35,hp:185,range:0,key:'J',hint:'팀당 한 채 · 설치 후 5~10웨이브마다 전원 기계 심장 +1 · 강화 시 내구도 증가'},
  clinic:{name:'의무소',unique:true,cost:120,wood:30,metal:15,hp:165,range:125,key:'C',hint:'팀당 한 채 · 주변 개척자 1명 하트 1칸 회복 · 30초마다, 강화 시 5초 단축'},
  mortar:{name:'박격포',cost:110,metal:20,hp:145,range:225,key:'8',gun:[56,1.85],hint:'반경 55에 폭발 피해'},
  icegun:{name:'빙결탑',cost:75,metal:12,hp:135,range:148,key:'9',gun:[12,.85],hint:'주변 적을 2.5초 둔화'},
  tesla:{name:'전격탑',cost:105,metal:22,hp:145,range:140,key:'0',gun:[27,.86],hint:'근처 적 3기까지 연쇄 감전'},
- rail:{name:'궤도포',cost:135,metal:30,hp:130,range:263,key:'-',gun:[89,1.65],hint:'일직선 관통 · 장거리 저격'},
+ rail:{name:'궤도포',cost:135,metal:30,hp:130,range:195,key:'-',gun:[47,2.6],hint:'첫 표적 뒤 최대 2기 관통 · 관통 피해 45%'},
  workshop:{name:'수리소',cost:95,wood:20,hp:140,range:115,key:'=',hint:'주변 시설 1곳을 매초 12 수리'},
  beacon:{name:'중계탑',cost:85,wood:20,hp:120,range:125,key:'V',hint:'주변 포탑 연사 +25% · 최고 단계만 적용'},
  depot:{name:'보급소',cost:75,wood:20,hp:150,range:128,key:'B',hint:'주변 병력 공격력 +30% · 최고 단계만 적용'}
@@ -251,7 +252,7 @@ buildings.mill.hint='기본 목재 +0.65/초';
 buildings.forge.hint='합금 +0.48/초';
 buildings.core.hint='광물 +0.8/초 · 주변 개척자 회복';
 Object.assign(troops,{
- doctor:{name:'의무병',price:55,time:7,stats:[65,6,84,110],delay:.85,hint:'아군 1인 초당 12 회복'},
+ doctor:{name:'의무병',price:55,time:7,stats:[65,6,84,110],delay:.85,hint:'자기 우선 · 4초마다 5 회복 · 같은 대상 4초 간격 · 6회 후 본진에서 재충전'},
  bomber:{name:'척탄병',price:65,time:9,stats:[85,31,63,126],delay:1.3,hint:'반경 47 폭발'},
  lancer:{name:'공성병',price:90,time:12,stats:[145,27,59,100],delay:.92,hint:'적 건물 피해 3배'}
 });

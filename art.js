@@ -49,7 +49,12 @@ function landmark(ctx,b,t){
  };
  const pad=b.type==='core'?19:b.type==='turret'?10:14;
  r('#10162788',-pad+2,6,pad*2+3,10);
- if(b.type==='core'){
+ if(b.type==='clearLand'){
+   panel(-14,-10,28,21,'#d09239');r(ink,-12,-3,24,5);
+   for(let i=-12;i<=6;i+=8)r('#ffc04a',i,-3,4,5);
+   r(ink,-6,-16,12,6);r('#ffe3a5',-4,-14,8,3);
+   r('#96fff9',-3,3,6,3);
+ }else if(b.type==='core'){
    panel(-16,-13,32,27,'#287b83');
    for(const x of [-18,9]){
      panel(x,-17,10,30);r(mint,x+3,-12,4,7);r('#263549',x+3,2,4,8);
@@ -564,13 +569,19 @@ export function draw(ctx,mini,terrain,battle,cam,ui){
   if(ui.place){
     for(let y=startY;y<=Math.min(height-1,startY+Math.ceil(cam.h/32));y++)
       for(let x=startX;x<=Math.min(width-1,startX+Math.ceil(cam.w/32));x++){
-        if(!battle.visible[index(x,y)]||battle.canBuild(ui.place,x,y))continue;
+        if(!battle.visible[index(x,y)])continue;
+        if(battle.restricted(ui.place,x,y)){
+          block(ctx,'#ff364534',x*32+1,y*32+1,30,30);
+          block(ctx,'#ff727795',x*32+10,y*32+15,12,2);
+          continue;
+        }
+        if(battle.canBuild(ui.place,x,y))continue;
         const rich=ui.place==='mine'&&battle.map[index(x,y)]===4;
         block(ctx,rich?'#ffcc556e':'#53ecb615',x*32+1,y*32+1,30,30);
         ctx.strokeStyle=rich?'#ffdd66':'#8df8c347';
         ctx.strokeRect(x*32+1.5,y*32+1.5,29,29);
       }
-    const spot=battle.planSpot(ui.place);
+    const spot=!buildings[ui.place].tool&&battle.planSpot(ui.place);
     if(spot){
       ctx.strokeStyle='#fff4a4';ctx.lineWidth=2;
       ctx.strokeRect(spot.x*32+2,spot.y*32+2,28,28);ctx.lineWidth=1;
@@ -589,6 +600,9 @@ export function draw(ctx,mini,terrain,battle,cam,ui){
   }else if(ui.place&&ui.pointer){
     const x=Math.floor(ui.pointer.x/32),y=Math.floor(ui.pointer.y/32);
     const error=battle.canBuild(ui.place,x,y);
+    if(buildings[ui.place].tool){
+      ctx.strokeStyle=error?'#ff8577':'#ffd865';ctx.strokeRect(x*32-32,y*32-32,96,96);
+    }
     block(ctx,error?'#d66b686b':'#78d2ac60',x*32,y*32,32,32);
     ctx.strokeStyle=error?'#ea8980':'#91e5bd';ctx.strokeRect(x*32+.5,y*32+.5,31,31);
     if(!error){

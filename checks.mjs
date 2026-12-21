@@ -30,6 +30,8 @@ const save=JSON.parse(JSON.stringify(c.state));
 const loaded=new Battle(save);
 assert.equal(loaded.state.deadline,25);
 console.log('ok');
+// Fixed campaign map for the assault and pursuit regression.
+let seed=402;Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
 const end=new Battle(null,{relaxed:true});
 end.build('core',10,16);
 for(let i=0;i<40;i++)end.spawn(end.state.buildings[0],'friends',i%3?'lancer':'soldier',i);
@@ -37,7 +39,7 @@ for(const id of [-3,-1,-4,-5,-2]){
   const base=end.state.bases.find(v=>v.id===id);
   if(!base)continue;
   for(const u of end.state.friends)u.order={x:base.x,y:base.y,target:id};
-  for(let j=0;j<1200&&base.hp>0;j++)end.tick(1/30,keys);
+  for(let j=0;j<3600&&base.hp>0;j++)end.tick(1/30,keys);
   console.log(id,base.hp,end.state.time,end.state.status,end.state.friends.length);
 }
 assert.equal(end.state.status,'won');

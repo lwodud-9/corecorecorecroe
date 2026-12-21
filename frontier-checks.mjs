@@ -21,7 +21,7 @@ for(const level of [0,1,2,4]){
  const x=c.x;for(let i=0;i<150;i++)tick(b);
  assert(c.x<x&&s.status==='playing');c.hp=0;tick(b);assert.equal(s.status,'won');
 }
-for(let n=2;n<=4;n++){
+for(let test=0;test<12;test++)for(let n=2;n<=4;n++){
  const r={players:Array.from({length:n},(_,index)=>({index,name:'P'+index,role:'hero',keys:new Set(),clears:index===1?1:5}))};
  launch(r);const s=r.game.state;
  assert.equal(s.rules.clears,1);assert.equal(s.cols,96);assert.equal(s.bases.length,6+2*(n-1));

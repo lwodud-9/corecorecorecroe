@@ -19,7 +19,7 @@ await a.keyboard.press('Space');await b.waitForTimeout(350);assert(b.latest.stat
 await a.keyboard.press('3');await a.click('#quick');await b.waitForTimeout(500);assert(b.latest.state.buildings.some(t=>t.type==='turret'));
 await a.click('#pause');await a.click('#summon');
 await b.click('#ping');await b.click('#talk');await b.fill('#line','공격!');await b.click('#radioForm button');await b.click('#mute');
-await a.waitForTimeout(3300);assert(a.latest.state.enemies.length);assert.equal(b.latest.state.wave,1);assert((await a.textContent('#log')).includes('공격!'));
+for(let i=0;i<100&&(!a.latest.state.enemies.length||b.latest.state.wave!==1);i++)await a.waitForTimeout(100);assert(a.latest.state.enemies.length);assert.equal(b.latest.state.wave,1);assert((await a.textContent('#log')).includes('공격!'));
 console.log('passed');await a.click('#menu');await b.waitForSelector('#overlay');
 }finally{await c.close()}
 })()

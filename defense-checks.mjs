@@ -21,7 +21,7 @@ s.wave=7;s.next=15;s.unresolved=[7];tick(b,1);const boss=s.enemies.find(u=>u.bos
 assert.equal(variant('D').astar,true);assert.equal(variant('D').adaptive,true);
 assert.equal(variant('A').adaptive,false);
 for(const id of Object.keys(buildings)){
- if(id==='core')continue;
+ if(id==='core'||buildings[id].tool)continue;
  const g=game(),spot=g.planSpot(id);assert(spot,id);
  assert(!g.build(id,spot.x,spot.y));const item=g.state.buildings.at(-1);
  assert(g.upgrade(item));assert(g.upgrade(item));assert(!g.upgrade(item));
