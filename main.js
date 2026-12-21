@@ -29,6 +29,16 @@ async function upload(){
    if(account!==owner)return;
    if(res.rev==null){loadingCloud=true;statusCloud('다른 기기에서 저장됨 · 새로고침 필요');return;}
    revision=res.rev;
+   if(res.bonus){
+     profile.cores+=res.bonus;
+     if(pendingSlot){
+       pendingSlot.profile.cores+=res.bonus;
+       localStorage.setItem(key+'-pending',JSON.stringify({revision,slot:pendingSlot}));
+     }
+     localStorage.setItem(key,JSON.stringify(pendingSlot||{...slot,profile}));
+     if($('basecamp').open)camp();
+     notify('관리자 지급 +'+res.bonus.toLocaleString()+' 코어');
+   }
    if(!pendingSlot)localStorage.removeItem(key+'-pending');
    statusCloud('☁ '+owner.name+' · 저장 완료');
  }catch(e){
@@ -249,7 +259,7 @@ function orderFriends(order){
   });
 }
 window.addEventListener('keydown',event=>{
-  if($('forge').open)return;
+  if($('forge').open||$('moderation').open)return;
   if($('market').open){if(event.code==='KeyM'&&!event.repeat)$('market').close();return;}
   if($('comms').open||$('room').open)return;
   if(online&&event.key==='Enter'){event.preventDefault();$('talk').click();return;}
@@ -899,6 +909,8 @@ async function api(path,payload={}){
   return result;
 }
 function accountUI(){
+  $('manage').hidden=!account?.admin||account.expired;
+  if($('manage').hidden){$('moderation').close();$('people').replaceChildren();}
   if(account?.expired&&!active){
     $('auth').hidden=false;$('logout').hidden=true;$('lobby').hidden=true;
     $('rank').textContent='다시 로그인';$('nick').value=account.name;
@@ -1583,4 +1595,58 @@ function flashHit(s){
    if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
      field.animate([{transform:'translate(2px,-2px)'},{transform:'translate(-3px,1px)'},{transform:'translate(1px,1px)'},{transform:'none'}],{duration:145});
  }
+}
+
+// The server rechecks privileges on every management request.
+{
+ const panel=$('moderation'),notice=$('adminNotice'),commands=$('adminCommands');
+ let rows=[],selected='',busy=false;
+ function drawList(){
+   $('people').replaceChildren();
+   const filter=$('personSearch').value.trim().toLowerCase();
+   for(const row of rows){
+     if(!row.name.toLowerCase().includes(filter))continue;
+     const el=document.createElement('button'),label=document.createElement('strong');
+     label.textContent=row.name;
+     el.append(label,row.cores.toLocaleString()+' 코어',row.blocked?'정지':row.playing?'협동 접속':'');
+     el.setAttribute('aria-pressed',String(selected===row.name));
+     el.disabled=busy;
+     el.onclick=()=>{selected=row.name;$('giftAmount').value='';notice.textContent='';drawList();};
+     $('people').append(el);
+   }
+   const who=rows.find(x=>x.name===selected);
+   commands.disabled=!who||busy;
+   $('chosen').textContent=who?who.name+' · '+who.cores.toLocaleString()+' 코어':'계정을 선택하세요';
+   $('blockUser').textContent=who?.blocked?'정지 해제':'이용 정지';
+   $('blockUser').dataset.op=who?.blocked?'unban':'ban';
+   $('refreshPeople').disabled=busy;
+ }
+ async function refreshPeople(action,description){
+   if(busy)return;
+   const owner=account,target=selected,amount=$('giftAmount').valueAsNumber;
+   if(action){
+     if(action==='grant'&&(!Number.isSafeInteger(amount)||amount<=0)){notice.textContent='코어 수를 양의 정수로 입력하세요.';return;}
+     if(!confirm(target+' 계정에 '+(action==='grant'?amount.toLocaleString()+' 코어 지급':description)+' 작업을 진행할까요?'))return;
+   }
+   busy=true;drawList();notice.textContent='서버 확인 중…';
+   let done=false;
+   try{
+     if(action){
+       await api('manage',{action,target,amount,request:crypto.randomUUID()});
+       done=true;$('giftAmount').value='';
+     }
+     if(owner!==account)return;
+     const result=await api('manage',{action:'list'});
+     if(owner!==account||!panel.open)return;
+     rows=result;
+     notice.textContent=action?target+' · '+description+' 완료':'등록 계정 '+rows.length+'개';
+   }catch(e){notice.textContent=(done?'적용 완료 · 목록 갱신 실패':e.message)+' · 다시 처리하기 전에 새로고침하세요.';}
+   finally{busy=false;drawList();}
+ }
+ $('manage').onclick=()=>{selected='';rows=[];$('personSearch').value=$('giftAmount').value='';panel.showModal();refreshPeople();};
+ $('exitAdmin').onclick=()=>panel.close();
+ panel.onclose=()=>{rows=[];selected='';drawList();};
+ $('refreshPeople').onclick=()=>refreshPeople();
+ $('personSearch').oninput=drawList;
+ for(const button of commands.querySelectorAll('button'))button.onclick=()=>refreshPeople(button.dataset.op,button.textContent);
 }

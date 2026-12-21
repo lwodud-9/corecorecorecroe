@@ -448,3 +448,19 @@ aside section[hidden]{display:none!important}
 #lever:active{cursor:grabbing}
 #dismissForge{min-width:100px}
 @media(max-height:460px){#hatch{height:32dvh}#reveal{min-height:0;margin:5px}#forge{padding:9px}.bay{margin-bottom:5px}}
+
+#moderation{width:min(460px,95vw);max-height:94dvh;overflow:auto;color:#f3ebd5;background:#141b2a;padding:14px;border:2px solid #70d4c7;font:14px Ash,monospace}
+#moderation::backdrop{background:#03070ce6}
+#moderation input{min-width:0;width:100%;background:#0a101b;color:white;padding:9px;border:1px solid #50607b;font:inherit}
+#moderation button{white-space:nowrap}
+.opsHead,#adminCommands div{display:flex;align-items:center;gap:6px;margin-bottom:10px}
+.opsHead strong{margin-right:auto;color:#ffce83;font-size:18px}
+#people{height:clamp(90px,30dvh,300px);overflow:auto;margin:10px 0}
+#people button{display:grid;grid-template-columns:1fr auto 68px;gap:6px;text-align:right;width:100%;margin:3px 0;color:#92d7ce;font-size:12px}
+#people strong{text-align:left;color:white;overflow:hidden;text-overflow:ellipsis}
+#people [aria-pressed=true]{background:#21514d;border-color:#8ef7d5}
+#adminCommands{border:1px solid #4a637a;margin:0;min-width:0;padding:12px}
+#adminCommands legend{color:#ffd482;padding:5px}
+#adminCommands small{color:#b6c6da;line-height:1.6}
+#blockUser[data-op=ban]{color:#ff9992}
+#adminNotice{color:#8df0cd;margin-bottom:0}

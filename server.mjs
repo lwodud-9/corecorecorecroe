@@ -98,13 +98,37 @@ const server=createServer(async(req,res)=>{
         if(!result.changes)return fail('이미 사용 중인 아이디입니다.');
       }else if(!user||!timingSafeEqual(hash,user.hash))return fail('아이디 또는 비밀번호를 확인하세요.');
       }
+      const access=remote?await record('access',name):{};
+      if(access.blocked)return fail('관리자가 이용을 정지한 계정입니다.');
       const session=token();
       db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(digest(session),name,now+86400000);
-      return send({name,session});
+      return send({name,session,admin:access.admin===true});
     }
     const auth=digest((req.headers.authorization||'').replace(/^Bearer /,''));
     const user=db.prepare('SELECT name FROM sessions WHERE token=? AND expires>?').get(auth,now);
     if(!user)return send({error:'세션이 만료됐습니다. 다시 로그인하세요.'},401);
+    if(req.url==='/manage'){
+      if(!remote)return send({error:'온라인 전용 기능입니다.'},403);
+      const {action,target,amount,request}=data;
+      const rights=await record('access',user.name);
+      if(!rights.admin||rights.blocked)return send({error:'관리 권한이 없습니다.'},403);
+      if(!db.prepare('SELECT 1 FROM sessions WHERE token=? AND expires>?').get(auth,Date.now()))return send({error:'다시 로그인하세요.'},401);
+      if(action==='list'){
+        const rows=await record('manage',user.name,{action});
+        const online=party.active();
+        return send(rows.map(row=>({...row,playing:online.has(row.name)})));
+      }
+      if(!['grant','kick','ban','unban'].includes(action)||typeof target!=='string'||target===user.name||
+         !/^[가-힣a-zA-Z0-9_]{2,16}$/.test(target)||typeof request!=='string'||!/^[a-f0-9-]{36}$/.test(request))return fail('대상 또는 작업을 확인하세요.');
+      if(action==='grant'&&(!Number.isSafeInteger(amount)||amount<=0))return fail('지급량은 양의 정수만 가능합니다.');
+      const result=await record('manage',user.name,{action,target,amount,request});
+      if(!result.ok)return fail('변경하지 못했습니다. 계정 목록을 확인하세요.');
+      if(action==='ban'||action==='kick'){
+        db.prepare('DELETE FROM sessions WHERE name=?').run(target);
+        party.disconnect(target,action==='kick'?'관리자가 접속을 종료했습니다.':'관리자가 계정 이용을 정지했습니다.');
+      }
+      return send(result);
+    }
     if(req.url==='/load'||req.url==='/save'){
       const write=req.url==='/save';
       if(write){
@@ -166,7 +190,7 @@ const server=createServer(async(req,res)=>{
     send({score});
   }catch{fail('요청을 처리하지 못했습니다.');}
 });
-rooms(server,allowed,t=>db.prepare('SELECT name FROM sessions WHERE token=? AND expires>?').get(digest(t),Date.now()),(name,score,won,seconds)=>{
+const party=rooms(server,allowed,t=>db.prepare('SELECT name FROM sessions WHERE token=? AND expires>?').get(digest(t),Date.now()),(name,score,won,seconds)=>{
  if(remote)record('coop',name,{score,won,seconds}).catch(()=>console.warn('co-op score unavailable'));
  else db.prepare('INSERT INTO coop_scores(name,score) VALUES(?,?) ON CONFLICT(name) DO UPDATE SET score=max(score,excluded.score)').run(name,score);
  if(!remote)medal(name,won,seconds);

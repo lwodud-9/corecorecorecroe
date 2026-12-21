@@ -371,4 +371,19 @@ export function rooms(server,allowed,lookup,scoreRun){
      }catch(e){console.error(e.name,e.stack?.split('\n')[1]);broadcast(r,{bye:'전투 처리 오류'});end(r);}
    }
  },1000/30).unref();
+ return {
+   active(){
+     const names=new Set();
+     for(const ws of wss.clients)if(ws.player?.logged&&ws.player.room)names.add(ws.player.name);
+     return names;
+   },
+   disconnect(name,reason){
+     for(const ws of wss.clients){
+       const p=ws.player;
+       if(p?.logged&&p.name===name){
+         send(p,{bye:reason});ws.close(4001);
+       }
+     }
+   }
+ };
 }

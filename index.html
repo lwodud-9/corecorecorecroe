@@ -450,11 +450,27 @@ aside section[hidden]{display:none!important}
 #lever:active{cursor:grabbing}
 #dismissForge{min-width:100px}
 @media(max-height:460px){#hatch{height:32dvh}#reveal{min-height:0;margin:5px}#forge{padding:9px}.bay{margin-bottom:5px}}
+
+#moderation{width:min(460px,95vw);max-height:94dvh;overflow:auto;color:#f3ebd5;background:#141b2a;padding:14px;border:2px solid #70d4c7;font:14px Ash,monospace}
+#moderation::backdrop{background:#03070ce6}
+#moderation input{min-width:0;width:100%;background:#0a101b;color:white;padding:9px;border:1px solid #50607b;font:inherit}
+#moderation button{white-space:nowrap}
+.opsHead,#adminCommands div{display:flex;align-items:center;gap:6px;margin-bottom:10px}
+.opsHead strong{margin-right:auto;color:#ffce83;font-size:18px}
+#people{height:clamp(90px,30dvh,300px);overflow:auto;margin:10px 0}
+#people button{display:grid;grid-template-columns:1fr auto 68px;gap:6px;text-align:right;width:100%;margin:3px 0;color:#92d7ce;font-size:12px}
+#people strong{text-align:left;color:white;overflow:hidden;text-overflow:ellipsis}
+#people [aria-pressed=true]{background:#21514d;border-color:#8ef7d5}
+#adminCommands{border:1px solid #4a637a;margin:0;min-width:0;padding:12px}
+#adminCommands legend{color:#ffd482;padding:5px}
+#adminCommands small{color:#b6c6da;line-height:1.6}
+#blockUser[data-op=ban]{color:#ff9992}
+#adminNotice{color:#8df0cd;margin-bottom:0}
 </style></head>
 <body>
 <header><div class="brand"><i>▰</i><div><small>ASHLAND • 01</small><h1>고아지키기</h1></div></div><div class="resources"><div><small><i id="res-ore"></i>광물</small><strong id="ore">0</strong><em id="income"></em></div><div><small><i id="res-wood"></i>목재</small><strong id="wood"></strong><em id="woodRate"></em></div><div><small><i id="res-metal"></i>합금</small><strong id="metal"></strong><em id="metalRate"></em></div><div><small>개척자</small><strong id="health">5 / 5</strong></div><div><small>웨이브</small><strong id="wave">대기 중</strong></div></div><div class="actions"><button id="speed">1×</button><button id="pause">일시정지</button><button id="help">조작법 · H</button><button id="menu">메뉴</button></div></header>
 <main><section class="map"><canvas id="field" width="768" height="512" aria-label="전장"></canvas><button id="revive" type="button" hidden></button><div id="radio" hidden><div id="teamToast"></div><div id="liveGraph" hidden></div><button id="damageToggle">딜량</button><button id="talk">팀 채팅</button><button id="ping">내 위치</button></div><button id="summon" hidden>공세 수락</button><div id="hazards"><div id="climate"></div><div id="bossBars"></div></div><div id="stats"></div><div class="map-top"><span>01 / 잿빛 변경</span><span id="alert" hidden></span><span id="clock">00:00</span></div><button id="trader" hidden>떠돌이 상인 · M</button><div id="planner"><button id="quick">추천 설치</button><button id="defer">공세 +30초</button></div><div id="tips"></div><div class="viewTools"><button id="zoom">1.0× 보기</button><button id="screen">전체화면</button><button id="consume">Q 사용</button><button id="pads">조작 설정</button></div>
-<progress id="rushBar" max="1" value="0"></progress><div id="item-preview" class="item-card" hidden></div><div id="toast" role="status"></div><div class="modal" id="overlay"><canvas id="sunset" width="480" height="270"></canvas><div class="dialog"><small>ASHLAND　 /　 잿빛 변경　 v1.9.1</small><h2 id="headline">고아지키기</h2><p id="intro">25초 안에 본진을 세우세요. 늦으면 추격대가 몰려옵니다. 전초기지를 점령해 보호막을 약화하고 동쪽 적 본진을 파괴하세요.</p><p id="sync">손님 · 기기 저장</p><div class="modal-actions"><button id="start">새 작전</button><button id="trial">동아리 · 5분 방어전</button><button id="resume">이어하기</button><button id="tutorial">조작법</button><button id="camp">캠프</button><button id="coop" hidden>친구와 협동 ↗</button><button id="scores" hidden>온라인 순위</button><button id="rank" hidden>로그인 · 회원가입</button></div></div></div></section>
+<progress id="rushBar" max="1" value="0"></progress><div id="item-preview" class="item-card" hidden></div><div id="toast" role="status"></div><div class="modal" id="overlay"><canvas id="sunset" width="480" height="270"></canvas><div class="dialog"><small>ASHLAND　 /　 잿빛 변경　 v1.9.2</small><h2 id="headline">고아지키기</h2><p id="intro">25초 안에 본진을 세우세요. 늦으면 추격대가 몰려옵니다. 전초기지를 점령해 보호막을 약화하고 동쪽 적 본진을 파괴하세요.</p><p id="sync">손님 · 기기 저장</p><div class="modal-actions"><button id="start">새 작전</button><button id="trial">동아리 · 5분 방어전</button><button id="resume">이어하기</button><button id="tutorial">조작법</button><button id="camp">캠프</button><button id="coop" hidden>친구와 협동 ↗</button><button id="scores" hidden>온라인 순위</button><button id="rank" hidden>로그인 · 회원가입</button></div></div></div></section>
 <aside><section><div class="section-title">전술 지도</div><canvas id="mini" width="192" height="128" aria-label="미니맵"></canvas></section><section><div class="section-title">현재 목표</div><p id="objective"></p></section><section><div class="section-title">선택 정보</div><div id="inspect">건물이나 병력을 선택하세요.</div></section><section><div class="section-title">획득 모듈</div><button id="fab">모듈 조립 · 광물 10,000</button><small id="odds">D 60% · C 30% · B 7% · A 3%</small><div id="links"></div><div id="loot"></div><div id="item-detail" class="item-card" hidden></div></section></aside>
 <section class="bar"><div class="section-title">건설 <span id="build-info"></span></div><div id="filters"></div><div id="build"></div><div class="controls">Space 정지 · T 추천 설치 · G 전군 · H 도움말</div></section><div id="touch">
   <div class="stick" id="walkPad"><span>이동</span><i></i></div>
@@ -494,13 +510,22 @@ aside section[hidden]{display:none!important}
 <section hidden id="waiting"><small>친구에게 이 코드를 알려 주세요</small><h2 id="number"></h2><div id="roster"></div><button id="launch">작전 시작</button></section>
 <p id="roomStatus" role="status"></p><p>생산·채집·보상은 참여 인원수로 나눠 공동 창고에 넣습니다. 동료가 살아 있으면 본진에서 부활할 수 있습니다. 공동 광물은 50차까지 1,000개, 51차부터 5,000개가 듭니다. 보유한 무료 부활은 먼저 자동으로 사용합니다. 방장이 나가면 작전이 끝납니다. 가장 낮은 변이로 출전합니다. 승리 시 각자 변이 +1, 싱글 진행은 유지됩니다.</p></dialog>
 <dialog id="comms"><button id="mute">닫기</button><h3>팀 채팅</h3><div id="log"></div><form id="radioForm"><input id="line" maxlength="90" aria-label="팀 메시지" required><button>전송</button></form></dialog>
+<dialog id="moderation" aria-label="계정 관리">
+<div class="opsHead"><strong>계정 관리</strong><button id="refreshPeople">새로고침</button><button id="exitAdmin">닫기</button></div>
+<input type="search" id="personSearch" placeholder="아이디 검색" aria-label="아이디 검색">
+<div id="people"></div>
+<fieldset id="adminCommands" disabled><legend id="chosen">계정을 선택하세요</legend>
+<div><input id="giftAmount" aria-label="지급할 코어 수" type="number" min="1" step="1" placeholder="지급할 코어 수"><button data-op="grant">코어 지급</button></div>
+<div><button data-op="kick">접속 강퇴</button><button id="blockUser" data-op="ban">이용 정지</button></div>
+<small>강퇴 후 다시 로그인할 수 있습니다. 정지하면 해제 전까지 접속할 수 없습니다. 방장 강퇴 시 해당 방이 종료됩니다.</small>
+</fieldset><p id="adminNotice" role="status"></p></dialog>
 <dialog id="board">
 <button id="dismiss">닫기</button><h2>계정 · 대기실</h2>
 <p>첫 로그인 시 이 기기의 손님 기록을 가져옵니다. 로그인하면 싱글 작전과 캠프를 자동 저장합니다.</p>
 <form id="auth" novalidate><small>아이디는 한글·영문·숫자·밑줄 2~16자, 비밀번호는 8자 이상입니다. 영문 대소문자를 구분합니다.</small><input id="nick" aria-label="아이디" placeholder="아이디 2~16자" autocomplete="username" required minlength="2" maxlength="16">
 <input id="secret" aria-label="비밀번호" type="password" placeholder="비밀번호 8자 이상" autocomplete="current-password" minlength="8" maxlength="128" required>
 <label><input type="checkbox" id="showSecret"> 비밀번호 표시</label><br><button value="login">로그인</button><button value="register">회원가입</button></form>
-<button id="logout">로그아웃</button>
+<button id="manage" hidden>계정 관리</button><button id="logout">로그아웃</button>
 <p id="result" role="status"></p><section id="lobby" hidden><h3>공개 대기실</h3><div id="messages"></div><label>사진 첨부 · 공개 대기실에 표시됩니다<input type="file" id="photo" accept="image/jpeg,image/png,image/webp"></label><form id="say"><input id="message" placeholder="메시지 입력" maxlength="120"><button>보내기</button></form></section></dialog>
 <dialog id="ranking" aria-labelledby="scoreTitle">
 <button id="closeScores">닫기</button><small>ASHLAND　 /　 RECORDS</small><h2 id="scoreTitle">온라인 순위</h2>
@@ -3597,6 +3622,16 @@ async function upload(){
    if(account!==owner)return;
    if(res.rev==null){loadingCloud=true;statusCloud('다른 기기에서 저장됨 · 새로고침 필요');return;}
    revision=res.rev;
+   if(res.bonus){
+     profile.cores+=res.bonus;
+     if(pendingSlot){
+       pendingSlot.profile.cores+=res.bonus;
+       localStorage.setItem(key+'-pending',JSON.stringify({revision,slot:pendingSlot}));
+     }
+     localStorage.setItem(key,JSON.stringify(pendingSlot||{...slot,profile}));
+     if($('basecamp').open)camp();
+     notify('관리자 지급 +'+res.bonus.toLocaleString()+' 코어');
+   }
    if(!pendingSlot)localStorage.removeItem(key+'-pending');
    statusCloud('☁ '+owner.name+' · 저장 완료');
  }catch(e){
@@ -3817,7 +3852,7 @@ function orderFriends(order){
   });
 }
 window.addEventListener('keydown',event=>{
-  if($('forge').open)return;
+  if($('forge').open||$('moderation').open)return;
   if($('market').open){if(event.code==='KeyM'&&!event.repeat)$('market').close();return;}
   if($('comms').open||$('room').open)return;
   if(online&&event.key==='Enter'){event.preventDefault();$('talk').click();return;}
@@ -4467,6 +4502,8 @@ async function api(path,payload={}){
   return result;
 }
 function accountUI(){
+  $('manage').hidden=!account?.admin||account.expired;
+  if($('manage').hidden){$('moderation').close();$('people').replaceChildren();}
   if(account?.expired&&!active){
     $('auth').hidden=false;$('logout').hidden=true;$('lobby').hidden=true;
     $('rank').textContent='다시 로그인';$('nick').value=account.name;
@@ -5151,6 +5188,60 @@ function flashHit(s){
    if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
      field.animate([{transform:'translate(2px,-2px)'},{transform:'translate(-3px,1px)'},{transform:'translate(1px,1px)'},{transform:'none'}],{duration:145});
  }
+}
+
+// The server rechecks privileges on every management request.
+{
+ const panel=$('moderation'),notice=$('adminNotice'),commands=$('adminCommands');
+ let rows=[],selected='',busy=false;
+ function drawList(){
+   $('people').replaceChildren();
+   const filter=$('personSearch').value.trim().toLowerCase();
+   for(const row of rows){
+     if(!row.name.toLowerCase().includes(filter))continue;
+     const el=document.createElement('button'),label=document.createElement('strong');
+     label.textContent=row.name;
+     el.append(label,row.cores.toLocaleString()+' 코어',row.blocked?'정지':row.playing?'협동 접속':'');
+     el.setAttribute('aria-pressed',String(selected===row.name));
+     el.disabled=busy;
+     el.onclick=()=>{selected=row.name;$('giftAmount').value='';notice.textContent='';drawList();};
+     $('people').append(el);
+   }
+   const who=rows.find(x=>x.name===selected);
+   commands.disabled=!who||busy;
+   $('chosen').textContent=who?who.name+' · '+who.cores.toLocaleString()+' 코어':'계정을 선택하세요';
+   $('blockUser').textContent=who?.blocked?'정지 해제':'이용 정지';
+   $('blockUser').dataset.op=who?.blocked?'unban':'ban';
+   $('refreshPeople').disabled=busy;
+ }
+ async function refreshPeople(action,description){
+   if(busy)return;
+   const owner=account,target=selected,amount=$('giftAmount').valueAsNumber;
+   if(action){
+     if(action==='grant'&&(!Number.isSafeInteger(amount)||amount<=0)){notice.textContent='코어 수를 양의 정수로 입력하세요.';return;}
+     if(!confirm(target+' 계정에 '+(action==='grant'?amount.toLocaleString()+' 코어 지급':description)+' 작업을 진행할까요?'))return;
+   }
+   busy=true;drawList();notice.textContent='서버 확인 중…';
+   let done=false;
+   try{
+     if(action){
+       await api('manage',{action,target,amount,request:crypto.randomUUID()});
+       done=true;$('giftAmount').value='';
+     }
+     if(owner!==account)return;
+     const result=await api('manage',{action:'list'});
+     if(owner!==account||!panel.open)return;
+     rows=result;
+     notice.textContent=action?target+' · '+description+' 완료':'등록 계정 '+rows.length+'개';
+   }catch(e){notice.textContent=(done?'적용 완료 · 목록 갱신 실패':e.message)+' · 다시 처리하기 전에 새로고침하세요.';}
+   finally{busy=false;drawList();}
+ }
+ $('manage').onclick=()=>{selected='';rows=[];$('personSearch').value=$('giftAmount').value='';panel.showModal();refreshPeople();};
+ $('exitAdmin').onclick=()=>panel.close();
+ panel.onclose=()=>{rows=[];selected='';drawList();};
+ $('refreshPeople').onclick=()=>refreshPeople();
+ $('personSearch').oninput=drawList;
+ for(const button of commands.querySelectorAll('button'))button.onclick=()=>refreshPeople(button.dataset.op,button.textContent);
 }
 
 </script></body></html>
