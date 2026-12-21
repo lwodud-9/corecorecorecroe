@@ -2,7 +2,7 @@ import {flock,pixelPet,recruit} from './wing.js';
 import {decodeMotion} from './stream.js';
 import {variant,summary} from './study.js';
 import {tentArt,skyline} from './art.js';
-import {awardBreach,abyssGear,aidRoles,curses,loadouts,equipped,training,classes,frontCount,arsenal,size,index,buildings,modules,resources,costLabel,wallPath,troops} from './data.js';
+import {hardReward,awardBreach,abyssGear,aidRoles,curses,loadouts,equipped,training,classes,frontCount,arsenal,size,index,buildings,modules,resources,costLabel,wallPath,troops} from './data.js';
 import {Battle,cameraFor} from './sim.js';
 import {terrainArt,draw,buildingIcon} from './art.js';
 
@@ -213,12 +213,28 @@ document.addEventListener('fullscreenchange',()=>{
 });
 $('pads').onclick=()=>{keys.clear();$('settings').showModal();};
 $('done').onclick=()=>$('settings').close();
+const miniTouch=$('miniTouch').getContext('2d');
+const touchScreen=matchMedia('(pointer:coarse),(max-width:950px)');
+$('radar').onclick=()=>{
+ const expanded=$('radar').getAttribute('aria-pressed')!=='true';
+ $('radar').setAttribute('aria-pressed',String(expanded));
+};
+$('quickUse').onclick=consume;
+for(const event of ['contextmenu','selectstart','dragstart'])$('touch').addEventListener(event,e=>e.preventDefault());
 function adjustPads(){
   for(const pad of [$('walkPad'),$('firePad')]){
     pad.style.scale=$('padSize').value/100;
     pad.style.opacity=1-$('fade').value/100;
   }
 }
+try{
+ const savedPads=JSON.parse(localStorage.getItem('goa-controls'));
+ if(savedPads)for(const key of ['padSize','fade'])$(key).value=savedPads[key];
+}catch{}
+adjustPads();
+for(const key of ['padSize','fade'])$(key).onchange=()=>{
+ try{localStorage.setItem('goa-controls',JSON.stringify({padSize:$('padSize').value,fade:$('fade').value}));}catch{}
+};
 $('padSize').oninput=adjustPads;
 $('fade').oninput=adjustPads;
 function place(type){
@@ -559,7 +575,8 @@ function renderStats(){
   const values=[['하트',heartStrip(s.hero)],['피해',+(stats.damage*stats.boost).toFixed(1)],['연사',stats.rate.toFixed(2)],['사거리',stats.range],['탄속',Math.round(stats.velocity)],['이속',Math.round(stats.speed)],['처치',s.kills]];
   if(s.rules.blind)values.shift();
   $('consume').textContent=s.pocket.length?'Q '+s.pocket[0]+' ×'+s.pocket.length:'Q 빈 슬롯';
-  $('consume').disabled=paused||!s.pocket.length;
+  $('consume').disabled=$('quickUse').disabled=paused||!s.pocket.length;
+  $('quickUse').textContent=s.pocket.length?s.pocket[0]+' '+s.pocket.length:'사용';
   if(s.hero.safe>s.time)values.push(['무적',(s.hero.safe-s.time).toFixed(1)+'초']);
   const html=values.map(([label,value])=>'<div>'+label+' <b>'+value+'</b></div>').join('')+
     (s.caches.length?'<em>본진 상자 ×'+s.caches.length+'</em>':'');
@@ -626,7 +643,7 @@ function update(){
   bars.replaceChildren();
   if(active)for(const u of [...s.enemies,...s.bases].filter(t=>t.boss&&t.hp>0).sort((a,b)=>(b.stage||0)-(a.stage||0)).slice(0,4)){
     const el=document.createElement('div');
-    el.textContent=(u.stage?'P'+u.stage+' ':'')+(u.zone==='다크룸'?'심연':u.march?'침공 ×2':u.returning&&!u.march?'복귀 중':u.zone||u.wave+'차')+' · '+u.title+(u.locked?' [기사 처치]':'')+(u.regen?' ↑':'')+'   '+Math.ceil(u.hp)+' / '+u.maxHp;
+    el.textContent=(u.stage?'P'+u.stage+' ':'')+(u.zone==='다크룸'?'심연':u.march?'침공 ×2':u.returning&&!u.march?'복귀 중':u.zone||u.wave+'차')+' · '+u.title+(u.mask?' · '+({ram:'철갑 산군',eye:'흑요 감시자',wasp:'독침 여왕'})[u.mask]:'')+(u.wind?.type==='stomp'?' · 거인의 발자국':'')+(u.locked?' [기사 처치]':'')+(u.regen?' ↑':'')+'   '+Math.ceil(u.hp)+' / '+u.maxHp;
     el.style.setProperty('--hp',(100*u.hp/u.maxHp)+'%');el.style.setProperty('--tint',u.tint);
     bars.append(el);
   }
@@ -689,7 +706,7 @@ function update(){
   }
   if(s.march)$('objective').textContent='결전 · 진격하는 군주를 격파하세요. 적 체력·공격력 ×2';
   renderStats();
-  if(ui.place)$('objective').textContent=buildings[ui.place].hint+(!s.rules.trial&&buildings[ui.place].gun?' · 적 본진 14칸 / 전초기지 9칸 내 설치 금지':'');
+  if(ui.place)$('objective').textContent=buildings[ui.place].hint+(!s.rules.trial&&buildings[ui.place].gun?' · 적 본진 20칸 / 전초기지 9칸 내 설치 금지':'');
   $('build-info').title=ui.place?buildings[ui.place].hint:'';
   const lootKey=JSON.stringify(s.items);
   if($('loot').dataset.items!==lootKey){
@@ -776,7 +793,7 @@ function finish(){
   const wonRun=s.status==='won';
   const progress=s.wave-(s.dark==null?s.unresolved.length:0);
   const bonus=challenges.filter(key=>s.rules[key]).length;
-  const payout=Math.floor((wonRun?100:0)*(1+bonus*.25))+progress*4+Math.floor(s.kills/10);
+  const payout=hardReward(s)+Math.floor((wonRun?100:0)*(1+bonus*.25))+progress*4+Math.floor(s.kills/10);
   profile.cores+=payout;
   if(wonRun)profile.clears++;
   showBreach(s);
@@ -793,7 +810,7 @@ function finish(){
 let previous=performance.now(),acc=0;
 function bindPad(id,directions){
   const pad=$(id),knob=pad.querySelector('i');
-  let pointerId=null;
+  let pointerId=null,rect=null;
   function clearDirections(){
     for(const key of directions)keys.delete(key);
   }
@@ -807,25 +824,31 @@ function bindPad(id,directions){
   function steer(event){
     if(pointerId!==event.pointerId)return;
     if(!active||paused||guide.open){release();return;}
-    const rect=pad.getBoundingClientRect();
+    if(event.cancelable)event.preventDefault();
     const dx=event.clientX-rect.left-rect.width/2;
     const dy=event.clientY-rect.top-rect.height/2;
     const distance=Math.hypot(dx,dy);
-    const scale=Math.min(1,rect.width*.31/(distance||1));
+    const scale=Math.min(1,rect.width*.31/(distance||1))*pad.offsetWidth/rect.width;
     knob.style.transform='translate('+dx*scale+'px,'+dy*scale+'px)';
+    const previous=directions.map(key=>keys.has(key));
     clearDirections();
-    if(distance<rect.width*.09){if(online)sendControls();return;}
-    if(Math.abs(dx)>distance*.3827)keys.add(directions[dx>0?1:0]);
-    if(Math.abs(dy)>distance*.3827)keys.add(directions[dy>0?3:2]);
+    if(distance<rect.width*.075){if(online)sendControls();return;}
+    const ix=dx>0?1:0,iy=dy>0?3:2;
+    if(Math.abs(dx)>distance*(previous[ix]?.33:.415))keys.add(directions[ix]);
+    if(Math.abs(dy)>distance*(previous[iy]?.33:.415))keys.add(directions[iy]);
     if(online)sendControls();
   }
   pad.addEventListener('pointerdown',event=>{
     if(pointerId!==null||!active||paused||guide.open)return;
+    event.preventDefault();
+    rect=pad.getBoundingClientRect();
     pointerId=event.pointerId;
     pad.setPointerCapture(pointerId);
     steer(event);
   });
+  pad.addEventListener('touchstart',event=>event.preventDefault(),{passive:false});
   pad.addEventListener('pointermove',steer);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)release();});
   for(const type of ['pointerup','pointercancel','lostpointercapture'])pad.addEventListener(type,release);
   window.addEventListener('blur',release);
   window.addEventListener('resize',release);
@@ -892,7 +915,11 @@ function frame(now){
       for(const [u,x,y,dx,dy] of tracks){u.x=x+dx*t;u.y=y+dy*t;}
       if(t===1)tracks=[];
     }
-    flashHit(battle.state);draw(ctx,mini,terrain,battle,camera,ui);
+    flashHit(battle.state);
+    const screenMini=touchScreen.matches?miniTouch:mini;
+    const refresh=performance.now()>=(battle.nextMini||0);
+    draw(ctx,screenMini,terrain,battle,camera,ui);
+    if(refresh&&screenMini===miniTouch&&mini.canvas.offsetWidth)mini.drawImage(miniTouch.canvas,0,0);
     battle.state.hero=authority;
   }
   requestAnimationFrame(frame);
@@ -1230,7 +1257,15 @@ function receive(m){
  }else{
    if(m.state.land){battle.map=m.state.land;terrain=terrainArt(battle.map);}
    Object.assign(battle.state,m.state);
-   if(m.state.land||m.state.buildings||m.state.bases)battle.grid();
+   if(m.state.land||m.state.buildings||m.state.bases){
+     // Health and turret rotation change frequently. Keep the static vision
+     // layer when the set of occupied building tiles did not change.
+     const cached=battle.staticSight;
+     const changed=m.state.land||!m.packed?.frame||m.packed.reset||m.packed.removed?.length||
+       m.packed.buildings.some(([id,type,x,y])=>battle.byCell.get(index(x>>5,y>>5))?.id!==id);
+     battle.grid();
+     if(!changed)battle.staticSight=cached;
+   }
    battle.reveal();
  }
  paused=!!m.state.suspended;
@@ -1240,9 +1275,9 @@ function receive(m){
  if(m.state.status!=='playing'){
    closeForge();$('comms').close();
    $('menu').click();
-   const win=m.state.status==='won',bonus=(win?100:0)+4*(m.state.wave-(m.state.dark==null?m.state.unresolved.length:0))+Math.floor(m.state.kills/10);
+   const win=m.state.status==='won',bonus=hardReward(battle.state)+(win?100:0)+4*(m.state.wave-(m.state.dark==null?m.state.unresolved.length:0))+Math.floor(m.state.kills/10);
    if(win)profile.clears++;
-   showBreach(m.state);
+   showBreach(battle.state);
    profile.cores+=bonus;persist();afterAction(battle.state,bonus);
    $('headline').textContent=m.state.status==='won'?'협동 승리':'협동 종료';
    $('intro').textContent=m.state.wave+'차 공세 · 팀 처치 '+m.state.kills+' · '+Math.floor(m.state.time)+'초 · 코어 +'+bonus+' · 다음 변이 '+(profile.clears+1);
@@ -1304,12 +1339,16 @@ function resetMovement(){
 function readControl(){
  return !paused&&!$('contract').open&&!$('gateDialog').open&&!forge.open&&!guide.open&&!$('comms').open&&!$('market').open&&!$('settings').open&&!document.hidden&&battle.state.hero.hp>0;
 }
+let keyFlush;
 function sendControls(now=performance.now()){
  if(!online||!active)return;
  const held=readControl()?['a','d','w','s','arrowleft','arrowright','arrowup','arrowdown'].filter(k=>keys.has(k)):[];
  const signature=held.join(',');
  if(signature===lastKeys&&now-lastSent<220)return;
- if(now-lastSent<14)return;
+ if(now-lastSent<16){
+   keyFlush??=setTimeout(()=>{keyFlush=null;sendControls();},16);
+   return;
+ }
  const x=+held.includes('d')-held.includes('a'),y=+held.includes('s')-held.includes('w');
  const n=Math.hypot(x,y)||1;
  const input={seq:++sequence,at:now,x:x/n,y:y/n,ax:+held.includes('arrowright')-held.includes('arrowleft'),ay:+held.includes('arrowdown')-held.includes('arrowup')};
@@ -1601,6 +1640,7 @@ function afterAction(s,bonus){
  $('outcome').textContent=win?(s.trueEnd?'밤의 끝 · 심연 정복':s.darkLost?'작전 승리 · 다크룸 후퇴':'작전 승리'):s.buildings.some(t=>t.type==='core'&&t.hp>0)?s.rules.coop?'전원 전사':'개척자 전사':'본진 함락';
  $('report').classList.toggle('victory',win);
  $('summaryRun').textContent=s.wave+'차 공세　'+(s.dark!=null?'다크룸 '+s.dark+'/10　':'')+Math.floor(s.time/60)+'분 '+Math.floor(s.time%60)+'초　'+s.kills+' 처치　+'+bonus+' 코어';
+ if(hardReward(s))$('summaryRun').textContent+=' (슈퍼 하드 +10,000 포함)';
  graph(s,$('finalGraph'));
  if(s.rules.coop){
    const top=[s.hero,...s.others].sort((a,b)=>(b.dealt||0)-(a.dealt||0))[0];

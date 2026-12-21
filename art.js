@@ -557,6 +557,35 @@ export function draw(ctx,mini,terrain,battle,cam,ui){
     if(!w)continue;
     const red=w.type==='dash'?'#ffa63d':'#ff4160';
     const progress=1-w.left/w.time;
+    if(w.points){
+      for(const [x,y] of w.points){
+        if(w.type==='doubles'){
+          ctx.save();ctx.globalAlpha=.38+.44*progress;
+          monarchArt(ctx,{...u,x,y},s.time);ctx.restore();
+          line(x,y,w.x,w.y,'#e992ff77',2);continue;
+        }
+        if(w.type==='collapse'){
+          block(ctx,'#90ffff',x-4,y-4,8,8);line(x,y,w.x,w.y,'#49eaff55',2);continue;
+        }
+        const c=w.type==='pillars'?'#ffe084':'#ff604c';
+        ctx.fillStyle='#260b1e90';ctx.strokeStyle=c;ctx.lineWidth=2;
+        ctx.beginPath();ctx.arc(x,y,w.r,0,Math.PI*2);ctx.fill();ctx.stroke();
+        ctx.strokeStyle='#fff5bb';ctx.beginPath();ctx.arc(x,y,w.r*progress,0,Math.PI*2);ctx.stroke();
+        if(w.type==='stomp'){
+          block(ctx,'#0b0615ce',x-22,y-31,44,47);block(ctx,'#0b0615ce',x-30,y+12,60,20);
+          for(let k=-1;k<=1;k++)block(ctx,c,x+k*16-5,y+17,10,6);
+          if(progress>.57)ironHeel(ctx,x,y-Math.round(120*(1-progress)/.43));
+        }else{line(x-10,y,x+10,y,c,3);line(x,y-10,x,y+10,c,3);}
+      }
+      continue;
+    }
+    if(w.type==='vanish'||w.type==='seekers'||w.type==='pinwheel'){
+      for(let j=0;j<12;j++){
+        const d=j*Math.PI/6+s.time,rad=24+progress*51;
+        block(ctx,w.type==='seekers'?'#acff8c':'#ff537f',u.x+Math.cos(d)*rad-3,u.y+Math.sin(d)*rad-3,6,6);
+      }
+      continue;
+    }
     if(w.type==='blink'){
       ctx.strokeStyle='#c8ffff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(w.x,w.y,15+30*(1-progress),0,Math.PI*2);ctx.stroke();
       line(w.x-12,w.y,w.x+12,w.y,'#ff6486',3);line(w.x,w.y-12,w.x,w.y+12,'#ff6486',3);continue;
@@ -642,13 +671,18 @@ export function draw(ctx,mini,terrain,battle,cam,ui){
       line(e.x,e.y,e.tx,e.ty,e.color,e.r*2);
       line(e.x,e.y,e.tx,e.ty,'#fffce4',Math.max(1,e.r*e.life*6));
     }
+    if(e.kind==='heel')ironHeel(ctx,e.x,e.y);
+    if(e.kind==='pillar'){
+      line(e.x,e.y-400,e.x,e.y,'#ffbb4980',e.r*2);
+      line(e.x,e.y-400,e.x,e.y,'#fffbd9',e.r*e.life*3);
+    }
     if(e.kind==='burst'&&inView(e,e.r+5)){
       ctx.lineWidth=2;ctx.strokeStyle=e.color||'#ffba5d';ctx.beginPath();ctx.arc(e.x,e.y,e.r*(1-e.life/.25),0,Math.PI*2);ctx.stroke();
     }
   }
   ctx.restore();
   for(const e of battle.effects){
-    if(['text','debris','beam','burst'].includes(e.kind))continue;
+    if(['text','debris','beam','burst','heel','pillar'].includes(e.kind))continue;
     ctx.strokeStyle={ring:'#f2c88d',shot:'#f7dc9a',red:'#dd7865',arc:'#8eeafa',split:'#b3e590',impact:'#ffe1a3'}[e.kind];
     ctx.beginPath();
     if(e.kind==='ring'){
@@ -824,6 +858,8 @@ export function skyline(canvas){
  actor(c,{type:'hero',heading:-.35,x:0,y:0});c.restore();
 }
 function monarchArt(ctx,u,t){
+ if(u.wind?.type==='vanish')return;
+ if(u.mask)u={...u,boss:u.mask,tint:({ram:'#dd9850',eye:'#a786ff',wasp:'#a6ef71'})[u.mask]};
  const wings=['dawn','wasp','flux'].includes(u.boss);
  const phase=u.stage===2||u.hp<u.maxHp*.45;
  const tint=phase&&!u.stage?'#ff4066':u.tint;
@@ -916,4 +952,26 @@ export function tentArt(ctx,x,y){
  r(gold,24,22,2,2);r(gold,30,22,2,2);r(ink,4,29,48,11);r(wood,6,31,44,7);r(gold,6,30,44,2);
  for(const a of [10,39]){r(gold,a,23,5,6);r('#fff6be',a+1,22,2,6);r(ink,a,33,7,2);}
  r('#3dbbaf',25,32,6,5);r('#90ffdc',27,31,2,4);ctx.restore();
+}
+
+// Segmented bronze greave with three talons. The shadow stays at the locked target.
+function ironHeel(ctx,x,y){
+ ctx.save();ctx.translate(x,y);
+ for(let j=0;j<7;j++){
+   const h=-128+j*17,r=15+j;
+   block(ctx,'#160e24',-r,h,2*r,19);
+   block(ctx,'#77343e',-r+3,h+2,r*2-6,12);
+   block(ctx,'#e48647',-r+3,h+2,r*2-6,3);
+   block(ctx,'#ffcd71',-5,h+4,10,8);
+ }
+ block(ctx,'#170e1e',-30,-17,60,45);
+ block(ctx,'#a84936',-26,-14,52,33);
+ block(ctx,'#f79a41',-24,-10,48,7);
+ block(ctx,'#fff4b5',-6,-9,12,12);
+ for(let j=-1;j<=1;j++){
+   block(ctx,'#291629',j*19-9,9,18,24);
+   block(ctx,'#d88338',j*19-7,11,14,17);
+   block(ctx,'#ffeb9e',j*19-5,22,10,8);
+ }
+ ctx.restore();
 }

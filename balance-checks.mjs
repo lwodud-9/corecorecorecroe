@@ -7,10 +7,10 @@ b.map.fill(0);s.drops=[];s.ore=s.metal=s.wood=5000;
 assert(!b.build('core',9,15));
 const boss=s.bases.find(v=>v.id===-2),post=s.bases[0];
 const x=boss.x>>5,y=boss.y>>5;
-h.x=boss.x-320;h.y=boss.y;b.reveal();
+h.x=boss.x-560;h.y=boss.y;b.reveal();
 for(const type of ['rail','turret','tesla','icegun','mortar']){
  assert(b.build(type,x-12,y));
- assert(!b.canBuild(type,x-15,y));
+ assert(b.restricted(type,x-20,y));assert(!b.canBuild(type,x-21,y));
  assert(b.restricted(type,(post.x>>5)-9,post.y>>5));
 }
 assert(b.restricted('wall',x-3,y));assert(!b.restricted('wall',x-11,y));

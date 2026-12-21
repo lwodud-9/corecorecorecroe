@@ -2,7 +2,7 @@ import {assistWing} from './wing.js';
 import {weather,siege,invasion,crossGate,nightSiege,bossStages} from './frontier.js';
 import {localTargets,inflict,slowFactor,shards,advance,volley,hostile,enemyFire} from './combat.js';
 import {nextStep} from './routes.js';
-import {pactStats,curses,relics,loadouts,equipped,expansion,training,frontCount,arsenal,size,width,height,index,inMap,terrainAt,generateMap,buildings,tiles,modules,resources,combos,troops,dimensions,wildMap} from './data.js';
+import {citadelTiles,pactStats,curses,relics,loadouts,equipped,expansion,training,frontCount,arsenal,size,width,height,index,inMap,terrainAt,generateMap,buildings,tiles,modules,resources,combos,troops,dimensions,wildMap} from './data.js';
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const cell=(value)=>Math.floor(value/size);
 const center=(value)=>value*size+size/2;
@@ -173,7 +173,7 @@ export class Battle {
     if(this.state.rules.trial||buildings[type]?.tool)return false;
     const p={x:center(x),y:center(y)},gun=type==='core'||buildings[type]?.gun;
     return this.state.bases.some(v=>{
-      const home=v.home||v,r=size*(gun?(v.id===-2?14:9):(v.id===-2?10:3));
+      const home=v.home||v,r=size*(gun?(v.id===-2?citadelTiles:9):(v.id===-2?10:3));
       return v.hp>0&&(home.x-p.x)**2+(home.y-p.y)**2<=r*r;
     });
   }
@@ -568,12 +568,13 @@ export class Battle {
       if(allied&&b.fracture>0)power*=1.2;
       if(allied&&kind==='arc'&&mods.frost)inflict(b,'chill',2,a);
       const turret=allied&&source.type!=='core'&&buildings[source.type]?.gun;
+      if(b.wind?.type==='vanish')return;
       if(b.id===-2){
         if(buildings[source.type]?.gun&&(!b.boss||!turret))return;
         power*=1-this.shield();
       }
       if(turret&&b.boss)power*=.1;
-      const floor=b.stage===1?b.maxHp*.5:0;
+      const floor=b.stage===1?b.maxHp*.5:b.boss==='flux'&&b.stage===2&&!b.lastStand?b.maxHp*.1:0;
       const dealt=Math.max(0,Math.min(b.hp-floor,power));b.hp-=dealt;
       if(allied)this.credit(source,dealt);
       this.floatText(b,Math.ceil(dealt),allied?'#ffdf96':'#ff786c');
@@ -694,7 +695,7 @@ export class Battle {
   }
   bossRecovery(u,dt){
     const s=this.state;
-    if(!u.boss||u.hp<=0||u.stage===1&&u.hp<=u.maxHp*.5)return;
+    if(!u.boss||u.hp<=0||u.wind?.type==='vanish'||u.stage===1&&u.hp<=u.maxHp*.5)return;
     if(u.hp<(u.lastHealth??u.maxHp)-.001)u.lastWound=s.time;
     const resting=u.home&&!u.march&&distance(u,u.home)<65&&s.time-(u.lastWound??s.time)>4;
     if(u.hp<u.maxHp){
@@ -950,20 +951,21 @@ export class Battle {
       base.cool=(base.cool??0)-dt;
       if(base.boss){
         const home=base.home,away=distance(base,home);
-        const local=[hero,...(s.others||[]),...s.friends].filter(v=>v.hp>0&&distance(v,home)<=size*18);
+        const local=[hero,...(s.others||[]),...s.friends].filter(v=>v.hp>0&&distance(v,home)<=size*citadelTiles);
         const mark=this.nearest(base,local.filter(v=>v.type==='hero'),Infinity)||this.nearest(base,local,Infinity);
         if(mark)base.track={x:mark.x,y:mark.y,until:s.time+3};
-        if(away>=size*15||(!mark&&!(base.track?.until>s.time)))base.returning=true;
+        if(away>=size*18||(!mark&&!(base.track?.until>s.time)))base.returning=true;
         if(away<16&&mark)base.returning=false;
         this.bossRecovery(base,dt);
         if(base.returning){
-          base.wind=null;base.dash=0;
+          base.wind=null;base.dash=0;base.repeatMove=null;base.mask=null;
           if(away>10)this.walk(base,home,dt,155,true);
           continue;
         }
+        if(!mark&&(base.wind||base.dash>0)){hostile(this,base,null,dt);continue;}
         if(!mark){this.walk(base,base.track,dt,117,true);continue;}
         const close=this.nearest(base,s.buildings,39);
-        if(!hostile(this,base,close||(distance(base,mark)<285?mark:null),dt)&&distance(base,mark)>72&&away<size*15)
+        if(!hostile(this,base,close||(distance(base,mark)<285?mark:null),dt)&&distance(base,mark)>72&&away<size*18)
           this.walk(base,mark,dt,117*slowFactor(base),true);
         continue;
       }

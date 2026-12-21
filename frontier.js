@@ -1,3 +1,4 @@
+import {bossScale,citadelTiles,size} from './data.js';
 const skies=['폭우','질풍','지진','폭염','유성우','자기 폭풍'];
 const skyNear=(u,v,d)=>Math.hypot(u.x-v.x,u.y-v.y)<d;
 export const monarchs={
@@ -27,7 +28,7 @@ export function bossKind(level,wave,final=false){
 function crownBoss(s,t,final,forced){
  const lv=s.rules.clears||0,kind=forced||bossKind(lv,s.wave,final);
  const [title,tint,pattern]=monarchs[kind];
- const hp=Math.round((final?23500:s.wave===35?37000:s.wave===30?23000:1150+s.wave*175)*(1+.27*lv)*(1+.6*((s.rules.players||1)-1)));
+ const hp=Math.round((final?23500:s.wave===35?37000:s.wave===30?23000:1150+s.wave*175)*(1+.27*lv)*bossScale(s.rules.players));
  Object.assign(t,{boss:kind,title,tint,pattern:pattern.split(' '),maxHp:hp,hp,cool:.35,wind:null,cycle:0,power:final?30+lv*4:s.wave===30?48+4*lv:17+s.wave*.44+lv*2,range:275});
  if(final){
    t.stage=1;t.finalForm=true;
@@ -39,7 +40,7 @@ export function siege(b){
  if(s.rules.trial)return;
  const citadel=s.bases.find(t=>t.id===-2);
  if(!citadel)return;
- if(!citadel.boss&&(citadel.hp<=0||citadel.hp<citadel.maxHp||[s.hero,...(s.others||[]),...s.friends].some(v=>v.hp>0&&skyNear(v,citadel,310)))){
+ if(!citadel.boss&&(citadel.hp<=0||citadel.hp<citadel.maxHp||[s.hero,...(s.others||[]),...s.friends].some(v=>v.hp>0&&skyNear(v,citadel,size*citadelTiles+.001)))){
    citadel.home={x:citadel.x,y:citadel.y};
    crownBoss(s,citadel,true);
    b.grid();
@@ -159,7 +160,7 @@ export function nightSiege(b,core){
  const boss=s.enemies.at(-1);
  crownBoss(s,boss,n>=7,kind);
  boss.wave=wave;boss.march=true;boss.speed=65;boss.zone='다크룸';
- boss.maxHp=boss.hp=Math.round((n===10?72000:n>=7?19000+(n-7)*4000:3500+n*1250)*(1+.45*(s.rules.players-1||0)+.18*(s.rules.clears||0)));
+ boss.maxHp=boss.hp=Math.round((n===10?72000:n>=7?19000+(n-7)*4000:3500+n*1250)*(1+.18*(s.rules.clears||0))*bossScale(s.rules.players));
  boss.power=20+n*2;
  s.dark=n;s.rift=null;s.delayed=false;s.unresolved=[wave];s.lastWave=s.time;
  const flanks=[gate,rift(b,core,n+1),rift(b,core,n+2)];
@@ -171,6 +172,11 @@ export function bossStages(b){
  const s=b.state;
  for(const u of s.enemies.concat(s.bases)){
    if(!u.finalForm||u.hp<=0)continue;
+   if(u.boss==='flux'&&u.stage===2&&!u.lastStand&&u.hp<=u.maxHp*.1+.001){
+     u.lastStand=true;u.mask=null;u.repeatMove=null;u.dash=0;
+     u.wind={type:'vanish',time:1.38,left:1.38,len:360};
+     b.floatText(u,'마지막 잔상 · 원형 탄막','#ff9367');
+   }
    if(u.boss==='riders'&&u.stage===1&&!u.escort){
      u.escort=true;b.floatText(u,'세 기사를 쓰러뜨려 봉인 해제',u.tint);
      for(const [i,kind] of ['emberKnight','rimeKnight','galeKnight'].entries()){
@@ -183,7 +189,7 @@ export function bossStages(b){
    if(u.boss==='riders')u.locked=u.stage===1&&u.hp<=u.maxHp*.5&&s.enemies.some(v=>v.master===u.id&&v.hp>0);
    if(u.stage===2||u.hp>u.maxHp*.5)continue;
    if(u.locked)continue;
-   u.stage=2;u.wind=null;u.dash=0;u.cool=1.1;u.cycle=0;
+   u.stage=2;u.wind=null;u.repeatMove=null;u.mask=null;u.deckIndex=0;u.dash=0;u.cool=1.1;u.cycle=0;
    u.title=({flux:'천면인마 · 잔상의 무도',eclipse:'대식의 황제 · 검은 만찬',riders:'침묵의 해일',umbra:'적월 산양 · 핏빛 성흔',omega:'오메가 사탄 · 종언의 왕좌'})[u.boss];
    u.tint=({riders:'#59e2ff',flux:'#cf9dff',eclipse:'#ff9a47',omega:'#ffcc52',umbra:'#ff284f'})[u.boss];
    b.effects.push({kind:'burst',x:u.x,y:u.y,r:120,life:.25,color:u.tint});

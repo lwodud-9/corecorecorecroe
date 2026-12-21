@@ -94,8 +94,12 @@ export function launch(r){
 }
 // Encode only the fields used by the renderer. Bosses retain full metadata.
 const round=Math.round;
+function bossView(u){
+ const {faceOrder,deckIndex,track,lastHealth,lastWound,pattern,...visible}=u;
+ return visible;
+}
 function actorRow(u){
- if(u.boss)return u;
+ if(u.boss)return bossView(u);
  const row=[u.id,u.type,round(u.x),round(u.y),Math.ceil(u.hp),u.maxHp,round((u.heading||0)*100),round((u.aim||0)*100),round(u.step||0),round(u.cool*100)];
  if(u.wind||u.variant||u.chill||u.burn||u.acid||u.freeze||u.charm||u.root||u.stun||u.fear||u.dash||u.fracture)
    row.push(u.wind,u.variant,u.chill,u.burn,u.acid,u.freeze,u.charm,u.root,u.stun,u.fear,u.dash,u.fracture);
@@ -121,7 +125,10 @@ function commonFrame(s,shots,effects){
 function visualRow(u){
  const row=actorRow(u);
  if(u.boss)return row;
- row[9]=Math.max(0,row[9]);
+ // Renderers only need attack pose and facing, not a changing timer.
+ row[9]=u.cool>0?1:0;
+ if(!u.wind&&!u.dash&&!row[9])row[7]=0;
+ if(row[9])row[6]=0;
  // A wind-up object mutates in place between frames. Snapshot its time here.
  if(u.wind)row[10]={...u.wind,left:round(u.wind.left*100)/100};
  return row;
@@ -132,12 +139,14 @@ function worldFrame(r){
  for(const u of s.buildings){
    const row=[u.id,u.type,u.x,u.y,Math.ceil(u.hp),u.maxHp,u.level,Math.max(0,round(u.cool*100)),round((u.aim||0)*100),round(u.damage),u.paid,u.queue.length?u.queue:null,u.rally,u.grantWave];
    buildings.push(row);
-   const key=JSON.stringify(row);
-   structures.set(u.id,key);
-   if(old?.structures.get(u.id)!==key)changed.push(row);
+   const prior=old?.structures.get(u.id);
+   // A queue mutates in place. Send it every frame while training.
+   const same=prior&&!u.queue?.length&&!prior[11]&&!u.rally&&!prior[12]&&row.every((value,i)=>value===prior[i]);
+   structures.set(u.id,row);
+   if(!same)changed.push(row);
  }
  if(old)for(const id of old.structures.keys())if(!structures.has(id))removed.push(id);
- const drops=s.drops.slice(),bases=s.bases.map(u=>u.boss?u:{...u,cool:Math.max(0,u.cool)});
+ const drops=s.drops.slice(),bases=s.bases.map(u=>u.boss?bossView(u):{...u,cool:u.cool>0?1:0});
  const baseKey=JSON.stringify(bases);
  const packed={enemies:[],friends:[],shots:[],bolts:[],effects:[]};
  for(const u of s.enemies){

@@ -475,3 +475,8 @@ export function pactStats(m,h,stats){
  if(m.blackHeart&&h.hp<=h.maxHp*.5)stats.damage*=3;
  return stats;
 }
+
+export const citadelTiles=20;
+export const bossScale=players=>[1,2,3.2,4.5][(players||1)-1]||1;
+export const bossTempo=players=>[1.15,1.2,1.25,1.3][(players||1)-1]||1.15;
+export const hardReward=s=>s.status==='won'&&s.rules.superHard&&!s.rules.trial?10000:0;

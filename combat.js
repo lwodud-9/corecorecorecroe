@@ -1,4 +1,4 @@
-import {index,loadouts,equipped} from './data.js';
+import {bossTempo,index,loadouts,equipped} from './data.js';
 const tau=2*Math.PI;
 const disables=['freeze','root','stun','fear','charm'];
 export function slowFactor(t){
@@ -303,6 +303,7 @@ export function advance(b,dt,extra=false){
      const both=t.burn>0&&t.acid>0;
      const before=t.hp;
      t.hp-=(t.id===-2?1-b.shield():1)*dt*((t.burn>0?6*(m.ember||1):0)+(t.acid>0?4*(m.toxin||1):0))*(both?2:1);
+     if(t.wind?.type==='vanish')t.hp=t.maxHp*.1;
      if(t.stage===1)t.hp=Math.max(t.hp,t.maxHp/2);
      b.credit({owner:t.dotOwner},Math.min(before,before-t.hp));
      t.burn=(t.burn||0)-dt;t.acid=(t.acid||0)-dt;
@@ -379,6 +380,7 @@ export function advance(b,dt,extra=false){
          const radius=m.gravity?80:50;
          for(const other of targets)if(other!==t&&other.hp>0&&dist(t,other)<radius){
            const previousHP=other.hp;other.hp-=(other.id===-2?1-b.shield():1)*power*.45*m.blast*stBoost*(other.fracture>0?1.2:1);
+           if(other.wind?.type==='vanish')other.hp=other.maxHp*.1;
            if(other.stage===1)other.hp=Math.max(other.hp,other.maxHp/2);
            b.credit(h,Math.min(previousHP,previousHP-other.hp));
            if(m.toxin)inflict(other,'acid',5,h);
@@ -401,7 +403,104 @@ export function advance(b,dt,extra=false){
  b.shots=b.shots.filter(p=>!p.dead&&p.left>0);
 }
 
+// A shuffled rotation lives on the simulation side. Only the current tell
+// and the active disguise need to reach a remote renderer.
+export const fluxMoves='blink spiral echo ring beam fan fork cross cage tide swarm dash trample seekers pillars doubles collapse ramMask eyeMask waspMask scythe hourglass minefield pinwheel'.split(' ');
+function nextFace(b,u){
+ if(u.repeatMove)return u.repeatMove;
+ if(u.cycle===1)return 'blink';
+ if(!u.deckIndex||!u.faceOrder){
+   const pool=u.cycle===2?fluxMoves.slice(1):fluxMoves.slice();
+   for(let i=pool.length-1;i>0;i--){
+     const k=Math.floor(b.random()*(i+1));[pool[i],pool[k]]=[pool[k],pool[i]];
+   }
+   if(pool[0]===u.lastMove)pool.reverse();
+   u.faceOrder=pool;
+   u.deckIndex=0;
+ }
+ const name=u.faceOrder[u.deckIndex++];
+ if(u.deckIndex===u.faceOrder.length)u.deckIndex=0;
+ return name;
+}
+function fluxTell(b,u,t,type,phase){
+ const a=u.aim,s=b.state;
+ u.lastMove=type;
+ u.mask=({ramMask:'ram',eyeMask:'eye',waspMask:'wasp'})[type]||null;
+ const repeat=!!u.repeatMove;
+ u.repeatMove=null;
+ const wind=(kind,time,opts={})=>u.wind={type:kind,left:time,time,len:410,...opts};
+ if(type==='blink'){
+   for(let i=0;i<16;i++){
+     const d=tau*(i/16+b.random()),x=Math.floor((t.x+165*Math.cos(d))/32)*32+16,y=Math.floor((t.y+165*Math.sin(d))/32)*32+16;
+     if(b.passable(x>>5,y>>5)&&(!u.home||u.march||dist({x,y},u.home)<530))return wind(type,.82,{x,y});
+   }
+   return wind('fan',.83);
+ }
+ if(type==='trample'||type==='dash'||type==='ramMask'){
+   if(!repeat)u.chainLeft=type==='ramMask'?1:2;
+   if(u.chainLeft>0){u.chainLeft--;u.repeatMove=type;}
+   if(type==='trample')return wind('stomp',repeat?.85:1.12,{points:[[t.x,t.y]],r:54});
+   return wind('dash',repeat?.55:.88,{len:type==='ramMask'?255:180});
+ }
+ if(type==='pillars'||type==='minefield'){
+   const points=[[t.x,t.y]];
+   for(let j=0;j<6;j++){
+     const d=a+j*tau/6+(phase?.32:0);
+     points.push([Math.round(t.x+96*Math.cos(d)),Math.round(t.y+96*Math.sin(d))]);
+   }
+   return wind(type,1.32,{points,r:type==='pillars'?34:28});
+ }
+ if(type==='eyeMask')return wind('beam',1.12,{rays:[-.74,-.37,0,.37,.74]});
+ if(type==='doubles'||type==='collapse'){
+   const points=[],count=type==='doubles'?3:12;
+   for(let j=0;j<count;j++){
+     const d=a+tau*j/count,r=type==='doubles'?150:202;
+     points.push([Math.round(t.x+r*Math.cos(d)),Math.round(t.y+r*Math.sin(d))]);
+   }
+   return wind(type,1.14,{points,x:t.x,y:t.y});
+ }
+ if(['seekers','waspMask','hourglass','scythe','pinwheel'].includes(type))return wind(type,.92);
+ return null;
+}
+function resolveFace(b,u,w){
+ const s=b.state,angle=u.aim;
+ function bolt(x,y,d,speed,color,extra={}){
+   if(s.bolts.length<400)s.bolts.push({x,y,dx:Math.cos(d),dy:Math.sin(d),speed,left:450,power:u.power*.55,color,...extra});
+ }
+ if(w.type==='vanish'){
+   for(let i=0;i<3;i++)for(let j=0;j<16;j++)bolt(u.x,u.y,angle+j*tau/16+i*.13,110+i*15,'#ff85de',{delay:i*.26});
+ }else if(['stomp','pillars','minefield'].includes(w.type)){
+   const targets=[s.hero,...(s.others||[]),...s.friends,...s.buildings];
+   for(const [x,y] of w.points){
+     const kind=w.type==='stomp'?'heel':w.type==='pillars'?'pillar':'burst';
+     b.effects.push({kind,x,y,r:w.r,life:kind==='burst'?.25:.34,color:'#ff9963'});
+     for(const v of targets)if(v.hp>0&&(v.x-x)**2+(v.y-y)**2<=w.r*w.r)b.damage(u,v,u.power*1.4,false,'impact');
+     if(w.type==='minefield')for(let j=0;j<3;j++)bolt(x,y,angle+j*tau/3,100,'#ff9565',{left:155});
+   }
+ }else if(w.type==='doubles'||w.type==='collapse'){
+   for(const [x,y] of w.points){
+     const d=Math.atan2(w.y-y,w.x-x);
+     if(w.type==='doubles')for(let i=-2;i<=2;i++)bolt(x,y,d+i*.3,130,'#dd8aff');
+     else bolt(x,y,d,106,'#a6f6ff',{left:360});
+   }
+ }else if(w.type==='seekers'){
+   for(let i=0;i<12;i++)bolt(u.x,u.y,angle+i*tau/12,89,'#b8ff8f',{homeTime:1.65,power:u.power*.28,left:315});
+ }else if(w.type==='waspMask'){
+   for(let i=-3;i<=3;i++)for(let j=0;j<2;j++)bolt(u.x,u.y,angle+i*.21+j*.1,164,'#fff179',{delay:j*.32});
+ }else if(w.type==='hourglass'){
+   for(const k of [-1,1])for(let j=-5;j<=5;j++)bolt(u.x,u.y,angle+(k<0?Math.PI:0)+j*.13,122,'#ffcb71',{turnRate:-j*.18});
+ }else if(w.type==='scythe'){
+   for(const k of [-1,1])for(let j=0;j<9;j++)bolt(u.x,u.y,angle+k*(1.1+j*.09),153,'#f892dc',{turnRate:-k*1.46,delay:j*.065});
+ }else if(w.type==='pinwheel'){
+   for(let i=0;i<4;i++)for(let j=0;j<6;j++)bolt(u.x,u.y,angle+i*tau/4+j*.16,125,'#88caff',{delay:j*.13});
+ }else return false;
+ return true;
+}
+
 export function hostile(b,u,target,dt){
+ const tempo=u.finalForm?bossTempo(b.state.rules.players):1;
+ // Cooldown is decremented by tick. Scale telegraphs and recovery, not projectile counts.
+
  const s=b.state;
  if(u.dash>0){
    const ox=u.x,oy=u.y;
@@ -415,9 +514,11 @@ export function hostile(b,u,target,dt){
  }
  if(u.wind){
    const w=u.wind;
-   w.left-=dt;
+   w.left-=dt*tempo;
    if(w.left>0)return true;
-   u.wind=null;u.cool=u.boss?(u.stage===2||u.hp<u.maxHp*.45?.42:.82):w.type==='beam'?2.2:1.45;
+   u.wind=null;u.cool=u.boss?(u.stage===2||u.hp<u.maxHp*.45?.42:.82)/tempo:w.type==='beam'?2.2:1.45;
+   if(u.repeatMove)u.cool=.08;
+   if(u.boss==='flux'&&resolveFace(b,u,w))return true;
    if(w.type==='dash'){u.dash=w.len/350;return true;}
    if(w.type==='blink'){
      b.effects.push({kind:'burst',x:u.x,y:u.y,r:42,life:.25,color:u.tint});
@@ -460,7 +561,7 @@ export function hostile(b,u,target,dt){
          left:spiral?245:310,power:u.power*(spiral?.48:echo?.42:.65),
          turnRate:spiral?.85:echo?0:-side*.87,delay:echo?i*.37:0});
      }
-     u.cool=2.4;
+     if(!u.boss)u.cool=2.4;
      return true;
    }
    const ring=w.type==='ring',count=ring?(u.boss?18:10):w.type==='fan'?(u.boss?7:3):1;
@@ -477,25 +578,15 @@ export function hostile(b,u,target,dt){
  if(u.boss){
    const phase=u.stage===2||u.hp/u.maxHp<.45,seq=u.pattern;
    let type=seq[u.cycle++%seq.length];
-   if(u.boss==='flux'&&!phase){
-     const moves=['spiral','echo','ring','beam','fan','fork'];
-     type=u.cycle%3===1?'blink':moves[Math.floor(b.random()*moves.length)];
-     if(type===u.lastMove)type='spiral'===type?'beam':'spiral';
-     u.lastMove=type;
-     if(type==='blink'){
-       for(let i=0;i<16;i++){
-         const a=tau*(i/16+b.random()),x=Math.floor((target.x+165*Math.cos(a))/32)*32+16,y=Math.floor((target.y+165*Math.sin(a))/32)*32+16;
-         if(!b.passable(x>>5,y>>5)||u.home&&!u.march&&dist({x,y},u.home)>420)continue;
-         u.wind={type,x,y,left:.82,time:.82,len:170};return true;
-       }
-       type='fan';
-     }
+   if(u.boss==='flux'){
+     type=nextFace(b,u);
+     if(fluxTell(b,u,target,type,phase))return true;
    }else if(u.cycle%3===0)type=['spiral','fork','echo'][Math.floor(u.cycle/3)%3];
    const deck={
      umbra:phase?'cross beam cage cross spiral cage':'beam fan cross ring',
      omega:phase?'cage tide blink swarm cross tide spiral':'beam ring swarm spiral cross',
      eclipse:phase?'swarm blink tide beam spiral':'fan ring beam spiral swarm',
-     flux:phase?'blink cross spiral blink tide fan':null,
+     flux:type==='cross'||type==='cage'?type:null,
      riders:phase?'swarm tide spiral tide':null
    }[u.boss];
    if(deck){
@@ -507,7 +598,7 @@ export function hostile(b,u,target,dt){
      }
      if(type==='blink'){u.wind={type,x:target.x-128,y:target.y,left:.9,time:.9};return true;}
    }
-   if(u.id===-2&&type==='dash')type='fan';
+   if(u.id===-2&&type==='dash'&&u.boss!=='flux')type='fan';
    if(phase&&u.cycle%2===0)for(let i=0;i<12&&s.bolts.length<390;i++){
      const ang=i*tau/12+s.time;
      s.bolts.push({x:u.x,y:u.y,dx:Math.cos(ang),dy:Math.sin(ang),speed:88,left:340,power:u.power*.55,color:u.tint});
@@ -527,6 +618,11 @@ export function enemyFire(b,dt){
  const targets=localTargets(s.buildings.concat(s.friends,s.hero,s.others||[]),13,s.bolts.length);
  for(const p of s.bolts){
    if(p.delay>0){p.delay-=dt;continue;}
+   if(p.homeTime>0){
+     p.homeTime-=dt;
+     const mark=b.nearest(p,[s.hero,...(s.others||[])],400);
+     if(mark)turn(p,Math.atan2(mark.y-p.y,mark.x-p.x),dt*1.18);
+   }
    if(p.turnRate){
      const a=p.turnRate*dt,c=Math.cos(a),d=Math.sin(a);
      [p.dx,p.dy]=[p.dx*c-p.dy*d,p.dy*c+p.dx*d];

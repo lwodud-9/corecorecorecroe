@@ -506,3 +506,58 @@ aside section[hidden]{display:none!important}
 #contract{max-height:94dvh;overflow:auto}
 #curseDesc span{display:block;padding:9px 10px;margin:6px 0;text-align:left;line-height:1.5;background:#101525;color:#93f7d5;border-left:3px solid}
 #curseDesc span+span{color:#ff9d9a;background:#280f20}
+#hardNotice{margin:6px 0 10px;padding:6px 10px;color:#ffc3a0;background:#431a1dcc;border-left:3px solid #ff734c;font:14px/1.35 Ash,monospace}
+#hardNotice b{color:#ffdd74}
+#hardNotice small{display:block;color:#edd7bb;font:11px/1.45 Ash,monospace;letter-spacing:0}
+#touch,#touch *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none;overscroll-behavior:contain}
+#radar{display:none}
+@media(pointer:coarse),(max-width:950px){
+ #hardNotice{font-size:12px;margin:4px 0;padding:4px 7px}
+ #consume{display:none}
+ #radar{display:block;position:absolute;pointer-events:auto;z-index:3;padding:0;border:1px solid #85cfc4;border-radius:3px;box-shadow:0 2px 7px #0008;background:#19242b;min-height:0;overflow:hidden}
+ #miniTouch{display:block;width:100%;height:auto;image-rendering:pixelated}
+ #touch .stick{box-shadow:inset 0 0 0 5px #0002;overflow:hidden}
+ #touch .stick i{opacity:.57}
+ #touch .stick:active{border-color:currentColor}
+ #touch button:active{background:#38595b}
+ #commands button{min-width:0;line-height:1.05;white-space:normal;border-radius:5px}
+ #commands #gather{border-color:#83deae;color:#9ff7b7;background:#143932}
+ #commands #quickUse{border-color:#efb976;color:#ffda94;background:#35271a}
+ #commands #quickUse:disabled{opacity:.65}
+ #commands #gather:active,#commands #quickUse:active{background:#716444}
+ #touch #radar[aria-pressed=true]{width:min(52vw,54dvh,360px);z-index:6}
+}
+@media(orientation:landscape) and (pointer:coarse),(orientation:landscape) and (max-width:950px){
+ main{--pad:min(19vw,33dvh,168px)}
+ #touch{--row:min(10.7dvh,46px);padding:0 4px max(3px,env(safe-area-inset-bottom));}
+ #commands{top:auto;bottom:calc(var(--pad) + 10px + env(safe-area-inset-bottom));grid-template-columns:repeat(2,calc(var(--pad)/2 - 2px)) 1fr repeat(2,calc(var(--pad)/2 - 2px));grid-template-rows:repeat(3,var(--row));gap:4px;left:4px;right:4px}
+ #commands button{height:100%;min-height:0;font-size:clamp(11px,3.2dvh,15px)}
+ #commands #mobileGuide{grid-area:1/4}
+ #commands #info{grid-area:1/5}
+ #commands #army{grid-area:2/1}
+ #commands #order{grid-area:2/2}
+ #commands #follow{grid-area:3/1}
+ #commands #stop{grid-area:3/2}
+ #commands #construction{grid-area:2/4}
+ #commands #cancel{grid-area:2/5}
+ #commands #quickUse{grid-area:3/4}
+ #commands #gather{grid-area:3/5}
+ #radar{left:4px;top:3px;width:min(var(--pad),calc((100% - var(--pad) - 2 * var(--row) - 24px - env(safe-area-inset-bottom))*1.5))}
+}
+@media(orientation:portrait) and (pointer:coarse),(orientation:portrait) and (max-width:950px){
+ #touch{position:relative;padding:6px 3px max(8px,env(safe-area-inset-bottom));--pad:min(26vw,155px)}
+ #radar{bottom:calc(100% + 6px);left:6px;width:min(26vw,152px)}
+ #commands{max-width:320px;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"help info use" "army order pick" "stop follow build" "cancel cancel cancel";grid-auto-rows:clamp(32px,5dvh,46px)}
+ #commands button{height:100%;min-height:0;font-size:clamp(11px,3vw,15px)}
+ #commands #mobileGuide{grid-area:help}
+ #commands #info{grid-area:info}
+ #commands #quickUse{grid-area:use}
+ #commands #army{grid-area:army}
+ #commands #order{grid-area:order}
+ #commands #gather{grid-area:pick}
+ #commands #stop{grid-area:stop}
+ #commands #follow{grid-area:follow}
+ #commands #construction{grid-area:build}
+ #commands #cancel{grid-area:cancel}
+ aside,.bar{bottom:max(154px,calc(20dvh + 28px));max-height:calc(100% - max(154px,20dvh + 28px))}
+}
