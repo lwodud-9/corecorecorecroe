@@ -204,12 +204,33 @@ function snapshot(r,p){
 }
 const tile=v=>v&&Number.isInteger(v.x)&&Number.isInteger(v.y)&&inMap(v.x,v.y);
 const point=v=>v&&Number.isFinite(v.x)&&Number.isFinite(v.y)&&inMap(Math.floor(v.x/32),Math.floor(v.y/32));
+// Lock one ballot per wave. The preparation timer caps idle resource farming.
+export function ballot(r,p,m){
+ const s=r.game.state;
+ if(s.march||s.wave>=40||s.unresolved.length||s.status!=='playing'){
+   s.vote=null;return true;
+ }
+ const wave=s.wave+1;
+ const v=s.vote?.wave===wave?s.vote:(s.vote={wave,yes:[],locked:false});
+ if(v.locked)return true;
+ v.yes=v.yes.filter(id=>r.players.some(a=>a.hero.id===id));
+ v.need=Math.ceil(r.players.length/2);
+ if(p&&m.wave===wave&&r.players.includes(p)&&!r.paused){
+   if(m.accept===false)v.yes=v.yes.filter(id=>id!==p.hero.id);
+   else if(!v.yes.includes(p.hero.id))v.yes.push(p.hero.id);
+ }
+ if(v.yes.length>=v.need){
+   v.locked=true;s.next=s.time+3;s.restUntil=0;r.dirty=true;return true;
+ }
+ return s.next-s.time>1/30;
+}
 function act(r,p,m){
  const b=r.game,s=b.state,a=m.action,h=p.hero;
- if(['pause','summon','defer'].includes(a)){
+ if(a==='summon')return ballot(r,p,m);
+ if(['pause','defer'].includes(a)){
    if(p.index)return tell(p,'방장만 조절할 수 있습니다');
    if(a==='pause')r.paused=!r.paused;
-   if(a==='summon'&&!s.unresolved.length){s.next=s.time+3;s.restUntil=0;}
+   if(a==='defer'&&s.vote?.locked)return;
    if(a==='defer')b.postpone();
    return;
  }
@@ -220,7 +241,10 @@ function act(r,p,m){
    return broadcast(r,{msg:p.name+' 본진 부활 · 광물 −'+m.cost.toLocaleString('en-US')});
  }
  if(h.hp<=0)return tell(p,'광물을 사용해 본진에서 부활하세요');
- if(a==='module')return tell(p,b.fabricate());
+ if(a==='module'){
+   const before=s.rewards.length,msg=b.fabricate();
+   return send(p,{msg,assembly:m.assembly,id:s.rewards.length>before?s.rewards.at(-1).id:null});
+ }
  if(a==='buy'){
    const before=s.ore,trade=b.purchase(m.wave,m.slot);
    return send(p,{trade,purchased:s.ore<before});
@@ -324,7 +348,9 @@ export function rooms(server,allowed,lookup,scoreRun){
      if(!r.game)continue;
      try{
        for(const p of r.players)if(Date.now()-p.last>650)p.keys.clear();
-       if(!r.paused){
+       if(!r.paused&&ballot(r)){
+         const s=r.game.state;
+         if(s.unresolved.length&&!s.march)s.next=Math.max(s.next,s.time+1);
          r.game.tick(1/30,r.players[0].keys);
          for(const p of r.players)p.held=(p.held||0)+1;
        }

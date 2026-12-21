@@ -532,7 +532,6 @@ export class Battle {
     if(target.type==='hero'&&!this.hurtHero(target))return;
     if(!allied&&target.level)damage*=target.type==='wall'?.75**(mods.bark||0):.8**(mods.plating||0);
     if(!allied&&target.type==='wall'&&target.level)damage*=1-.30*openingAid(this.state);
-    if(allied&&target.boss&&target.id===-2&&buildings[source.type]?.gun)return;
     if(allied&&target.id<0){
       damage*=1+.4*(mods.auger||0);
       if(troops[source.type])damage*=1+.6*(mods.siegekit||0)*(mods.auger?2:1);
@@ -555,7 +554,12 @@ export class Battle {
     const strike=(a,b,power,kind)=>{
       if(allied&&b.fracture>0)power*=1.2;
       if(allied&&kind==='arc'&&mods.frost)inflict(b,'chill',2,a);
-      if(b.id===-2){if(buildings[source.type]?.gun)return;power*=1-this.shield();}
+      const turret=allied&&source.type!=='core'&&buildings[source.type]?.gun;
+      if(b.id===-2){
+        if(buildings[source.type]?.gun&&(!b.boss||!turret))return;
+        power*=1-this.shield();
+      }
+      if(turret&&b.boss)power*=.1;
       const dealt=Math.max(0,Math.min(b.hp,power));b.hp-=dealt;
       if(allied)this.credit(source,dealt);
       this.floatText(b,Math.ceil(dealt),allied?'#ffdf96':'#ff786c');
@@ -873,12 +877,12 @@ export class Battle {
       s.ore+=amount;s.drops.splice(j,1);this.floatText(d,'광물 +'+amount,'#78ffcc');
     }
     const foes=[...s.enemies,...s.bases];
-    const turretTargets=s.rules.trial?foes:s.enemies;
+    const turretTargets=s.rules.trial?foes:s.enemies.concat(s.bases.filter(v=>v.boss));
     for(const key of Object.keys(resources))s[key]+=this.income(key)*dt;
     for(const b of s.buildings){
       b.hp=Math.min(b.maxHp,b.hp+(3*(s.items.alloy??0)+(b.type==='wall'&&s.items.timber&&s.items.alloy?6:0))*dt);
       if((s.hero.role==='builder'||s.others?.some(h=>h.role==='builder'))&&buildings[b.type].gun&&b.type!=='core')b.hp=Math.min(b.maxHp,b.hp+2*dt);
-      if(buildings[b.type].gun)this.tower(b,turretTargets);
+      if(buildings[b.type].gun)this.tower(b,b.type==='core'&&!s.rules.trial?s.enemies:turretTargets);
       if(b.type==='clinic'&&!(s.clinicReady>s.time)){
         const patient=this.nearest(b,[hero,...(s.others||[])].filter(h=>h.hp>0&&h.hp<h.maxHp),this.reach(b));
         if(patient){

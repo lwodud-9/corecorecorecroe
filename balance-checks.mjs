@@ -51,11 +51,16 @@ h.x=304;h.y=528;
 for(let i=0;i<210;i++)b.tick(1/30,new Set());
 assert(Math.hypot(boss.x-boss.home.x,boss.y-boss.home.y)<16);
 assert(boss.hp>damaged&&boss.returning);
-const healed=boss.hp;b.damage(rail,boss,5000,true,'impact');assert.equal(boss.hp,healed);
+const healed=boss.hp;b.damage(rail,boss,5000,true,'impact');assert(Math.abs(boss.hp-healed+500*(1-b.shield()))<1e-6);
+for(const type of ['rail','turret','icegun','mortar','tesla']){
+ const mid={...boss,id:989,hp:1000,maxHp:1000};
+ b.damage({...rail,type},mid,100,true,'impact');assert.equal(mid.hp,990);
+ b.damage(h,mid,100,true,'impact');assert.equal(mid.hp,890);
+}
 assert(b.restricted('turret',x-14,y));assert(b.restricted('wall',x-10,y));
 s.wave=35;siege(b);
 assert(s.enemies.some(u=>u.boss==='sentinel'&&u.wave===35));
-console.log('Boss retreat, regeneration, tower immunity and wave 35 passed');
+console.log('Boss retreat, regeneration, tower resistance and wave 35 passed');
 
 // Opening aid changes wave budgets and incoming wall damage only.
 for(const players of [1,2,3,4]){

@@ -430,3 +430,21 @@ aside section[hidden]{display:none!important}
 #leaders.cores li[data-pos="2"]{border:1px solid #8193a4;color:#d6e7f8}
 #leaders.cores li[data-pos="3"]{border:1px solid #995638;color:#ffb679}
 #report{max-height:92dvh;overflow:auto}#rankSearch{max-width:68%}
+
+#summon{position:absolute;top:34px;left:50%;translate:-50% 0;z-index:7;font:13px Ash,monospace;padding:8px 15px;border:2px solid #83e7cf;background:#0a3437f5;color:#b6ffeb;box-shadow:0 3px #06141e;white-space:nowrap}
+#summon[data-ready=yes]{color:#ffe2a4;border-color:#edb75a;background:#362519}
+#summon:not([hidden])+#hazards{top:76px}
+@media(max-width:900px){#summon{font-size:11px;padding:7px 10px;top:54px}#summon:not([hidden])+#hazards{top:90px}}
+#forge{width:min(372px,95vw);max-height:96dvh;overflow:auto;text-align:center;padding:14px;background:#101b2b;border:2px solid var(--shine);box-shadow:0 0 42px #000b,inset 0 0 0 5px #060c16;color:#fff;font:15px Ash,monospace}
+#forge::backdrop{background:#030610cf}
+.bay{position:relative;background:radial-gradient(ellipse,#1a3749,#070d19 75%);margin-bottom:12px;border-block:1px solid #3d5365}
+#hatch{display:block;width:100%;max-height:42dvh;object-fit:contain;image-rendering:pixelated}
+#chip{position:absolute;left:50%;top:48%;transform:translate(-32px,-28px);color:var(--shine);filter:drop-shadow(0 0 3px currentColor)}
+#chip i{transform:scale(4)}
+#seal{color:var(--shine);text-shadow:0 0 16px var(--shine)}
+#reveal{font-size:13px;line-height:1.45;min-height:32px;margin:9px auto;color:#c5d6e0}
+#railTrack{position:relative;height:50px;border:3px solid #405168;background:linear-gradient(90deg,#277e79 var(--pull),transparent var(--pull)),repeating-linear-gradient(120deg,#111a29 0 8px,#223247 8px 14px);margin:0 7px 10px;box-shadow:inset -6px 0 #ffca52}
+#lever{position:absolute;top:0;left:0;width:64px;height:44px;padding:0;cursor:grab;touch-action:none;user-select:none;background:#ffbc64;color:#422613;border:3px outset #ffd391;box-shadow:inset 0 -5px #ca702d;font-size:18px}
+#lever:active{cursor:grabbing}
+#dismissForge{min-width:100px}
+@media(max-height:460px){#hatch{height:32dvh}#reveal{min-height:0;margin:5px}#forge{padding:9px}.bay{margin-bottom:5px}}
