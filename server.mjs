@@ -54,6 +54,7 @@ const server=createServer(async(req,res)=>{
     for await(const chunk of req){body+=chunk;if(body.length>(req.url==='/save'?550000:2048))return fail('입력이 너무 깁니다.');}
     const data=JSON.parse(body);
     const now=Date.now();
+    if(req.url==='/wake')return send({ok:true});
     if(req.url==='/rank'){
       const mode=data.mode==='coop'?'coop':'solo';
       if(remote)return send(await record('rank','',{mode}));

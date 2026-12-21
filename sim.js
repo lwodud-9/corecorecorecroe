@@ -1,5 +1,5 @@
 import {weather,siege,invasion} from './frontier.js';
-import {inflict,slowFactor,shards,advance,volley,hostile,enemyFire} from './combat.js';
+import {localTargets,inflict,slowFactor,shards,advance,volley,hostile,enemyFire} from './combat.js';
 import {nextStep} from './routes.js';
 import {relics,loadouts,equipped,expansion,training,frontCount,arsenal,size,width,height,index,inMap,terrainAt,generateMap,buildings,tiles,modules,resources,combos,troops,dimensions,wildMap} from './data.js';
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -8,6 +8,7 @@ const center=(value)=>value*size+size/2;
 const directions=[[1,0],[-1,0],[0,1],[0,-1]];
 const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
 
+const aggroRadius={runner:134,heavy:126,raider:108,caster:164,sniperBot:192};
 const heartLimit=240;
 function capHearts(h){
   h.maxHp=Math.min(heartLimit,h.maxHp);
@@ -141,10 +142,10 @@ export class Battle {
   }
   grid(){
     this.byCell.clear();
-    this.routeCache.clear();
+    this.routeCache.clear();this.walkMask=this.staticSight=null;
     for(const b of [...this.state.buildings,...this.state.bases])if(!b.boss)this.byCell.set(index(cell(b.x),cell(b.y)),b);
   }
-  ground(x,y){return [0,4,5].includes(terrainAt(this.map,x,y));}
+  ground(x,y){const t=terrainAt(this.map,x,y);return t===0||t===4||t===5;}
   price(type){
     if(buildings[type].tool)return buildings[type].cost;
     if(type==='mill'&&this.state.freeMill)return 0;
@@ -161,9 +162,24 @@ export class Battle {
   restricted(type,x,y){
     if(this.state.rules.trial||buildings[type]?.tool)return false;
     const p={x:center(x),y:center(y)},gun=type==='core'||buildings[type]?.gun;
-    return this.state.bases.some(v=>v.hp>0&&distance(v.home||v,p)<=size*(gun?(v.id===-2?14:9):(v.id===-2?10:3)));
+    return this.state.bases.some(v=>{
+      const home=v.home||v,r=size*(gun?(v.id===-2?14:9):(v.id===-2?10:3));
+      return v.hp>0&&(home.x-p.x)**2+(home.y-p.y)**2<=r*r;
+    });
   }
-  canBuild(type,x,y){
+  sites(){
+    // Share the occupancy mask across preview tiles. The server still checks
+    // the exact current occupants on every build command.
+    const s=this.state,blocked=this.occupied??=new Uint8Array(width*height);
+    blocked.fill(0);
+    for(const group of [[s.hero],s.others||[],s.friends,s.enemies,s.drops])for(const u of group){
+      for(let x=cell(u.x-1);x<=cell(u.x+1);x++)for(let y=cell(u.y-1);y<=cell(u.y+1);y++){
+        if(inMap(x,y)&&(center(x)-u.x)**2+(center(y)-u.y)**2<289)blocked[index(x,y)]=1;
+      }
+    }
+    return {blocked,core:s.buildings.find(v=>v.type==='core')};
+  }
+  canBuild(type,x,y,sites){
     const s=this.state,b=buildings[type];
     if(!b||!inMap(x,y))return '지도 밖입니다';
 
@@ -172,11 +188,11 @@ export class Battle {
       if(![tiles.rock,tiles.forest].includes(this.map[index(x,y)]))return '바위나 숲을 선택하세요';
     }else if(!this.ground(x,y)||this.byCell.has(index(x,y)))return '설치할 수 없는 지형';
     const p={x:center(x),y:center(y)};
-    if([s.hero,...(s.others||[]),...s.friends,...s.enemies,...s.drops].some(u=>distance(u,p)<17))return '설치 위치에 유닛 또는 보급품이 있습니다';
+    if(sites?sites.blocked[index(x,y)]:[s.hero,...(s.others||[]),...s.friends,...s.enemies,...s.drops].some(u=>distance(u,p)<17))return '설치 위치에 유닛 또는 보급품이 있습니다';
     if(b.unique&&s.buildings.some(v=>v.type===type))return b.name+'는 팀당 한 채만 설치할 수 있습니다';
     if(type==='core'&&s.built)return '본진은 한 곳에만 건설할 수 있습니다';
     if(type!=='core'&&!s.built)return '본진을 먼저 건설하세요';
-    if(!this.visible[index(x,y)]||![s.hero,...s.buildings.filter(u=>u.type==='core')].some(u=>distance(u,p)<240))return '개척자나 본진 가까이에 건설하세요';
+    if(!this.visible[index(x,y)]||distance(s.hero,p)>=240&&!(sites?sites.core&&distance(sites.core,p)<240:s.buildings.some(u=>u.type==='core'&&distance(u,p)<240)))return '개척자나 본진 가까이에 건설하세요';
 
     if(b.wood>s.wood)return '목재가 부족합니다';
     if(b.metal>s.metal)return '합금이 부족합니다';
@@ -395,31 +411,45 @@ export class Battle {
     const b=this.byCell.get(index(x,y));
     return !b||(fallback&&b.type==='wall');
   }
-  move(actor,dx,dy){
-    for(const [axis,delta] of [['x',dx],['y',dy]]){
-      const next=actor[axis]+delta;
-      const x=axis==='x'?next:actor.x,y=axis==='y'?next:actor.y;
-      if([-5,5].every(a=>[-5,5].every(b=>this.passable(cell(x+a),cell(y+b),actor===this.state.hero))))actor[axis]=next;
-    }
-    if(dx||dy)actor.heading=Math.atan2(dy,dx);
-    if(dx||dy)actor.step=(actor.step??0)+Math.hypot(dx,dy);
+  fits(x,y,hero){
+    const left=cell(x-5),right=cell(x+5),top=cell(y-5),bottom=cell(y+5);
+    return this.passable(left,top,hero)&&(left===right||this.passable(right,top,hero))&&
+      (top===bottom||this.passable(left,bottom,hero)&&(left===right||this.passable(right,bottom,hero)));
+  }
+  move(actor,dx,dy,hero=actor===this.state.hero){
+    if(!dx&&!dy)return;
+    if(dx&&this.fits(actor.x+dx,actor.y,hero))actor.x+=dx;
+    if(dy&&this.fits(actor.x,actor.y+dy,hero))actor.y+=dy;
+    actor.heading=Math.atan2(dy,dx);
+    actor.step=(actor.step??0)+Math.hypot(dx,dy);
   }
   field(gx,gy,fallback){
-    const key=index(gx,gy)+(fallback?width*height:0);
-    if(this.routeCache.has(key))return this.routeCache.get(key);
-    const values=new Int16Array(width*height).fill(-1),queue=[];
-    if(this.ground(gx,gy)){
-      values[index(gx,gy)]=0;queue.push([gx,gy]);
-      for(let i=0;i<queue.length;i++){
-        const [x,y]=queue[i];
-        for(const [dx,dy] of directions){
-          const a=x+dx,b=y+dy,j=index(a,b);
-          const breakable=fallback&&this.byCell.get(j)?.id>0&&inMap(a,b);
-          if((this.passable(a,b)||breakable)&&values[j]<0){values[j]=values[index(x,y)]+1;queue.push([a,b]);}
-        }
+    const n=width*height,dest=index(gx,gy),key=dest+(fallback?n:0);
+    const cached=this.routeCache.get(key);
+    if(cached)return cached;
+    if(!this.walkMask){
+      // 1 open, 2 destructible, 0 blocked. grid() invalidates both route modes.
+      this.walkMask=new Uint8Array(n);
+      for(let i=0;i<n;i++){
+        const b=this.byCell.get(i),t=this.map[i];
+        this.walkMask[i]=b?(b.id>0?2:0):+(t===0||t===4||t===5);
       }
     }
-    if(this.routeCache.size>=72)this.routeCache.clear();
+    const open=this.walkMask,mask=fallback?3:1;
+    const values=new Int16Array(n).fill(-1);
+    if(this.ground(gx,gy)){
+      const queue=this.routeQueue??=new Int32Array(n);
+      values[dest]=0;queue[0]=dest;
+      let count=1;
+      for(let i=0;i<count;i++){
+        const k=queue[i],x=k%width,d=values[k]+1;
+        if(x<width-1&&values[k+1]<0&&(open[k+1]&mask)){values[k+1]=d;queue[count++]=k+1;}
+        if(x>0&&values[k-1]<0&&(open[k-1]&mask)){values[k-1]=d;queue[count++]=k-1;}
+        if(k<n-width&&values[k+width]<0&&(open[k+width]&mask)){values[k+width]=d;queue[count++]=k+width;}
+        if(k>=width&&values[k-width]<0&&(open[k-width]&mask)){values[k-width]=d;queue[count++]=k-width;}
+      }
+    }
+    if(this.routeCache.size>=144)this.routeCache.delete(this.routeCache.keys().next().value);
     this.routeCache.set(key,values);
     return values;
   }
@@ -446,10 +476,12 @@ export class Battle {
   }
   nearest(actor,targets,radius){
     let best=null,d=radius*radius;
-    for(const target of targets){
-      if(target.hp<=0)continue;
-      const gap=(actor.x-target.x)**2+(actor.y-target.y)**2;
-      if(gap<d){best=target;d=gap;}
+    const x=actor.x,y=actor.y;
+    for(let i=0;i<targets.length;i++){
+      const target=targets[i],dx=x-target.x;
+      if(dx*dx>=d)continue;
+      const dy=y-target.y,gap=dx*dx+dy*dy;
+      if(gap<d&&target.hp>0){best=target;d=gap;}
     }
     return best;
   }
@@ -514,12 +546,14 @@ export class Battle {
     strike(source,target,damage,impact);
     if(!allied)return;
     if(mods.frost)inflict(target,'chill',2*mods.frost,source);
-    const items=this.state.items,targets=[...this.state.enemies,...this.state.bases];
+    const items=this.state.items;
+    if(!items.chain&&!items.split)return;
+    const targets=this.state.enemies.concat(this.state.bases);
     const secondary=this.nearest(target,targets.filter(u=>u!==target),69);
     if(secondary&&items.chain)strike(target,secondary,damage*.4*items.chain,'arc');
     if(secondary&&secondary.hp>0&&items.split){
       strike(target,secondary,damage*.55*items.split,'split');
-      const tertiary=this.nearest(secondary,targets.filter(u=>u!==secondary&&u!==target),69);
+      const tertiary=items.chain&&this.nearest(secondary,targets.filter(u=>u!==secondary&&u!==target),69);
       if(tertiary&&items.chain)strike(secondary,tertiary,damage*.25*items.chain,'arc');
     }
   }
@@ -584,13 +618,13 @@ export class Battle {
     if(side==='friends'&&base.rally)unit.order={...base.rally};
     return true;
   }
-  planSpot(type){
+  planSpot(type,sites=this.sites()){
     const s=this.state,home=s.buildings.find(b=>b.type==='core');
     const origin=home&&distance(home,s.hero)<160?home:s.hero;
     let best=null,score=Infinity;
     for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++){
       const x=cell(origin.x)+i,y=cell(origin.y)+j;
-      if(this.canBuild(type,x,y))continue;
+      if(this.canBuild(type,x,y,sites))continue;
       const east=buildings[type].gun&&type!=='core'?2:-2;
       const value=(i-east)**2+(j+1)**2-(type==='mine'&&terrainAt(this.map,x,y)===tiles.ore?100:0);
       if(value<score){score=value;best={x,y};}
@@ -744,8 +778,9 @@ export class Battle {
         }
       }
     }
+    const liveBases=s.pending.length&&new Map(s.bases.filter(b=>b.hp>0).map(b=>[b.id,b]));
     s.pending=s.pending.filter(order=>{
-      const base=s.bases.find(b=>b.id===order.base&&b.hp>0);
+      const base=liveBases.get(order.base);
       if(!base)return false;
       if(order.at>s.time||s.enemies.length>=260)return true;
       if(this.spawn(base,'enemies',order.type,order.i)){
@@ -773,16 +808,23 @@ export class Battle {
     });
   }
   reveal(){
-    const s=this.state;
-    this.visible.fill(0);
-    for(const u of [s.hero,...(s.others||[]),...s.buildings,...s.friends]){
+    const s=this.state,visible=this.visible;
+    const light=(u,layer)=>{
       const x=cell(u.x),y=cell(u.y),radius=u.type==='hero'?8:u.type==='core'?7:4;
       for(let j=Math.max(0,y-radius);j<=Math.min(height-1,y+radius);j++){
         for(let i=Math.max(0,x-radius);i<=Math.min(width-1,x+radius);i++){
-          if((x-i)**2+(y-j)**2<=radius**2){this.visible[index(i,j)]=1;s.seen[index(i,j)]=1;}
+          if((x-i)**2+(y-j)**2<=radius**2){layer[index(i,j)]=1;s.seen[index(i,j)]=1;}
         }
       }
+    };
+    if(!this.staticSight){
+      this.staticSight=new Uint8Array(visible.length);
+      for(const b of s.buildings)light(b,this.staticSight);
     }
+    visible.set(this.staticSight);
+    light(s.hero,visible);
+    if(s.others)for(const h of s.others)light(h,visible);
+    for(const u of s.friends)light(u,visible);
   }
   tick(dt,keys){
     const s=this.state;
@@ -862,13 +904,15 @@ export class Battle {
       }
       hostile(this,base,target,dt);
     }
+    const armyTargets=s.enemies.concat(s.bases),inReach=localTargets(armyTargets,192,s.friends.length);
     for(const unit of s.friends){
       unit.hp=Math.min(unit.maxHp,unit.hp+2*dt*(s.items.medic||0)*(s.items.twin?2:1));
       if(unit.type==='doctor')this.doctor(unit,core,dt);
       const order=unit.order;
-      const target=(order?.target!=null?[...s.enemies,...s.bases].find(u=>u.id===order.target&&u.hp>0):null);
-      const attack=this.nearest(unit,[...s.enemies,...s.bases],unit.range);
+      if(!order&&unit.cool>0)continue;
       if(order?.move&&distance(unit,order)>7){this.walk(unit,order,dt,unit.speed*(s.sky==="폭염"?.85:1));continue;}
+      const target=(order?.target!=null?armyTargets.find(u=>u.id===order.target&&u.hp>0):null);
+      const attack=target||this.nearest(unit,inReach(unit,unit.range),unit.range);
       if(order?.move)unit.order=null;
       if(target&&distance(unit,target)>unit.range)this.walk(unit,target,dt,unit.speed*(s.sky==="폭염"?.85:1));
       else if(target||attack){
@@ -886,6 +930,8 @@ export class Battle {
       else if(order&&!order.follow&&distance(unit,order)>6)this.walk(unit,order,dt,unit.speed*(s.sky==="폭염"?.85:1));
     }
     const heroes=[hero,...(s.others||[])],mobile=heroes.concat(s.friends),defenders=mobile.concat(s.buildings);
+    const nearDefense=localTargets(defenders,192,s.enemies.length);
+    const nearMobile=localTargets(mobile,108,s.enemies.length);
     const adjacent=this.byCell.get(index(cell(hero.x),cell(hero.y)));
     for(const foe of s.enemies){
       if(foe.hp<=0)continue;
@@ -903,13 +949,14 @@ export class Battle {
           continue;
         }
       }
-      const targets=defenders;
-      const attack=adjacent?.type==='wall'&&distance(foe,adjacent)<foe.range?adjacent:this.nearest(foe,targets,foe.range);
-      const radius={runner:134,heavy:126,raider:108,caster:164,sniperBot:192}[foe.type]||foe.range;
-      const mark=this.nearest(foe,targets,Math.max(radius,foe.range));
+      if(!foe.boss&&(foe.wind||foe.dash>0)&&hostile(this,foe,null,dt))continue;
+      const radius=foe.cool>0?Math.min(36,foe.range):Math.max(foe.range,aggroRadius[foe.type]||0);
+      const mark=this.nearest(foe,nearDefense(foe,radius),radius);
+      const attack=adjacent?.type==='wall'&&distance(foe,adjacent)<foe.range?adjacent:
+        mark&&distance(foe,mark)<foe.range?mark:null;
       if(foe.boss)this.bossRecovery(foe,dt);
       if(foe.boss&&!foe.march){
-        const prey=this.nearest(foe,[hero,...(s.others||[])],360);
+        const prey=this.nearest(foe,heroes,360);
         if(prey){
           if(!hostile(this,foe,distance(foe,prey)<270?prey:null,dt)&&distance(foe,prey)>70)this.walk(foe,prey,dt,pace,true);
           continue;
@@ -921,7 +968,7 @@ export class Battle {
       else {
         const guard=foe.guardBase&&s.bases.find(v=>v.id===foe.guardBase);
 
-        const goal=foe.hunter?(this.nearest(foe,[hero,...(s.others||[])],Infinity)||core):foe.march?core:guard?(distance(foe,guard)>205?guard:this.nearest(foe,targets.filter(v=>distance(guard,v)<240),265)):this.nearest(foe,mobile,108)??core??hero;
+        const goal=foe.hunter?(this.nearest(foe,heroes,Infinity)||core):foe.march?core:guard?(distance(foe,guard)>205?guard:this.nearest(foe,defenders.filter(v=>distance(guard,v)<240),265)):this.nearest(foe,nearMobile(foe,108),108)??core??hero;
         if(!goal)continue;
         this.walk(foe,goal,dt,pace,true);
       }

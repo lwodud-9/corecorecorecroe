@@ -1,3 +1,4 @@
+import {decodeMotion} from './stream.js';
 import {variant,summary} from './study.js';
 import {tentArt,skyline} from './art.js';
 import {loadouts,equipped,training,classes,frontCount,arsenal,size,index,buildings,modules,resources,costLabel,wallPath,troops} from './data.js';
@@ -640,10 +641,12 @@ function update(){
   renderStats();
   if(ui.place)$('objective').textContent=buildings[ui.place].hint+(!s.rules.trial&&buildings[ui.place].gun?' · 적 본진 14칸 / 전초기지 9칸 내 설치 금지':'');
   $('build-info').title=ui.place?buildings[ui.place].hint:'';
-  const loot=Object.entries(s.items).map(([id,n])=>'<button type="button" aria-label="'+modules[id].name+'" data-item="'+id+'" data-tier="'+modules[id].tier+'">'+glyph(id)+(n>1?'×'+n:'')+'</button>').join('');
-  if($('loot').dataset.content!==loot){
+  const lootKey=JSON.stringify(s.items);
+  if($('loot').dataset.items!==lootKey){
+    const loot=Object.entries(s.items).map(([id,n])=>'<button type="button" aria-label="'+modules[id].name+'" data-item="'+id+'" data-tier="'+modules[id].tier+'">'+glyph(id)+(n>1?'×'+n:'')+'</button>').join('');
+
     itemCard(detail,null);
-    $('loot').dataset.content=loot;
+    $('loot').dataset.items=lootKey;
     $('loot').innerHTML=loot||'—';
   }
   const b=s.buildings.find(u=>ui.selected.has(u.id));
@@ -747,6 +750,7 @@ function bindPad(id,directions){
     pointerId=null;
     clearDirections();
     knob.style.transform='';
+    if(online)sendControls();
   }
   function steer(event){
     if(pointerId!==event.pointerId)return;
@@ -758,9 +762,10 @@ function bindPad(id,directions){
     const scale=Math.min(1,rect.width*.31/(distance||1));
     knob.style.transform='translate('+dx*scale+'px,'+dy*scale+'px)';
     clearDirections();
-    if(distance<rect.width*.09)return;
+    if(distance<rect.width*.09){if(online)sendControls();return;}
     if(Math.abs(dx)>distance*.3827)keys.add(directions[dx>0?1:0]);
     if(Math.abs(dy)>distance*.3827)keys.add(directions[dy>0?3:2]);
+    if(online)sendControls();
   }
   pad.addEventListener('pointerdown',event=>{
     if(pointerId!==null||!active||paused||guide.open)return;
@@ -823,19 +828,20 @@ function frame(now){
     const ratio=Math.max(.78,Math.min(box.width/620,box.height/400,1.85),box.width/1320,box.height/1040);
     const w=Math.min(1320,Math.max(1,Math.round(box.width/ratio))),h=Math.min(1040,Math.max(1,Math.round(box.height/ratio)));
     if(field.width!==w||field.height!==h){field.width=w;field.height=h;}
-    const h0=battle.state.hero,x0=h0.x,y0=h0.y;
-    if(online&&localSlide){
-      const phase=Math.max(-.55,Math.min(.4,(now-receivedAt)/100-.55));
-      h0.x+=localSlide.dx*phase;h0.y+=localSlide.dy*phase;
+    const authority=battle.state.hero;
+    if(online){
+      const at=performance.now();
+      sendControls(at);
+      battle.state.hero=localHero(authority,at);
     }
-    camera=cameraFor(h0,zoom,w,h);
+    camera=cameraFor(battle.state.hero,zoom,w,h);
     if(online&&tracks.length){
-      const t=Math.max(0,Math.min(1,(now-receivedAt)/95));
+      const t=Math.max(0,Math.min(1,(now-receivedAt)/frameSpan));
       for(const [u,x,y,dx,dy] of tracks){u.x=x+dx*t;u.y=y+dy*t;}
       if(t===1)tracks=[];
     }
     draw(ctx,mini,terrain,battle,camera,ui);
-    h0.x=x0;h0.y=y0;
+    battle.state.hero=authority;
   }
   requestAnimationFrame(frame);
 }
@@ -1025,6 +1031,8 @@ function transmit(action,data={}){
 }
 function leaveRoom(){
  const old=socket;socket=null;old?.close();online=host=false;
+ resetMovement();networkBuildings.clear();motionRows=null;latestWorld=sequence=receivedAt=0;
+ $('revive').hidden=true;
  $('radio').hidden=true;$('comms').close();$('room').close();
 }
 function failure(reason){
@@ -1033,7 +1041,9 @@ function failure(reason){
  $('roomStatus').textContent=reason;
  $('waiting').hidden=true;$('setup').hidden=false;
 }
-let tracks=[],receivedAt=0,localSlide=null;
+let tracks=[],receivedAt=0,frameSpan=100;
+const networkBuildings=new Map();
+let motionRows=null;
 function unpackActor(row){
  if(!Array.isArray(row))return row;
  const [id,type,x,y,hp,maxHp,heading,aim,step,cool,wind,variant,chill,burn,acid,freeze,charm,root,stun,fear,dash,fracture]=row;
@@ -1045,17 +1055,35 @@ function unpackShot([id,x,y,dx,dy,color,r,mode,impactTime]){
 function unpackFrame(m){
  const v=m.packed,s=m.state;
  s.enemies=v.enemies.map(unpackActor);s.bolts=v.bolts.map(unpackShot);
- s.friends=v.friends.map(([row,range,power,charges])=>({...unpackActor(row),range,power,charges}));
- s.buildings=v.buildings.map(([id,type,x,y,hp,maxHp,level,cool,aim,damage,paid,queue,rally,grantWave])=>({id,type,x,y,hp,maxHp,level,cool:cool/100,aim:aim/100,damage,paid,queue:queue||[],rally,grantWave}));
+ s.friends=v.frame?v.friends.map(row=>{
+   const u=unpackActor(row.slice(0,-3));
+   u.range=row.at(-3);u.power=row.at(-2);u.charges=row.at(-1);
+   return u;
+ }):v.friends.map(([row,range,power,charges])=>({...unpackActor(row),range,power,charges}));
+ if(v.frame){
+   latestWorld=v.frame;
+   if(v.reset)networkBuildings.clear();
+   for(const id of v.removed||[])networkBuildings.delete(id);
+   if(v.bases)s.bases=v.bases;
+   if(v.drops)s.drops=v.drops;
+ }else networkBuildings.clear();
+ for(const [id,type,x,y,hp,maxHp,level,cool,aim,damage,paid,queue,rally,grantWave] of v.buildings)
+   networkBuildings.set(id,{id,type,x,y,hp,maxHp,level,cool:cool/100,aim:aim/100,damage,paid,queue:queue||[],rally,grantWave});
+ if(!v.frame||v.reset||v.buildings.length||v.removed?.length)s.buildings=Array.from(networkBuildings.values());
  m.shots=v.shots.map(unpackShot);
- m.effects=v.effects.map(([kind,x,y,color,life,tx,ty,r,label])=>({kind,x,y,color,life:life/100,tx,ty,r,label}));
- tracks=[];localSlide=null;receivedAt=performance.now();
+ m.effects=v.effects.map(row=>{
+   const [kind,x,y,color,life,tx,ty,r,label]=v.frame?row.slice(1):row;
+   return {kind,x,y,color,life:life/100,tx,ty,r,label};
+ });
+ tracks=[];
+ const at=performance.now();
+ frameSpan=online?Math.max(65,Math.min(130,(at-receivedAt)*.25+frameSpan*.75)):100;receivedAt=at;
  if(!online||s.suspended)return;
  const prev=battle.state;
- const dx=s.hero.x-prev.hero.x,dy=s.hero.y-prev.hero.y;
- if(Math.abs(dx)+Math.abs(dy)<48)localSlide={dx,dy};
  for(const [from,to] of [[prev.enemies,s.enemies],[prev.friends,s.friends],[prev.others,s.others],[prev.bolts,s.bolts],[battle.shots,m.shots],[prev.bases,s.bases]]){
-   const old=new Map(from.map(u=>[u.id,u]));
+   if(!to?.length||!from.length)continue;
+   const old=new Map();
+   for(const u of from)old.set(u.id,u);
    for(const u of to){
      const a=old.get(u.id);
      if(a&&(u.x!==a.x||u.y!==a.y)&&Math.abs(u.x-a.x)+Math.abs(u.y-a.y)<90)
@@ -1064,6 +1092,11 @@ function unpackFrame(m){
  }
 }
 function receive(m){
+ if(m.packed?.frame){
+   const decoded=decodeMotion(m.packed,motionRows);
+   if(!decoded){if(motionRows)transmit('resync');motionRows=null;return;}
+   motionRows=decoded;
+ }
  if(m.packed)unpackFrame(m);
  if(m.bye)return failure(m.bye);
  if(m.self){host=m.host;$('identity').textContent=m.self+(host?' · 방장':' · 대원');}
@@ -1085,9 +1118,13 @@ function receive(m){
    notify('협동 시작 · Enter 팀 채팅 · 내 위치로 신호 보내기');
  }else{
    if(m.state.land){battle.map=m.state.land;terrain=terrainArt(battle.map);}
-   Object.assign(battle.state,m.state);battle.grid();battle.reveal();
+   Object.assign(battle.state,m.state);
+   if(m.state.land||m.state.buildings||m.state.bases)battle.grid();
+   battle.reveal();
  }
  paused=!!m.state.suspended;
+ reconcile(m);
+ updateRevive();
  battle.shots=m.shots;battle.effects=m.effects;
  if(m.state.status!=='playing'){
    $('menu').click();
@@ -1103,9 +1140,9 @@ async function joinRoom(code){
  $('setup').hidden=true;$('roomStatus').textContent='서버에 연결 중… 첫 접속은 1분 정도 걸릴 수 있습니다.';
  const attempt={close(){}};socket=attempt;
  try{
-   await api('rank');if(socket!==attempt)return;
+   await api('wake').catch(()=>api('rank'));if(socket!==attempt)return;
    const ws=socket=new WebSocket(API_ORIGIN.replace(/^http/,'ws')+'/coop');
-   ws.onopen=()=>{if(socket===ws)transmit('join',{compact:1,code,clears:profile.clears,role:$('role').value,token:account?.expired?undefined:account?.session});};
+   ws.onopen=()=>{if(socket===ws)transmit('join',{compact:1,stream:2,code,clears:profile.clears,role:$('role').value,token:account?.expired?undefined:account?.session});};
    ws.onmessage=e=>{if(socket===ws)receive(JSON.parse(e.data));};
    ws.onclose=()=>{if(socket===ws)failure('연결이 끊겼습니다. 방을 다시 열어 주세요.');};
    setTimeout(()=>{if(ws===socket&&$('waiting').hidden&&!online)failure('연결 시간 초과 · 다시 시도하세요.');},20000);
@@ -1125,19 +1162,117 @@ $('createRoom').onclick=()=>joinRoom('');
 $('joinRoom').onsubmit=e=>{e.preventDefault();joinRoom($('code').value);};
 $('launch').onclick=()=>transmit('start');
 $('ping').onclick=()=>transmit('ping');
+function updateRevive(){
+ const s=battle.state,button=$('revive');
+ button.hidden=!online||s.hero.hp>0||!s.reviveCost||s.status!=='playing';
+ if(button.hidden)return;
+ button.disabled=s.ore<s.reviveCost;
+ button.dataset.cost=s.reviveCost;
+ button.textContent='본진 부활 · 공동 광물 '+s.reviveCost.toLocaleString('en-US')+(button.disabled?' 필요':' 사용');
+}
+$('revive').onclick=()=>{
+ if(!online)return;
+ keys.clear();
+ transmit('revive',{cost:Number($('revive').dataset.cost)});
+ $('revive').disabled=true;
+};
 $('talk').onclick=()=>{keys.clear();$('comms').showModal();$('line').focus();};
 $('mute').onclick=()=>$('comms').close();
 $('radioForm').onsubmit=e=>{e.preventDefault();transmit('chat',{body:$('line').value});$('line').value='';};
-let lastKeys='',lastSent=0;
-setInterval(()=>{
- if(!online)return;
- const held=paused||guide.open||$('comms').open||$('market').open||document.hidden?[]:[...keys];
- const signature=held.join(','),now=performance.now();
- if(signature!==lastKeys||now-lastSent>200){
-   transmit('keys',{keys:held});lastKeys=signature;lastSent=now;
+// Use local send times and the count of authoritative simulation steps spent
+// on the last acknowledged input. No clock sync or client-supplied positions.
+let lastKeys='',lastSent=-Infinity,sequence=0,historyKeys=[],ack=null;
+let correction=null,lastDraw=null,latestWorld=0;
+function resetMovement(){
+ historyKeys=[];lastKeys='';lastSent=-Infinity;
+ correction=lastDraw=ack=null;tracks=[];
+}
+function readControl(){
+ return !paused&&!guide.open&&!$('comms').open&&!$('market').open&&!$('settings').open&&!document.hidden&&battle.state.hero.hp>0;
+}
+function sendControls(now=performance.now()){
+ if(!online||!active)return;
+ const held=readControl()?['a','d','w','s','arrowleft','arrowright','arrowup','arrowdown'].filter(k=>keys.has(k)):[];
+ const signature=held.join(',');
+ if(signature===lastKeys&&now-lastSent<220)return;
+ if(now-lastSent<14)return;
+ const x=+held.includes('d')-held.includes('a'),y=+held.includes('s')-held.includes('w');
+ const n=Math.hypot(x,y)||1;
+ const input={seq:++sequence,at:now,x:x/n,y:y/n,ax:+held.includes('arrowright')-held.includes('arrowleft'),ay:+held.includes('arrowdown')-held.includes('arrowup')};
+ historyKeys.push(input);
+ if(historyKeys.length>64)historyKeys.shift();
+ transmit('keys',{keys:held,seq:sequence,frame:latestWorld});
+ lastKeys=signature;lastSent=now;
+}
+function predicted(hero,now){
+ if(!ack||!historyKeys.length||hero.hp<=0||paused||document.hidden||now-receivedAt>450)return hero;
+ const actor={...hero},last=historyKeys.at(-1);
+ const speed=battle.stats().speed;
+ for(let i=0;i<historyKeys.length;i++){
+   const u=historyKeys[i];
+   if(u.seq<ack[0]||(!u.x&&!u.y))continue;
+   const from=u.at+(u.seq===ack[0]?ack[1]*1000/30:0);
+   let ms=Math.min(now,historyKeys[i+1]?.at??now)-Math.max(from,now-350);
+   while(ms>0){
+     const dt=Math.min(ms,1000/30),step=dt*speed/1000;
+     battle.move(actor,u.x*step,u.y*step,true);ms-=dt;
+   }
  }
-},20);
-
+ actor.moving=!!(last.x||last.y);
+ if(last.ax||last.ay){
+   actor.aim=Math.atan2(last.ay,last.ax);
+   actor.heading=actor.aim;
+ }
+ return actor;
+}
+function reconcile(m){
+ const now=performance.now(),s=battle.state;
+ if(!m.input||s.suspended||s.hero.hp<=0||!active||document.hidden){
+   resetMovement();return;
+ }
+ ack=m.input;
+ while(historyKeys.length&&historyKeys[0].seq<ack[0])historyKeys.shift();
+ correction=null;
+ if(!lastDraw||now-lastDraw.at>100)return;
+ const input=historyKeys.at(-1);
+ if(!input)return;
+ const target=predicted(s.hero,now);
+ const dx=lastDraw.x-target.x,dy=lastDraw.y-target.y;
+ const gap=Math.hypot(dx,dy);
+ if(gap>24||gap<.7)return;
+ // While braking, ignore intermediate positions until the server has
+ // processed the release. Never extend a held direction past key-up.
+ if(!input.x&&!input.y){
+   if(ack[0]<input.seq)correction={dx,dy,hold:true};
+   return;
+ }
+ const d=(now-lastDraw.at)*battle.stats().speed/1000;
+ correction={dx:dx+d*input.x,dy:dy+d*input.y,at:now};
+}
+function localHero(hero,now){
+ // During a network stall, hold the last drawn position rather than replaying
+ // an old server location or letting input move through an unseen obstacle.
+ if(ack&&lastDraw&&hero.hp>0&&!paused&&!document.hidden&&now-receivedAt>350)
+   return {...hero,x:lastDraw.x,y:lastDraw.y,moving:false};
+ const h=predicted(hero,now);
+ if(h!==hero&&correction){
+   const k=correction.hold?1:Math.max(0,1-(now-correction.at)/70);
+   const x=h.x+correction.dx*k,y=h.y+correction.dy*k;
+   if(k&&battle.fits(x,y,true)){h.x=x;h.y=y;}
+   if(!k)correction=null;
+ }
+ lastDraw={at:now,x:h.x,y:h.y};
+ return h;
+}
+setInterval(()=>sendControls(),50);
+window.addEventListener('keyup',()=>sendControls());
+window.addEventListener('keydown',event=>{if(!event.repeat)sendControls();});
+function releaseControls(){
+ if(!online)return;
+ keys.clear();resetMovement();sendControls();
+}
+window.addEventListener('blur',releaseControls);
+document.addEventListener('visibilitychange',releaseControls);
 tentArt($('tent').getContext('2d'),0,0);
 $('trader').onclick=()=>{
  if(!active||!battle.trading())return;

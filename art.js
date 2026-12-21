@@ -237,6 +237,33 @@ const suits={
   caster:['#794989','#e495ff','#fcddff'],
   raider:['#9c3641','#eb6550','#ffe0b2']
 };
+// Bake repeated poses into a bounded sprite sheet. Heroes, bosses and
+// continuously rotating units keep their full aim/animation precision.
+const poses=new Map();
+let poseSheet;
+function drawUnit(ctx,u){
+ if(u.type==='hero'||u.type==='gyro')return actor(ctx,u);
+ const angle=(u.cool>0?u.aim:u.heading)??u.aim??Math.PI/2;
+ const stride=Math.round(Math.sin((u.step??0)/5)*2);
+ const key=u.type+':'+(u.variant||0)+':'+(u.chill>0)+':'+stride+':'+angle;
+ let slot=poses.get(key);
+ if(slot==null){
+   if(!poseSheet){
+     poseSheet=document.createElement('canvas');
+     poseSheet.width=48*24;poseSheet.height=48*20;
+   }
+   slot=poses.size;
+   if(slot>=480){
+     const oldest=poses.keys().next().value;
+     slot=poses.get(oldest);poses.delete(oldest);
+   }
+   poses.set(key,slot);
+   const x=slot%24*48,y=Math.floor(slot/24)*48,c=poseSheet.getContext('2d');
+   c.clearRect(x,y,48,48);
+   actor(c,{...u,x:x+24,y:y+26});
+ }
+ ctx.drawImage(poseSheet,slot%24*48,Math.floor(slot/24)*48,48,48,Math.round(u.x)-24,Math.round(u.y)-26,48,48);
+}
 function actor(ctx,u){
   const [armor,trim,visor]=suits[u.role]||suits[u.type];
   const x=Math.round(u.x),y=Math.round(u.y);
@@ -336,9 +363,9 @@ function landscape(ctx,battle,cam){
     }
   }
 }
-function feedback(ctx,battle){
+function feedback(ctx,battle,inView){
   for(const e of battle.effects){
-    if(e.kind!=='text'&&e.kind!=='debris')continue;
+    if((e.kind!=='text'&&e.kind!=='debris')||!inView(e,160))continue;
     const age=1-e.life/.75;
     if(e.kind==='text'){
       const x=Math.round(e.x),y=Math.round(e.y-18-age*22);
@@ -357,6 +384,7 @@ function feedback(ctx,battle){
 }
 export function draw(ctx,mini,terrain,battle,cam,ui){
   const s=battle.state,startX=Math.floor(cam.x/size),startY=Math.floor(cam.y/size);
+  const inView=(o,pad)=>o.x>=cam.x-pad&&o.y>=cam.y-pad&&o.x<=cam.x+cam.w+pad&&o.y<=cam.y+cam.h+pad;
   ctx.imageSmoothingEnabled=false;
   ctx.drawImage(terrain,cam.x,cam.y,cam.w,cam.h,0,0,ctx.canvas.width,ctx.canvas.height);
   ctx.save();ctx.scale(cam.zoom,cam.zoom);ctx.translate(-cam.x,-cam.y);
@@ -365,7 +393,7 @@ export function draw(ctx,mini,terrain,battle,cam,ui){
   ctx.fillStyle='rgba(8,17,55,'+dark+')';
   ctx.fillRect(cam.x,cam.y,cam.w,cam.h);
   for(const b of s.buildings){
-    if(!['core','turret','forge'].includes(b.type))continue;
+    if(!inView(b,56)||!['core','turret','forge'].includes(b.type))continue;
     const light=ctx.createRadialGradient(b.x,b.y,2,b.x,b.y,56);
     light.addColorStop(0,'rgba(255,205,114,'+(dark+.14)+')');
     light.addColorStop(1,'rgba(255,190,85,0)');
@@ -383,7 +411,10 @@ export function draw(ctx,mini,terrain,battle,cam,ui){
     ctx.restore();
   }
   const hostileSet=new Set(s.enemies);
-  const objs=[...s.drops,...s.buildings,...s.bases,...s.friends,...s.enemies].sort((a,b)=>a.y-b.y);
+  const objs=[];
+  for(const group of [s.drops,s.buildings,s.bases,s.friends,s.enemies])
+    for(const u of group)if(inView(u,90))objs.push(u);
+  objs.sort((a,b)=>a.y-b.y);
   objs.push(...(s.others||[]),s.hero);
   if(s.ping?.until>s.time){
     ctx.save();ctx.strokeStyle='#ffd767';ctx.lineWidth=3;ctx.beginPath();ctx.arc(s.ping.x,s.ping.y,12+12*(s.time%1),0,Math.PI*2);ctx.stroke();ctx.restore();
@@ -398,7 +429,7 @@ export function draw(ctx,mini,terrain,battle,cam,ui){
     if(!battle.visible[i]&&!ui.overview)continue;
     if(o.type==='hero'&&o.tag){
       ctx.save();ctx.font='bold 11px monospace';ctx.textAlign='center';ctx.fillStyle=o===s.hero?'#ffdb86':'#76ffe2';
-      const label=o.hp<=0?'부활 '+Math.ceil((o.back||s.time)-s.time):o.tag;
+      const label=o.hp<=0?o.tag+' · 부활 대기':o.tag;
       ctx.strokeStyle='#101523';ctx.lineWidth=3;ctx.strokeText(label,o.x,o.y-27);ctx.fillText(label,o.x,o.y-27);ctx.restore();
       if(o.hp<=0)continue;
     }
@@ -427,7 +458,7 @@ export function draw(ctx,mini,terrain,battle,cam,ui){
       block(ctx,'#282f34',o.x-6,o.y,12,3);
       block(ctx,tint,o.x-1,o.y-2,3,6);
     } else {
-      if(o.boss)monarchArt(ctx,o,s.time);else if(o.level||o.id<0)structure(ctx,o,battle);else actor(ctx,o);
+      if(o.boss)monarchArt(ctx,o,s.time);else if(o.level||o.id<0)structure(ctx,o,battle);else drawUnit(ctx,o);
       if(o.id===-2&&battle.shield()>0||o.safe>s.time){
         ctx.save();ctx.strokeStyle='#81f5ff';ctx.setLineDash([5,3]);ctx.beginPath();ctx.arc(o.x,o.y-6,o.id===-2?34:19,0,2*Math.PI);ctx.stroke();ctx.restore();
       }
@@ -459,6 +490,7 @@ export function draw(ctx,mini,terrain,battle,cam,ui){
     for(const r of [p.r,p.r*Math.max(.01,Math.min(1,p.at-s.time))]){ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.stroke();}
   }
   for(const u of [...s.enemies,...s.bases]){
+    if(!inView(u,u.wind?Math.max(300,u.wind.len||0):52))continue;
     if(u.fracture>0)block(ctx,'#c3ef6c',u.x+6,u.y-23,6,3);
     if(!u.boss){
       const status=u.freeze>0?'빙결':u.stun>0?'기절':u.charm>0?'매혹':u.fear>0?'공포':u.root>0?'속박':'';
@@ -525,7 +557,7 @@ export function draw(ctx,mini,terrain,battle,cam,ui){
     }
   }
   for(const p of [...battle.shots,...s.bolts]){
-    if(p.delay>0)continue;
+    if(p.delay>0||!inView(p,p.impactTime!=null?300:Math.max(40,p.r||0)))continue;
     const color=p.color||(p.ring?'#ff4285':'#ff3636');
     line(p.x,p.y,p.x-p.dx*15,p.y-p.dy*15,color+'82',p.r||6);
     if(p.impactTime!=null){
@@ -543,7 +575,7 @@ export function draw(ctx,mini,terrain,battle,cam,ui){
       line(e.x,e.y,e.tx,e.ty,e.color,e.r*2);
       line(e.x,e.y,e.tx,e.ty,'#fffce4',Math.max(1,e.r*e.life*6));
     }
-    if(e.kind==='burst'){
+    if(e.kind==='burst'&&inView(e,e.r+5)){
       ctx.lineWidth=2;ctx.strokeStyle=e.color||'#ffba5d';ctx.beginPath();ctx.arc(e.x,e.y,e.r*(1-e.life/.25),0,Math.PI*2);ctx.stroke();
     }
   }
@@ -563,12 +595,13 @@ export function draw(ctx,mini,terrain,battle,cam,ui){
     else{ctx.moveTo(e.x,e.y);if(e.kind==='arc')ctx.lineTo((e.x+e.tx)/2+7,(e.y+e.ty)/2-7);ctx.lineTo(e.tx,e.ty);}
     ctx.stroke();
   }
-  feedback(ctx,battle);
+  feedback(ctx,battle,inView);
   if(!ui.overview)for(let y=startY;y<Math.min(height,startY+Math.ceil(cam.h/32)+1);y++)for(let x=startX;x<Math.min(width,startX+Math.ceil(cam.w/32)+1);x++){
     const i=index(x,y);
     if(!battle.visible[i])block(ctx,s.seen[i]?'#10182187':'#10161de9',x*size,y*size,32,32);
   }
   if(ui.place){
+    const sites=battle.sites();
     for(let y=startY;y<=Math.min(height-1,startY+Math.ceil(cam.h/32));y++)
       for(let x=startX;x<=Math.min(width-1,startX+Math.ceil(cam.w/32));x++){
         if(!battle.visible[index(x,y)])continue;
@@ -577,13 +610,13 @@ export function draw(ctx,mini,terrain,battle,cam,ui){
           block(ctx,'#ff727795',x*32+10,y*32+15,12,2);
           continue;
         }
-        if(battle.canBuild(ui.place,x,y))continue;
+        if(battle.canBuild(ui.place,x,y,sites))continue;
         const rich=ui.place==='mine'&&battle.map[index(x,y)]===4;
         block(ctx,rich?'#ffcc556e':'#53ecb615',x*32+1,y*32+1,30,30);
         ctx.strokeStyle=rich?'#ffdd66':'#8df8c347';
         ctx.strokeRect(x*32+1.5,y*32+1.5,29,29);
       }
-    const spot=!buildings[ui.place].tool&&battle.planSpot(ui.place);
+    const spot=!buildings[ui.place].tool&&battle.planSpot(ui.place,sites);
     if(spot){
       ctx.strokeStyle='#fff4a4';ctx.lineWidth=2;
       ctx.strokeRect(spot.x*32+2,spot.y*32+2,28,28);ctx.lineWidth=1;
@@ -634,11 +667,26 @@ export function draw(ctx,mini,terrain,battle,cam,ui){
     ctx.strokeStyle='#9ae6cb';ctx.strokeRect(a.x,a.y,b.x-a.x,b.y-a.y);
   }
   ctx.restore();
-  mini.save();mini.scale(48/width,32/height);
-  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
-    const i=index(x,y);
-    block(mini,s.seen[i]?colors[battle.map[i]]:'#202732',x*4,y*4,4,4);
+  // The minimap doesn't need a new 6,144-tile terrain pass per animation frame.
+  const now=performance.now();
+  if(battle.nextMini>now)return;
+  battle.nextMini=now+100;
+  if(!mini.canvas.offsetWidth||!mini.canvas.offsetHeight)return;
+  if(!battle.miniMap){
+    const surface=document.createElement('canvas');
+    surface.width=width;surface.height=height;
+    battle.miniMap={layer:surface.getContext('2d'),pixels:new Uint8Array(width*height).fill(255)};
   }
+  const {layer,pixels}=battle.miniMap;
+  for(let i=0;i<pixels.length;i++){
+    const value=s.seen[i]?battle.map[i]:254;
+    if(pixels[i]===value)continue;
+    pixels[i]=value;
+    block(layer,value===254?'#202732':colors[value],i%width,Math.floor(i/width),1,1);
+  }
+  mini.save();mini.imageSmoothingEnabled=false;
+  mini.drawImage(layer.canvas,0,0,192,128);
+  mini.scale(48/width,32/height);
   for(const u of [...s.buildings,...s.bases,...s.enemies,...s.friends,...(s.others||[]),s.hero]){
     if(!battle.visible[index(Math.floor(u.x/32),Math.floor(u.y/32))])continue;
     block(mini,u===s.hero?'#f9c57a':u.id<0||hostileSet.has(u)?'#f48471':'#7bd1bd',u.x/8-1,u.y/8-1,3,3);

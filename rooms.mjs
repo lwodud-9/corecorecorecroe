@@ -1,6 +1,7 @@
 import {WebSocketServer} from 'ws';
 import {randomInt} from 'node:crypto';
 import {Battle} from './sim.js';
+import {encodeMotion} from './stream.js';
 import {advance} from './combat.js';
 import {classes,buildings,troops,inMap,wallPath} from './data.js';
 const send=(p,v)=>{if(p.ws.readyState===1)p.ws.send(JSON.stringify(v));};
@@ -16,7 +17,30 @@ function asPlayer(b,p,fn){
  b.shots=p.shots;
  try{return fn();}finally{p.shots=b.shots;b.shots=shots;Object.assign(s,old);}
 }
+const revivePrice=s=>s.wave<=50?1000:5000;
+function respawn(b,h,core){
+ h.hp=h.maxHp;h.safe=b.state.time+4;
+ h.x=core.x;h.y=core.y;h.moving=h.firing=false;
+ for(let radius=1;radius<=4;radius++)for(let i=-radius;i<=radius;i++)for(let j=-radius;j<=radius;j++){
+   if(Math.max(Math.abs(i),Math.abs(j))!==radius)continue;
+   const x=(core.x>>5)+i,y=(core.y>>5)+j;
+   if(b.passable(x,y,true)){h.x=x*32+16;h.y=y*32+16;return;}
+ }
+}
+export function revive(r,p,cost){
+ const b=r.game,s=b.state,h=p.hero,price=revivePrice(s);
+ if(h.hp>0||s.status!=='playing'||p.left)return '지금은 부활할 수 없습니다';
+ const core=s.buildings.find(u=>u.type==='core'&&u.hp>0);
+ if(!core||!r.players.some(a=>!a.left&&a.hero.hp>0))return '생존한 동료와 본진이 필요합니다';
+ if(cost!==price)return '공세가 바뀌었습니다. 부활 비용을 다시 확인하세요';
+ if(s.ore<price)return '공동 광물이 부족합니다';
+ s.ore-=price;s.metrics.spent+=price;
+ p.keys.clear();respawn(b,h,core);
+ return '';
+}
 export function launch(r){
+ // A guest may have left a lobby before another player filled its slot.
+ r.players.forEach((p,i)=>p.index=i);
  const [host,...guests]=r.players;
  const clears=Math.min(...r.players.map(p=>p.clears||0));
  const b=r.game=new Battle(null,{coop:true,wide:true,players:r.players.length,clears,role:host.role}),s=b.state;
@@ -57,11 +81,9 @@ export function launch(r){
    for(const p of r.players){
      const h=p.hero;
      if(h.hp>0)continue;
-     h.back??=s.time+12;
-     if(h.revive||p.items?.reviveKit||s.time>=h.back){
-       if(h.revive)h.revive=0;else if(p.items?.reviveKit&&!--p.items.reviveKit)delete p.items.reviveKit;
-       h.hp=h.maxHp;h.safe=s.time+4;delete h.back;
-       for(const [x,y] of [[0,1],[1,0],[-1,0],[0,-1]])if(b.passable(core.x/32+x|0,core.y/32+y|0,true)){h.x=core.x+x*32;h.y=core.y+y*32;break;}
+     if(h.revive||p.items?.reviveKit){
+       if(h.revive)h.revive=0;else if(!--p.items.reviveKit)delete p.items.reviveKit;
+       respawn(b,h,core);
      }
    }
  };
@@ -78,9 +100,12 @@ function actorRow(u){
 }
 const projectileIds=new WeakMap();
 let projectileSeq=0;
-function shotRow(v){
+function eventId(v){
  if(!projectileIds.has(v))projectileIds.set(v,++projectileSeq);
- return [projectileIds.get(v),round(v.x),round(v.y),round(v.dx*100),round(v.dy*100),v.color,v.r,v.knife?1:v.blade?2:v.ring?3:0,v.impactTime];
+ return projectileIds.get(v);
+}
+function shotRow(v){
+ return [eventId(v),round(v.x),round(v.y),round(v.dx*100),round(v.dy*100),v.color,v.r,v.knife?1:v.blade?2:v.ring?3:0,v.impactTime];
 }
 function commonFrame(s,shots,effects){
  const moving={enemies:s.enemies.map(actorRow),bolts:s.bolts.filter(v=>!(v.delay>0)).map(shotRow),
@@ -88,22 +113,91 @@ function commonFrame(s,shots,effects){
    friends:s.friends.map(v=>[actorRow(v),v.range,v.power,v.charges]),buildings:s.buildings.map(v=>[v.id,v.type,v.x,v.y,Math.ceil(v.hp),v.maxHp,v.level,round(v.cool*100),round((v.aim||0)*100),round(v.damage),v.paid,v.queue.length?v.queue:null,v.rally,v.grantWave])};
  return JSON.stringify(moving);
 }
+// Stream 2: one shared world calculation per room. Ordered WebSockets let slow
+// peers skip deltas and receive a fresh baseline without stalling other players.
+function visualRow(u){
+ const row=actorRow(u);
+ if(u.boss)return row;
+ row[9]=Math.max(0,row[9]);
+ // A wind-up object mutates in place between frames. Snapshot its time here.
+ if(u.wind)row[10]={...u.wind,left:round(u.wind.left*100)/100};
+ return row;
+}
+function worldFrame(r){
+ const b=r.game,s=b.state,old=r.previous;
+ const structures=new Map(),buildings=[],changed=[],removed=[];
+ for(const u of s.buildings){
+   const row=[u.id,u.type,u.x,u.y,Math.ceil(u.hp),u.maxHp,u.level,Math.max(0,round(u.cool*100)),round((u.aim||0)*100),round(u.damage),u.paid,u.queue.length?u.queue:null,u.rally,u.grantWave];
+   buildings.push(row);
+   const key=JSON.stringify(row);
+   structures.set(u.id,key);
+   if(old?.structures.get(u.id)!==key)changed.push(row);
+ }
+ if(old)for(const id of old.structures.keys())if(!structures.has(id))removed.push(id);
+ const drops=s.drops.slice(),bases=s.bases.map(u=>u.boss?u:{...u,cool:Math.max(0,u.cool)});
+ const baseKey=JSON.stringify(bases);
+ const packed={enemies:[],friends:[],shots:[],bolts:[],effects:[]};
+ for(const u of s.enemies){
+   // Always deliver boss bars, attack telegraphs and dashes, even across fog.
+   if(u.boss||u.wind||u.dash>0||b.visible[(u.x>>5)+(u.y>>5)*s.cols])packed.enemies.push(visualRow(u));
+ }
+ for(const u of s.friends){
+   const row=visualRow(u);row.push(u.range,u.power,u.charges);
+   packed.friends.push(row);
+ }
+ for(const v of s.bolts)if(!(v.delay>0))packed.bolts.push(shotRow(v));
+ for(const p of r.players)for(const v of p.index?p.shots:b.shots)if(!(v.delay>0))packed.shots.push(shotRow(v));
+ for(const e of b.effects)packed.effects.push([eventId(e),e.kind,round(e.x),round(e.y),e.color,round(e.life*100),round(e.tx),round(e.ty),e.r,e.label]);
+ const frame=r.frame=(r.frame||0)+1;
+ const delta={...packed,frame,buildings:changed,removed};
+ if(baseKey!==old?.baseKey)delta.bases=bases;
+ if(!old||drops.length!==old.drops.length||drops.some((d,i)=>d!==old.drops[i]))delta.drops=drops;
+ const motion=encodeMotion(packed,delta,old?.motion);
+ r.previous={structures,drops,baseKey,motion};
+ let keyframe,patch;
+ return p=>{
+   const reset=!p.ready||p.frame!==frame-1||frame%50===0;
+   p.frame=frame;
+   if(reset)return keyframe??=JSON.stringify({...packed,frame,reset:true,buildings,drops,bases});
+   return patch??=JSON.stringify(delta);
+ };
+}
 function snapshot(r,p){
  const b=r.game,s=b.state;
- if(p.ws.bufferedAmount>64000&&s.status==='playing')return;
- const shots=b.shots.concat(...r.players.slice(1).map(a=>a.shots));
+ if(p.ws.readyState!==1)return;
+ // bufferedAmount only covers the hop to the proxy. Bound unacknowledged
+ // frames on the browser hop too. A stalled peer gets occasional keyframes.
+ const behind=p.inflight?.length>=7&&Date.now()-p.writeTime<750&&!r.dirty;
+ if(s.status==='playing'&&(p.ws.bufferedAmount>24576||behind)){
+   p.frame=-1;return;
+ }
+ const world=p.stream?(r.world??=worldFrame(r))(p):null;
  asPlayer(b,p,()=>{
    const {land,seen,pending,rewards,...state}=s;
    if(!p.ready)Object.assign(state,{land,seen});
    if((s.landRev||0)!==(p.landRev||0)){state.land=land;p.landRev=s.landRev;}
    const reward=rewards[0];
    if(reward){reward.until??=s.time+2.6;if(reward.until<=s.time)rewards.shift();}
-   const view={...state,pending:pending.length?[1]:[],rewards:rewards.slice(0,1),suspended:r.paused};
-   if(p.compact){
-     r.common??=commonFrame(s,shots,b.effects);
-     for(const k of ['enemies','buildings','friends','bolts'])delete view[k];
-     if(p.ws.readyState===1)p.ws.send('{"state":'+JSON.stringify(view)+',"packed":'+r.common+'}');
-   }else send(p,{state:view,shots,effects:b.effects});
+   const view={...state,pending:pending.length?[1]:[],rewards:rewards.slice(0,1),suspended:!!r.paused};
+   if(p.stream){
+     for(const k of ['enemies','buildings','friends','bolts','bases','drops'])delete view[k];
+     if(p.ready)for(const k of ['rules','metrics','seed','cols','deadline'])delete view[k];
+     if(p.inflight){
+       p.inflight.push(p.frame);
+       if(p.inflight.length>10)p.inflight.shift();
+       p.writeTime=Date.now();
+     }
+     view.enemyCount=s.enemies.length;
+     view.reviveCost=revivePrice(s);
+     p.ws.send('{"state":'+JSON.stringify(view)+',"input":['+(p.seq||0)+','+(p.held||0)+'],"packed":'+world+'}');
+   }else{
+     const shots=b.shots.concat(...r.players.slice(1).map(a=>a.shots));
+     if(p.compact){
+       r.common??=commonFrame(s,shots,b.effects);
+       for(const k of ['enemies','buildings','friends','bolts'])delete view[k];
+       p.ws.send('{"state":'+JSON.stringify(view)+',"packed":'+r.common+'}');
+     }else send(p,{state:view,shots,effects:b.effects});
+   }
    p.ready=true;
  });
 }
@@ -119,7 +213,12 @@ function act(r,p,m){
    return;
  }
  if(a==='ping'){s.ping={x:h.x,y:h.y,until:s.time+5};broadcast(r,{msg:p.name+' · 내 위치 확인!'});return;}
- if(h.hp<=0)return tell(p,'본진에서 부활 대기 중');
+ if(a==='revive'){
+   const err=revive(r,p,m.cost);
+   if(err)return tell(p,err);
+   return broadcast(r,{msg:p.name+' 본진 부활 · 광물 −'+m.cost.toLocaleString('en-US')});
+ }
+ if(h.hp<=0)return tell(p,'광물을 사용해 본진에서 부활하세요');
  if(a==='buy'){
    const before=s.ore,trade=b.purchase(m.wave,m.slot);
    return send(p,{trade,purchased:s.ore<before});
@@ -159,7 +258,7 @@ function act(r,p,m){
  }
 }
 export function rooms(server,allowed,lookup,scoreRun){
- const wss=new WebSocketServer({server,path:'/coop',maxPayload:4096,perMessageDeflate:true,verifyClient:i=>allowed(i.origin)});
+ const wss=new WebSocketServer({server,path:'/coop',maxPayload:4096,perMessageDeflate:{zlibDeflateOptions:{level:3}},verifyClient:i=>allowed(i.origin)});
  const rooms=new Map();
  const end=r=>{rooms.delete(r.code);for(const p of r.players){p.room=null;p.ws.close();}};
  wss.on('connection',ws=>{
@@ -184,7 +283,7 @@ export function rooms(server,allowed,lookup,scoreRun){
        if(!code){do{code=String(randomInt(100000,1000000));}while(rooms.has(code));rooms.set(code,{code,players:[]});}
        const room=rooms.get(code);
        if(!room||room.game||room.players.length>=4||user&&room.players.some(v=>v.name===user.name))return send(p,{bye:'코드, 정원, 중복 접속 또는 진행 여부를 확인하세요.'});
-       p.compact=m.compact===1;p.logged=!!user;p.clears=Number.isSafeInteger(m.clears)?Math.max(0,Math.min(m.clears,999)):0;
+       p.compact=m.compact===1;p.stream=p.compact&&m.stream===2;p.logged=!!user;p.clears=Number.isSafeInteger(m.clears)?Math.max(0,Math.min(m.clears,999)):0;
        p.index=room.players.length;p.room=room;p.role=typeof m.role==='string'&&Object.hasOwn(classes,m.role)?m.role:'hero';
        p.name=user?.name||'손님#'+randomInt(1000,10000);room.players.push(p);
        send(p,{host:!p.index,self:p.name});return roster(room);
@@ -196,7 +295,17 @@ export function rooms(server,allowed,lookup,scoreRun){
        if(!p.index&&m.action==='start'&&r.players.length>1)launch(r);
        return;
      }
-     if(m.action==='keys'&&Array.isArray(m.keys)){p.last=Date.now();p.keys=new Set(m.keys.slice(0,12));return;}
+     if(m.action==='keys'&&Array.isArray(m.keys)){
+       if(p.stream&&Number.isSafeInteger(m.frame)&&m.frame>0&&m.frame<=r.frame){
+         p.inflight??=[];
+         while(p.inflight.length&&p.inflight[0]<=m.frame)p.inflight.shift();
+       }
+       p.last=Date.now();p.held=0;
+       p.seq=Number.isSafeInteger(m.seq)&&m.seq>0?m.seq:0;
+       p.keys=new Set(m.keys.slice(0,12));return;
+     }
+     if(m.action==='resync'){p.frame=-1;p.landRev=-1;p.inflight=[];}
+     r.dirty=true;
      asPlayer(r.game,p,()=>act(r,p,m));
     }catch{ws.close();}
    });
@@ -212,10 +321,19 @@ export function rooms(server,allowed,lookup,scoreRun){
      if(!r.game)continue;
      try{
        for(const p of r.players)if(Date.now()-p.last>650)p.keys.clear();
-       if(!r.paused)r.game.tick(1/30,r.players[0].keys);
+       if(!r.paused){
+         r.game.tick(1/30,r.players[0].keys);
+         for(const p of r.players)p.held=(p.held||0)+1;
+       }
        const done=r.game.state.status!=='playing';
-       r.common=null;
-       if(done||ticks%3===0)for(const p of r.players)snapshot(r,p);
+       if(done||ticks%3===0){
+         r.common=r.world=null;
+         for(const p of r.players){
+           if(p.stream&&r.paused&&!r.dirty&&p.ready&&ticks%30!==0)continue;
+           snapshot(r,p);
+         }
+         r.dirty=false;
+       }
        if(done){
          const s=r.game.state,score=(s.status==='won'?5000:0)+100*(s.wave-s.unresolved.length)+s.kills;
          for(const p of r.players)if(p.logged)scoreRun(p.name,score);

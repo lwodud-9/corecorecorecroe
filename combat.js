@@ -196,8 +196,22 @@ export function volley(b){
  }
  if(m.flare&&n%6===0)shoot(a,3*m.flare,{r:radius*3,color:'#ff4b28'});
 }
+// One broad phase per group of queries. Keep target order for ties and piercing.
+// Index only targets that stay still throughout this group of queries.
+export function localTargets(list,radius,queries){
+ if(list.length<24||queries<10)return ()=>list;
+ const bins=[],empty=[];
+ for(const u of list){
+   const l=Math.max(0,(u.x-radius)>>7),r=(u.x+radius)>>7;
+   const top=Math.max(0,(u.y-radius)>>7),bottom=(u.y+radius)>>7;
+   for(let y=top;y<=bottom;y++)for(let x=l;x<=r;x++)(bins[y*64+x]??=[]).push(u);
+ }
+ return (p,reach)=>reach>radius||p.x<0||p.y<0?list:bins[(p.y>>7)*64+(p.x>>7)]||empty;
+}
 export function advance(b,dt,extra=false){
- const s=b.state,m=s.items,h=s.hero,targets=[...s.enemies,...s.bases],speed=b.stats().velocity,stBoost=b.stats().boost;
+ if(extra&&!b.shots.length)return;
+ const s=b.state,m=s.items,h=s.hero,targets=s.enemies.concat(s.bases),stats=b.stats(),speed=stats.velocity,stBoost=stats.boost;
+ const candidates=localTargets(targets,64,b.shots.length);
  if(!extra)for(const t of targets){
    if(t.burn>0||t.acid>0){
      const both=t.burn>0&&t.acid>0;
@@ -229,11 +243,11 @@ export function advance(b,dt,extra=false){
    }
    const travel=Math.min(speed*dt*(p.slow||1),p.left),steps=Math.ceil(travel/6);
    // A shot can only reach targets inside this swept square, even after bouncing.
-   let nearby=targets;
-   if(steps>1&&targets.length>40){
+   const limit=travel+p.r+12,pool=candidates(p,limit);
+   let nearby=pool;
+   if(steps>1&&pool.length>40){
      nearby=[];
-     const limit=travel+p.r+12;
-     for(const t of targets)if(Math.abs(t.x-p.x)<=limit&&Math.abs(t.y-p.y)<=limit)nearby.push(t);
+     for(const t of pool)if(Math.abs(t.x-p.x)<=limit&&Math.abs(t.y-p.y)<=limit)nearby.push(t);
    }
    for(let j=0;j<steps;j++){
      const x=p.x+p.dx*travel/steps,y=p.y+p.dy*travel/steps;
@@ -358,7 +372,9 @@ export function hostile(b,u,target,dt){
  return true;
 }
 export function enemyFire(b,dt){
- const s=b.state,targets=[...s.buildings,...s.friends,s.hero,...(s.others||[])];
+ const s=b.state;
+ if(!s.bolts.length)return;
+ const targets=localTargets(s.buildings.concat(s.friends,s.hero,s.others||[]),13,s.bolts.length);
  for(const p of s.bolts){
    if(p.delay>0){p.delay-=dt;continue;}
    if(p.turnRate){
@@ -367,7 +383,7 @@ export function enemyFire(b,dt){
    }
    p.x+=p.dx*dt*p.speed;p.y+=p.dy*dt*p.speed;p.left-=dt*p.speed;
    if(!b.ground(Math.floor(p.x/32),Math.floor(p.y/32))){p.left=0;continue;}
-   const v=b.nearest(p,targets,13);
+   const v=b.nearest(p,targets(p,13),13);
    if(v){b.damage(p,v,p.power,false,'impact');p.left=0;}
  }
  s.bolts=s.bolts.filter(p=>p.left>0);
