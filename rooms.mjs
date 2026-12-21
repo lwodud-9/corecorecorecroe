@@ -67,9 +67,30 @@ export function launch(r){
  };
  b.reveal();
 }
+// Encode only the fields used by the renderer. Bosses retain full metadata.
+const round=Math.round;
+function actorRow(u){
+ if(u.boss)return u;
+ const row=[u.id,u.type,round(u.x),round(u.y),Math.ceil(u.hp),u.maxHp,round((u.heading||0)*100),round((u.aim||0)*100),round(u.step||0),round(u.cool*100)];
+ if(u.wind||u.variant||u.chill||u.burn||u.acid||u.freeze||u.charm||u.root||u.stun||u.fear||u.dash||u.fracture)
+   row.push(u.wind,u.variant,u.chill,u.burn,u.acid,u.freeze,u.charm,u.root,u.stun,u.fear,u.dash,u.fracture);
+ return row;
+}
+const projectileIds=new WeakMap();
+let projectileSeq=0;
+function shotRow(v){
+ if(!projectileIds.has(v))projectileIds.set(v,++projectileSeq);
+ return [projectileIds.get(v),round(v.x),round(v.y),round(v.dx*100),round(v.dy*100),v.color,v.r,v.knife?1:v.blade?2:v.ring?3:0,v.impactTime];
+}
+function commonFrame(s,shots,effects){
+ const moving={enemies:s.enemies.map(actorRow),bolts:s.bolts.filter(v=>!(v.delay>0)).map(shotRow),
+   shots:shots.filter(v=>!(v.delay>0)).map(shotRow),effects:effects.map(e=>[e.kind,round(e.x),round(e.y),e.color,round(e.life*100),round(e.tx),round(e.ty),e.r,e.label]),
+   friends:s.friends.map(v=>[actorRow(v),v.range,v.power,v.charges]),buildings:s.buildings.map(v=>[v.id,v.type,v.x,v.y,Math.ceil(v.hp),v.maxHp,v.level,round(v.cool*100),round((v.aim||0)*100),round(v.damage),v.paid,v.queue.length?v.queue:null,v.rally,v.grantWave])};
+ return JSON.stringify(moving);
+}
 function snapshot(r,p){
  const b=r.game,s=b.state;
- if(p.ws.bufferedAmount>200000&&s.status==='playing')return;
+ if(p.ws.bufferedAmount>64000&&s.status==='playing')return;
  const shots=b.shots.concat(...r.players.slice(1).map(a=>a.shots));
  asPlayer(b,p,()=>{
    const {land,seen,pending,rewards,...state}=s;
@@ -77,7 +98,12 @@ function snapshot(r,p){
    if((s.landRev||0)!==(p.landRev||0)){state.land=land;p.landRev=s.landRev;}
    const reward=rewards[0];
    if(reward){reward.until??=s.time+2.6;if(reward.until<=s.time)rewards.shift();}
-   send(p,{state:{...state,pending:pending.length?[1]:[],rewards,suspended:r.paused},shots,effects:b.effects});
+   const view={...state,pending:pending.length?[1]:[],rewards:rewards.slice(0,1),suspended:r.paused};
+   if(p.compact){
+     r.common??=commonFrame(s,shots,b.effects);
+     for(const k of ['enemies','buildings','friends','bolts'])delete view[k];
+     if(p.ws.readyState===1)p.ws.send('{"state":'+JSON.stringify(view)+',"packed":'+r.common+'}');
+   }else send(p,{state:view,shots,effects:b.effects});
    p.ready=true;
  });
 }
@@ -158,7 +184,7 @@ export function rooms(server,allowed,lookup,scoreRun){
        if(!code){do{code=String(randomInt(100000,1000000));}while(rooms.has(code));rooms.set(code,{code,players:[]});}
        const room=rooms.get(code);
        if(!room||room.game||room.players.length>=4||user&&room.players.some(v=>v.name===user.name))return send(p,{bye:'코드, 정원, 중복 접속 또는 진행 여부를 확인하세요.'});
-       p.logged=!!user;p.clears=Number.isSafeInteger(m.clears)?Math.max(0,Math.min(m.clears,999)):0;
+       p.compact=m.compact===1;p.logged=!!user;p.clears=Number.isSafeInteger(m.clears)?Math.max(0,Math.min(m.clears,999)):0;
        p.index=room.players.length;p.room=room;p.role=typeof m.role==='string'&&Object.hasOwn(classes,m.role)?m.role:'hero';
        p.name=user?.name||'손님#'+randomInt(1000,10000);room.players.push(p);
        send(p,{host:!p.index,self:p.name});return roster(room);
@@ -188,6 +214,7 @@ export function rooms(server,allowed,lookup,scoreRun){
        for(const p of r.players)if(Date.now()-p.last>650)p.keys.clear();
        if(!r.paused)r.game.tick(1/30,r.players[0].keys);
        const done=r.game.state.status!=='playing';
+       r.common=null;
        if(done||ticks%3===0)for(const p of r.players)snapshot(r,p);
        if(done){
          const s=r.game.state,score=(s.status==='won'?5000:0)+100*(s.wave-s.unresolved.length)+s.kills;

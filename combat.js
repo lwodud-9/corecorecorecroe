@@ -56,6 +56,18 @@ export function volley(b){
    b.shots.push({x:h.x,y:h.y,dx:Math.cos(angle),dy:Math.sin(angle),r:radius,color:crit?'#ffeb47':color,
      power:st.damage*mul*(crit?1+m.lucky:1),left:st.range,bounce:m.bounce||0,hits:[],travel:0,...opt});
  }
+ if(m.compassGun&&n%6===0)for(let j=0;j<4;j++)shoot(j*tau/4,.7*m.compassGun,{pierce:2,color:'#fff099'});
+ if(m.twinArc&&n%4===0)for(const k of [-1,1])shoot(a+.45*k,.85*m.twinArc,{bend:-k,color:'#80fff3'});
+ if(m.kilnShot&&n%5===0)shoot(a,1.2*m.kilnShot,{ignite:true,r:10,color:'#ff6b22'});
+ if(m.fogHorn&&n%7===0)for(let j=-1;j<=1;j++)shoot(a+j*.3,.45*m.fogHorn,{slowHit:true,color:'#88bcff'});
+ if(m.glassBolt&&n%3===0)shoot(a,.6*m.glassBolt,{pierce:2,slow:1.7,r:3,color:'#deffff'});
+ if(m.rearLamp)shoot(a+Math.PI,.35*m.rearLamp,{color:'#ff8899'});
+ if(m.emberWheel&&n%10===0)for(let j=0;j<8;j++)shoot(a+j*tau/8,.8*m.emberWheel,{bend:1,ignite:true,color:'#ff8234'});
+ if(m.linePulse&&n%5===0)for(const k of [-1,1])ray(b,h,a+k*Math.PI/2,st.range,3,'#68edf2',st.damage*m.linePulse);
+ if(m.coldBell&&n%8===0)shoot(a,m.coldBell,{freeze:true,r:8,color:'#88ddff'});
+ if(m.stoneSkip&&n%4===0)shoot(a,.7*m.stoneSkip,{bounce:2,r:6,color:'#deb684'});
+ if(m.breachRay&&n%7===0)ray(b,h,a,st.range*1.6,5,'#ffae54',st.damage*1.8*m.breachRay);
+ if(m.starSeed&&n%6===0)shoot(a,.75*m.starSeed,{crystal:true,color:'#dd98fa'});
  // Only a player's primary trigger advances counters. Fragments never recurse.
  const lanes=1+(m.doubleShot?1:0)+(m.tripleShot?2:0)+(m.quadShot?3:0);
  const hit=1+.2*['doubleShot','tripleShot','quadShot'].reduce((acc,k)=>acc+Math.max(0,(m[k]||0)-1),0);
@@ -216,6 +228,13 @@ export function advance(b,dt,extra=false){
      if(p.wave)turn(p,Math.atan2(p.dy,p.dx)+dt*10*p.wave*Math.cos(p.travel/24),1);
    }
    const travel=Math.min(speed*dt*(p.slow||1),p.left),steps=Math.ceil(travel/6);
+   // A shot can only reach targets inside this swept square, even after bouncing.
+   let nearby=targets;
+   if(steps>1&&targets.length>40){
+     nearby=[];
+     const limit=travel+p.r+12;
+     for(const t of targets)if(Math.abs(t.x-p.x)<=limit&&Math.abs(t.y-p.y)<=limit)nearby.push(t);
+   }
    for(let j=0;j<steps;j++){
      const x=p.x+p.dx*travel/steps,y=p.y+p.dy*travel/steps;
      if(!b.ground(Math.floor(x/32),Math.floor(y/32))){
@@ -227,7 +246,7 @@ export function advance(b,dt,extra=false){
      }
      p.x=x;p.y=y;p.travel+=travel/steps;
      if(p.returning&&dist(h,p)<9){p.dead=true;break;}
-     for(const t of targets){
+     for(const t of nearby){
        if(t.hp<=0||Math.abs(t.x-x)>p.r+12||dist(t,p)>p.r+10||p.hits.includes(t.id))continue;
        if(p.warhead){p.dead=true;break;}
        const power=p.power*(1+(p.travel<85?.45*(m.pin||0):0))*(1+(t.chill>0?.6*(m.icepick||0)*(m.frost?2:1):0))*(1+(p.travel>=(m.needle?60:120)?.8*(m.sniper||0):0))*

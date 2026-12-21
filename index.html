@@ -393,7 +393,7 @@ aside section[hidden]{display:none!important}
 <body>
 <header><div class="brand"><i>▰</i><div><small>ASHLAND • 01</small><h1>고아지키기</h1></div></div><div class="resources"><div><small><i id="res-ore"></i>광물</small><strong id="ore">0</strong><em id="income"></em></div><div><small><i id="res-wood"></i>목재</small><strong id="wood"></strong><em id="woodRate"></em></div><div><small><i id="res-metal"></i>합금</small><strong id="metal"></strong><em id="metalRate"></em></div><div><small>개척자</small><strong id="health">5 / 5</strong></div><div><small>웨이브</small><strong id="wave">대기 중</strong></div></div><div class="actions"><button id="speed">1×</button><button id="pause">일시정지</button><button id="help">조작법 · H</button><button id="menu">메뉴</button></div></header>
 <main><section class="map"><canvas id="field" width="768" height="512" aria-label="전장"></canvas><div id="radio" hidden><button id="talk">팀 채팅</button><button id="ping">내 위치</button></div><div id="hazards"><div id="climate"></div><div id="bossBars"></div></div><div id="stats"></div><div class="map-top"><span>01 / 잿빛 변경</span><span id="alert" hidden></span><span id="clock">00:00</span></div><button id="trader" hidden>떠돌이 상인 · M</button><div id="planner"><button id="quick">추천 설치</button><button id="defer">공세 +30초</button><button id="summon">조기 출격</button></div><div id="tips"></div><div class="viewTools"><button id="zoom">1.0× 보기</button><button id="screen">전체화면</button><button id="consume">Q 사용</button><button id="pads">조작 설정</button></div>
-<progress id="rushBar" max="1" value="0"></progress><div id="item-preview" class="item-card" hidden></div><div id="toast" role="status"></div><div class="modal" id="overlay"><canvas id="sunset" width="480" height="270"></canvas><div class="dialog"><small>ASHLAND　 /　 잿빛 변경　 v1.6</small><h2 id="headline">고아지키기</h2><p id="intro">25초 안에 본진을 세우세요. 늦으면 추격대가 몰려옵니다. 전초기지를 점령해 보호막을 약화하고 동쪽 적 본진을 파괴하세요.</p><p id="sync">손님 · 기기 저장</p><div class="modal-actions"><button id="start">새 작전</button><button id="trial">동아리 · 5분 방어전</button><button id="resume">이어하기</button><button id="tutorial">조작법</button><button id="camp">캠프</button><button id="coop" hidden>친구와 협동 ↗</button><button id="scores" hidden>온라인 순위</button><button id="rank" hidden>로그인 · 회원가입</button></div></div></div></section>
+<progress id="rushBar" max="1" value="0"></progress><div id="item-preview" class="item-card" hidden></div><div id="toast" role="status"></div><div class="modal" id="overlay"><canvas id="sunset" width="480" height="270"></canvas><div class="dialog"><small>ASHLAND　 /　 잿빛 변경　 v1.7</small><h2 id="headline">고아지키기</h2><p id="intro">25초 안에 본진을 세우세요. 늦으면 추격대가 몰려옵니다. 전초기지를 점령해 보호막을 약화하고 동쪽 적 본진을 파괴하세요.</p><p id="sync">손님 · 기기 저장</p><div class="modal-actions"><button id="start">새 작전</button><button id="trial">동아리 · 5분 방어전</button><button id="resume">이어하기</button><button id="tutorial">조작법</button><button id="camp">캠프</button><button id="coop" hidden>친구와 협동 ↗</button><button id="scores" hidden>온라인 순위</button><button id="rank" hidden>로그인 · 회원가입</button></div></div></div></section>
 <aside><section><div class="section-title">전술 지도</div><canvas id="mini" width="192" height="128" aria-label="미니맵"></canvas></section><section><div class="section-title">현재 목표</div><p id="objective"></p></section><section><div class="section-title">선택 정보</div><div id="inspect">건물이나 병력을 선택하세요.</div></section><section><div class="section-title">획득 모듈</div><div id="links"></div><div id="loot"></div><div id="item-detail" class="item-card" hidden></div></section></aside>
 <section class="bar"><div class="section-title">건설 <span id="build-info"></span></div><div id="filters"></div><div id="build"></div><div class="controls">Space 정지 · T 추천 설치 · G 전군 · H 도움말</div></section><div id="touch">
   <div class="stick" id="walkPad"><span>이동</span><i></i></div>
@@ -455,7 +455,7 @@ aside section[hidden]{display:none!important}
 </dialog>
 <dialog id="guide" aria-labelledby="guide-title">
   <div class="guide-heading"><h2 id="guide-title">작전 조작법</h2><button id="close-guide" type="button" autofocus>닫기 · Esc</button></div>
-<p>빨간 칸은 건설 금지 구역입니다. 적 본진 12칸, 전초기지 9칸 이내에는 포탑과 본진을, 적 기지 3칸 이내에는 모든 시설을 지을 수 없습니다. 최종 보스는 깨어난 뒤 개척자를 추격합니다.</p>
+<p>빨간 칸은 건설 금지 구역입니다. 적 본진 14칸, 전초기지 9칸 이내에는 포탑과 본진을, 적 본진 10칸, 전초기지 3칸 이내에는 모든 시설을 지을 수 없습니다. 최종 보스는 영지 안에서 추격하며, 이탈하면 귀환해 회복합니다. 포탑은 영지 보스를 공격할 수 없습니다. 79차에는 황혼의 파수꾼이 출격합니다.</p>
 <p>경제 탭의 개간 키트(K)로 바위나 숲을 선택하면 광물 1,000을 써서 주변 3×3칸의 바위와 숲을 제거합니다. 물과 자원은 유지됩니다.</p>
 <p>보스는 빙결·속박·공포·매혹·기절에 면역입니다. 빙결 공격은 보스에게 피해를 50% 더 줍니다. 둔화는 일반 적 40%, 중간 보스 20%, 50차 및 최종 보스 10%입니다. 화상·부식·방어력 감소는 그대로 적용됩니다.</p>
 <p>피격 시 반 칸, 50차부터 한 칸이 닳고 0.5초간 무적입니다. 지원 탭에서 심장 조립소(J)를 설치하면 5~10웨이브마다 기계 심장을 받습니다. 빨간 하트와 합쳐 최대 12칸이며 기계 심장이 먼저 소모됩니다. 빨간 하트는 본진이나 의무소(C) 근처에서 회복하세요.</p>
@@ -646,6 +646,18 @@ const expansion={
 
 };
 const arsenal={
+ compassGun:['C','나침반 총열','6번째 사격마다 네 방향으로 관통탄을 쏩니다.','102844fe442810'],
+ twinArc:['B','갈매기 날개','4번째 사격마다 양옆으로 휘는 쌍탄을 발사합니다.','82442810102844'],
+ kilnShot:['C','불씨 주머니','5번째 사격마다 적을 태우는 대형 탄환을 추가합니다.','1028183c7c7e38'],
+ fogHorn:['D','안개 나팔','7번째 사격마다 둔화탄 3발을 쏩니다.','02061e7e1e0602'],
+ glassBolt:['D','유리 바늘','3번째 사격마다 빠른 관통침 1발을 쏩니다.','020408102040c0'],
+ rearLamp:['D','후미등','사격할 때마다 뒤로 위력 35%의 탄환을 추가합니다.','0040607e604000'],
+ emberWheel:['A','화염 수차','10번째 사격마다 8방향으로 휘는 화염탄을 발사합니다.','384c9a36926438'],
+ linePulse:['B','수평선','5번째 사격마다 좌우로 직각 관통 광선을 쏩니다.','101054fe541010'],
+ coldBell:['C','빙하 추','8번째 사격마다 빙결탄을 발사합니다.','10385454107c10'],
+ stoneSkip:['D','물수제비','4번째 사격마다 두 번 튕기는 탄환을 쏩니다.','82442810287cca'],
+ breachRay:['B','성문 절단기','7번째 사격마다 전방으로 긴 광선을 발사합니다.','8084423e1c0800'],
+ starSeed:['C','별의 씨앗','6번째 사격마다 적중 시 파편이 퍼지는 탄환을 발사합니다.','105438fe385410'],
  ...expansion,
  haloShot:['A','해시계','사격마다 6방향으로 퍼지는 작은 별탄.','3c4281bd81423c'],
  fork:['B','갈매기 날개','좌우로 벌어졌다 모이는 탄환 2발.','00422418814224'],
@@ -731,7 +743,7 @@ buildings.mill.hint='기본 목재 +0.65/초';
 buildings.forge.hint='합금 +0.48/초';
 buildings.core.hint='광물 +0.8/초 · 주변 개척자 회복';
 Object.assign(troops,{
- doctor:{name:'의무병',price:55,time:7,stats:[65,6,84,110],delay:.85,hint:'자기 우선 · 4초마다 5 회복 · 같은 대상 4초 간격 · 6회 후 본진에서 재충전'},
+ doctor:{name:'의무병',price:55,time:7,stats:[65,6,84,110],delay:.85,hint:'자기 우선 · 병력 4초당 5 · 개척자 8초당 0.1칸 누적 · 6회 후 본진 충전'},
  bomber:{name:'척탄병',price:65,time:9,stats:[85,31,63,126],delay:1.3,hint:'반경 47 폭발'},
  lancer:{name:'공성병',price:90,time:12,stats:[145,27,59,100],delay:.92,hint:'적 건물 피해 3배'}
 });
@@ -890,6 +902,18 @@ function volley(b){
    b.shots.push({x:h.x,y:h.y,dx:Math.cos(angle),dy:Math.sin(angle),r:radius,color:crit?'#ffeb47':color,
      power:st.damage*mul*(crit?1+m.lucky:1),left:st.range,bounce:m.bounce||0,hits:[],travel:0,...opt});
  }
+ if(m.compassGun&&n%6===0)for(let j=0;j<4;j++)shoot(j*tau/4,.7*m.compassGun,{pierce:2,color:'#fff099'});
+ if(m.twinArc&&n%4===0)for(const k of [-1,1])shoot(a+.45*k,.85*m.twinArc,{bend:-k,color:'#80fff3'});
+ if(m.kilnShot&&n%5===0)shoot(a,1.2*m.kilnShot,{ignite:true,r:10,color:'#ff6b22'});
+ if(m.fogHorn&&n%7===0)for(let j=-1;j<=1;j++)shoot(a+j*.3,.45*m.fogHorn,{slowHit:true,color:'#88bcff'});
+ if(m.glassBolt&&n%3===0)shoot(a,.6*m.glassBolt,{pierce:2,slow:1.7,r:3,color:'#deffff'});
+ if(m.rearLamp)shoot(a+Math.PI,.35*m.rearLamp,{color:'#ff8899'});
+ if(m.emberWheel&&n%10===0)for(let j=0;j<8;j++)shoot(a+j*tau/8,.8*m.emberWheel,{bend:1,ignite:true,color:'#ff8234'});
+ if(m.linePulse&&n%5===0)for(const k of [-1,1])ray(b,h,a+k*Math.PI/2,st.range,3,'#68edf2',st.damage*m.linePulse);
+ if(m.coldBell&&n%8===0)shoot(a,m.coldBell,{freeze:true,r:8,color:'#88ddff'});
+ if(m.stoneSkip&&n%4===0)shoot(a,.7*m.stoneSkip,{bounce:2,r:6,color:'#deb684'});
+ if(m.breachRay&&n%7===0)ray(b,h,a,st.range*1.6,5,'#ffae54',st.damage*1.8*m.breachRay);
+ if(m.starSeed&&n%6===0)shoot(a,.75*m.starSeed,{crystal:true,color:'#dd98fa'});
  // Only a player's primary trigger advances counters. Fragments never recurse.
  const lanes=1+(m.doubleShot?1:0)+(m.tripleShot?2:0)+(m.quadShot?3:0);
  const hit=1+.2*['doubleShot','tripleShot','quadShot'].reduce((acc,k)=>acc+Math.max(0,(m[k]||0)-1),0);
@@ -1050,6 +1074,13 @@ function advance(b,dt,extra=false){
      if(p.wave)turn(p,Math.atan2(p.dy,p.dx)+dt*10*p.wave*Math.cos(p.travel/24),1);
    }
    const travel=Math.min(speed*dt*(p.slow||1),p.left),steps=Math.ceil(travel/6);
+   // A shot can only reach targets inside this swept square, even after bouncing.
+   let nearby=targets;
+   if(steps>1&&targets.length>40){
+     nearby=[];
+     const limit=travel+p.r+12;
+     for(const t of targets)if(Math.abs(t.x-p.x)<=limit&&Math.abs(t.y-p.y)<=limit)nearby.push(t);
+   }
    for(let j=0;j<steps;j++){
      const x=p.x+p.dx*travel/steps,y=p.y+p.dy*travel/steps;
      if(!b.ground(Math.floor(x/32),Math.floor(y/32))){
@@ -1061,7 +1092,7 @@ function advance(b,dt,extra=false){
      }
      p.x=x;p.y=y;p.travel+=travel/steps;
      if(p.returning&&dist(h,p)<9){p.dead=true;break;}
-     for(const t of targets){
+     for(const t of nearby){
        if(t.hp<=0||Math.abs(t.x-x)>p.r+12||dist(t,p)>p.r+10||p.hits.includes(t.id))continue;
        if(p.warhead){p.dead=true;break;}
        const power=p.power*(1+(p.travel<85?.45*(m.pin||0):0))*(1+(t.chill>0?.6*(m.icepick||0)*(m.frost?2:1):0))*(1+(p.travel>=(m.needle?60:120)?.8*(m.sniper||0):0))*
@@ -1277,10 +1308,12 @@ const monarchs={
  dawn:['백야의 세라핌','#ffea9a','beam fan ring beam fan'],
  heart:['맥동하는 성채','#ff4985','ring ring fan dash ring'],
  flux:['천의 얼굴','#9eeafa','fan dash beam ring'],
+ sentinel:['황혼의 파수꾼','#ffa353','beam dash fan ring beam ring dash fan'],
  eclipse:['대식의 황제','#fa375a','dash beam ring fan dash ring beam']
 };
 function bossKind(level,wave,final=false){
  if(final)return level>=2?'eclipse':'flux';
+ if(wave===79)return 'sentinel';
  if(wave===50)return ['abyss','dawn','heart'][Math.min(2,level)];
  const pool=['ram','eye','wasp',...['abyss','dawn'].slice(0,level)];
  return pool[(wave/7-1)%pool.length];
@@ -1288,7 +1321,7 @@ function bossKind(level,wave,final=false){
 function crownBoss(s,t,final){
  const lv=s.rules.clears||0,kind=bossKind(lv,s.wave,final);
  const [title,tint,pattern]=monarchs[kind];
- const hp=Math.round((final?15500:s.wave===50?21000:1150+s.wave*155)*(1+.27*lv)*(1+.6*((s.rules.players||1)-1)));
+ const hp=Math.round((final?23500:s.wave===79?37000:s.wave===50?23000:1150+s.wave*175)*(1+.27*lv)*(1+.6*((s.rules.players||1)-1)));
  Object.assign(t,{boss:kind,title,tint,pattern:pattern.split(' '),maxHp:hp,hp,cool:.35,wind:null,cycle:0,power:final?30+lv*4:s.wave===50?48+4*lv:17+s.wave*.44+lv*2,range:275});
  if(final){s.red=true;t.zone='붉은샛';}
 }
@@ -1302,7 +1335,7 @@ function siege(b){
    crownBoss(s,citadel,true);
    b.grid();
  }
- if((s.wave%7===0||s.wave===50)&&s.wave>0&&s.lastBossWave!==s.wave){
+ if((s.wave%7===0||s.wave===50||s.wave===79)&&s.wave>0&&s.lastBossWave!==s.wave){
    if(!b.spawn(citadel,'enemies','heavy'))return;
    const boss=s.enemies.at(-1);boss.wave=s.lastBossWave=s.wave;
    crownBoss(s,boss,false);boss.speed=68;
@@ -1527,11 +1560,12 @@ class Battle {
   restricted(type,x,y){
     if(this.state.rules.trial||buildings[type]?.tool)return false;
     const p={x:center(x),y:center(y)},gun=type==='core'||buildings[type]?.gun;
-    return this.state.bases.some(v=>v.hp>0&&distance(v.home||v,p)<=size*(gun?(v.id===-2?12:9):3));
+    return this.state.bases.some(v=>v.hp>0&&distance(v.home||v,p)<=size*(gun?(v.id===-2?14:9):(v.id===-2?10:3)));
   }
   canBuild(type,x,y){
     const s=this.state,b=buildings[type];
     if(!b||!inMap(x,y))return '지도 밖입니다';
+
     if(this.restricted(type,x,y))return '적 기지 방어 구역 · 빨간 칸에는 설치할 수 없습니다';
     if(b.tool){
       if(![tiles.rock,tiles.forest].includes(this.map[index(x,y)]))return '바위나 숲을 선택하세요';
@@ -1810,10 +1844,10 @@ class Battle {
     if(d>1){const step=Math.min(speed*dt,d)/d;this.move(actor,dx*step,dy*step);}
   }
   nearest(actor,targets,radius){
-    let best=null,d=radius;
+    let best=null,d=radius*radius;
     for(const target of targets){
       if(target.hp<=0)continue;
-      const gap=distance(actor,target);
+      const gap=(actor.x-target.x)**2+(actor.y-target.y)**2;
       if(gap<d){best=target;d=gap;}
     }
     return best;
@@ -1847,6 +1881,7 @@ class Battle {
     const mods=this.state.items;
     if(target.type==='hero'&&!this.hurtHero(target))return;
     if(!allied&&target.level)damage*=target.type==='wall'?.75**(mods.bark||0):.8**(mods.plating||0);
+    if(allied&&target.boss&&target.id===-2&&buildings[source.type]?.gun)return;
     if(allied&&target.id<0){
       damage*=1+.4*(mods.auger||0);
       if(troops[source.type])damage*=1+.6*(mods.siegekit||0)*(mods.auger?2:1);
@@ -1869,7 +1904,7 @@ class Battle {
     const strike=(a,b,power,kind)=>{
       if(allied&&b.fracture>0)power*=1.2;
       if(allied&&kind==='arc'&&mods.frost)inflict(b,'chill',2,a);
-      if(b.id===-2)power*=1-this.shield();
+      if(b.id===-2){if(buildings[source.type]?.gun)return;power*=1-this.shield();}
       const dealt=Math.min(b.hp,power);b.hp-=dealt;
       this.floatText(b,Math.ceil(dealt),allied?'#ffdf96':'#ff786c');
       if(buildings[source.type]?.gun)source.damage+=dealt;
@@ -1971,6 +2006,18 @@ class Battle {
     for(const v of this.state.buildings)if(v.type===type&&v.hp>0&&distance(u,v)<=this.reach(v))level=Math.max(level,v.level);
     return level;
   }
+  bossRecovery(u,dt){
+    const s=this.state;
+    if(!u.boss||u.hp<=0)return;
+    if(u.hp<(u.lastHealth??u.maxHp)-.001)u.lastWound=s.time;
+    const resting=u.home&&!u.march&&distance(u,u.home)<65&&s.time-(u.lastWound??s.time)>4;
+    if(u.hp<u.maxHp){
+      const rate=resting?.025:u.returning&&!u.march?.012:.001;
+      u.hp=Math.min(u.maxHp,u.hp+u.maxHp*rate*dt);
+      u.regen=rate;
+    }else u.regen=0;
+    u.lastHealth=u.hp;
+  }
   doctor(u,core,dt){
     const s=this.state;
     u.charges??=6;
@@ -1982,10 +2029,11 @@ class Battle {
     const v=u.hp<u.maxHp?u:this.nearest(u,[s.hero,...(s.others||[]),...s.friends].filter(t=>
       t.hp>0&&t.hp<t.maxHp&&!(t.treated>s.time)&&t.type!=='doctor'),110);
     if(!v||v.treated>s.time)return;
-    u.charges--;u.nextHeal=v.treated=s.time+4;
-    if(v.type==='hero')this.healHero(v,5);
+    u.charges--;u.nextHeal=s.time+4;
+    v.treated=s.time+(v.type==='hero'?8:4);
+    if(v.type==='hero')this.healHero(v,2);
     else v.hp=Math.min(v.maxHp,v.hp+5);
-    this.floatText(v,'치료','#8effba');
+    this.floatText(v,v.type==='hero'?'치료 +0.1칸':'치료','#8effba');
     this.effects.push({kind:'beam',color:'#7affba',r:2,x:u.x,y:u.y,tx:v.x,ty:v.y,life:.15});
   }
   support(u,targets,range,heal,dt){
@@ -2000,7 +2048,7 @@ class Battle {
   tower(b,targets){
     if(b.cool>0)return;
     const s=this.state,d=buildings[b.type],range=this.reach(b);
-    if(!s.rules.trial)targets=targets.filter(v=>v.id>=0||v.id==null||v.boss);
+
     const t=this.nearest(b,targets,range);
     if(!t)return;
     b.fired=(b.fired||0)+1;
@@ -2102,6 +2150,14 @@ class Battle {
       if(this.spawn(base,'enemies',order.type,order.i)){
         const unit=s.enemies.at(-1);
         unit.wave=order.wave;
+        if(!s.rules.trial){
+          const growth=Math.min(1,Math.max(0,(order.wave-10)/69));
+          unit.hp*=1+growth*.85;
+          unit.power*=1+growth*.55;
+          unit.speed*=1+growth*.18;
+          if(order.wave>=25&&order.i%6===0){unit.variant=2;unit.hp*=1.35;}
+          if(order.wave>=50&&order.i%6===3){unit.variant=1;unit.speed*=1.23;}
+        }
         const level=s.rules.clears||0;
         if(level&&order.i%Math.max(1,5-level)===0){
           unit.variant=1+(level+order.i+order.wave)%3;
@@ -2148,11 +2204,12 @@ class Battle {
       s.ore+=amount;s.drops.splice(j,1);this.floatText(d,'광물 +'+amount,'#78ffcc');
     }
     const foes=[...s.enemies,...s.bases];
+    const turretTargets=s.rules.trial?foes:s.enemies;
     for(const key of Object.keys(resources))s[key]+=this.income(key)*dt;
     for(const b of s.buildings){
       b.hp=Math.min(b.maxHp,b.hp+(3*(s.items.alloy??0)+(b.type==='wall'&&s.items.timber&&s.items.alloy?6:0))*dt);
       if((s.hero.role==='builder'||s.others?.some(h=>h.role==='builder'))&&buildings[b.type].gun&&b.type!=='core')b.hp=Math.min(b.maxHp,b.hp+2*dt);
-      if(buildings[b.type].gun)this.tower(b,foes);
+      if(buildings[b.type].gun)this.tower(b,turretTargets);
       if(b.type==='clinic'&&!(s.clinicReady>s.time)){
         const patient=this.nearest(b,[hero,...(s.others||[])].filter(h=>h.hp>0&&h.hp<h.maxHp),this.reach(b));
         if(patient){
@@ -2177,9 +2234,19 @@ class Battle {
       if(base.hp<=0)continue;
       base.cool=(base.cool??0)-dt;
       if(base.boss){
-        const mark=this.nearest(base,[hero,...(s.others||[])],Infinity)||core;
+        const home=base.home,away=distance(base,home);
+        const local=[hero,...(s.others||[]),...s.friends].filter(v=>v.hp>0&&distance(v,home)<=size*10);
+        const mark=this.nearest(base,local.filter(v=>v.type==='hero'),Infinity)||this.nearest(base,local,Infinity);
+        if(!mark||away>=size*7)base.returning=true;
+        if(away<16&&mark)base.returning=false;
+        this.bossRecovery(base,dt);
+        if(base.returning){
+          base.wind=null;base.dash=0;
+          if(away>10)this.walk(base,home,dt,155,true);
+          continue;
+        }
         const close=this.nearest(base,s.buildings,39);
-        if(!hostile(this,base,close||(mark&&distance(base,mark)<285?mark:null),dt)&&mark&&distance(base,mark)>72)
+        if(!hostile(this,base,close||(distance(base,mark)<285?mark:null),dt)&&distance(base,mark)>72&&away<size*6.6)
           this.walk(base,mark,dt,117*slowFactor(base),true);
         continue;
       }
@@ -2217,6 +2284,8 @@ class Battle {
       else if(order?.follow){const leader=s.others?.find(v=>v.id===order.leader)||hero;if(distance(unit,leader)>36)this.walk(unit,leader,dt,unit.speed*(s.sky==="폭염"?.85:1));}
       else if(order&&!order.follow&&distance(unit,order)>6)this.walk(unit,order,dt,unit.speed*(s.sky==="폭염"?.85:1));
     }
+    const heroes=[hero,...(s.others||[])],mobile=heroes.concat(s.friends),defenders=mobile.concat(s.buildings);
+    const adjacent=this.byCell.get(index(cell(hero.x),cell(hero.y)));
     for(const foe of s.enemies){
       if(foe.hp<=0)continue;
       if(foe.guardBase&&!s.bases.some(v=>v.id===foe.guardBase&&v.hp>0)){foe.hp=0;continue;}
@@ -2233,11 +2302,11 @@ class Battle {
           continue;
         }
       }
-      const targets=[hero,...(s.others||[]),...s.friends,...s.buildings];
-      const adjacent=this.byCell.get(index(cell(hero.x),cell(hero.y)));
+      const targets=defenders;
       const attack=adjacent?.type==='wall'&&distance(foe,adjacent)<foe.range?adjacent:this.nearest(foe,targets,foe.range);
       const radius={runner:134,heavy:126,raider:108,caster:164,sniperBot:192}[foe.type]||foe.range;
       const mark=this.nearest(foe,targets,Math.max(radius,foe.range));
+      if(foe.boss)this.bossRecovery(foe,dt);
       if(foe.boss&&!foe.march){
         const prey=this.nearest(foe,[hero,...(s.others||[])],360);
         if(prey){
@@ -2251,7 +2320,7 @@ class Battle {
       else {
         const guard=foe.guardBase&&s.bases.find(v=>v.id===foe.guardBase);
 
-        const goal=foe.hunter?(this.nearest(foe,[hero,...(s.others||[])],Infinity)||core):foe.march?core:guard?(distance(foe,guard)>205?guard:this.nearest(foe,targets.filter(v=>distance(guard,v)<240),265)):this.nearest(foe,[hero,...(s.others||[]),...s.friends],108)??core??hero;
+        const goal=foe.hunter?(this.nearest(foe,[hero,...(s.others||[])],Infinity)||core):foe.march?core:guard?(distance(foe,guard)>205?guard:this.nearest(foe,targets.filter(v=>distance(guard,v)<240),265)):this.nearest(foe,mobile,108)??core??hero;
         if(!goal)continue;
         this.walk(foe,goal,dt,pace,true);
       }
@@ -2301,7 +2370,7 @@ class Battle {
     }
     this.teamRevive?.(core);
     if((hero.hp<=0&&!s.others?.some(h=>h.hp>0))||(s.built&&!s.buildings.some(u=>u.type==='core')))s.status='lost';
-    else if((s.rules.trial&&s.time>=300)||(!s.bases.some(u=>u.type==='enemycore')&&!s.enemies.some(v=>v.boss&&(v.wave===50||v.march))))s.status='won';
+    else if((s.rules.trial&&s.time>=300)||(!s.bases.some(u=>u.type==='enemycore')&&!s.enemies.some(v=>v.boss&&(v.wave===50||v.wave===79||v.march))))s.status='won';
     for(const e of this.effects)e.life-=dt;
     this.effects=this.effects.filter(e=>e.life>0);
     this.reveal();
@@ -2714,6 +2783,7 @@ function draw(ctx,mini,terrain,battle,cam,ui){
     }
     ctx.restore();
   }
+  const hostileSet=new Set(s.enemies);
   const objs=[...s.drops,...s.buildings,...s.bases,...s.friends,...s.enemies].sort((a,b)=>a.y-b.y);
   objs.push(...(s.others||[]),s.hero);
   if(s.ping?.until>s.time){
@@ -2724,6 +2794,7 @@ function draw(ctx,mini,terrain,battle,cam,ui){
     structure(ctx,{x:400,y:459,type:'turret',level:2,id:2},battle);
   }
   for(const o of objs){
+    if(o.x<cam.x-90||o.y<cam.y-90||o.x>cam.x+cam.w+90||o.y>cam.y+cam.h+90)continue;
     const i=index(Math.floor(o.x/size),Math.floor(o.y/size));
     if(!battle.visible[i]&&!ui.overview)continue;
     if(o.type==='hero'&&o.tag){
@@ -2768,7 +2839,7 @@ function draw(ctx,mini,terrain,battle,cam,ui){
       }
       if(o.hp<o.maxHp&&o.hp>0&&o.type!=='hero'){
         block(ctx,'#272c2c',o.x-12,o.y-19,24,3);
-        block(ctx,o.id<0||s.enemies.includes(o)?'#e97d6c':'#82cfac',o.x-12,o.y-19,Math.round(24*o.hp/o.maxHp),3);
+        block(ctx,o.id<0||hostileSet.has(o)?'#e97d6c':'#82cfac',o.x-12,o.y-19,Math.round(24*o.hp/o.maxHp),3);
       }
     }
   }
@@ -2971,7 +3042,7 @@ function draw(ctx,mini,terrain,battle,cam,ui){
   }
   for(const u of [...s.buildings,...s.bases,...s.enemies,...s.friends,...(s.others||[]),s.hero]){
     if(!battle.visible[index(Math.floor(u.x/32),Math.floor(u.y/32))])continue;
-    block(mini,u===s.hero?'#f9c57a':u.id<0||s.enemies.includes(u)?'#f48471':'#7bd1bd',u.x/8-1,u.y/8-1,3,3);
+    block(mini,u===s.hero?'#f9c57a':u.id<0||hostileSet.has(u)?'#f48471':'#7bd1bd',u.x/8-1,u.y/8-1,3,3);
   }
   for(const u of s.enemies)if(u.boss)block(mini,u.tint,u.x/8-4,u.y/8-4,9,9);
   for(const base of s.bases){
@@ -3707,7 +3778,7 @@ function update(){
   bars.replaceChildren();
   if(active)for(const u of [...s.enemies,...s.bases].filter(t=>t.boss&&t.hp>0).slice(-3)){
     const el=document.createElement('div');
-    el.textContent=(u.march?'침공 ×2':u.zone||u.wave+'차')+' · '+u.title+'   '+Math.ceil(u.hp)+' / '+u.maxHp;
+    el.textContent=(u.march?'침공 ×2':u.returning&&!u.march?'복귀 중':u.zone||u.wave+'차')+' · '+u.title+(u.regen?' ↑':'')+'   '+Math.ceil(u.hp)+' / '+u.maxHp;
     el.style.setProperty('--hp',(100*u.hp/u.maxHp)+'%');el.style.setProperty('--tint',u.tint);
     bars.append(el);
   }
@@ -3744,7 +3815,7 @@ function update(){
     button.classList.toggle('active',ui.place===type);
   }
   renderStats();
-  if(ui.place)$('objective').textContent=buildings[ui.place].hint+(!s.rules.trial&&buildings[ui.place].gun?' · 적 본진 12칸 / 전초기지 9칸 내 설치 금지':'');
+  if(ui.place)$('objective').textContent=buildings[ui.place].hint+(!s.rules.trial&&buildings[ui.place].gun?' · 적 본진 14칸 / 전초기지 9칸 내 설치 금지':'');
   $('build-info').title=ui.place?buildings[ui.place].hint:'';
   const loot=Object.entries(s.items).map(([id,n])=>'<button type="button" aria-label="'+modules[id].name+'" data-item="'+id+'" data-tier="'+modules[id].tier+'">'+glyph(id)+(n>1?'×'+n:'')+'</button>').join('');
   if($('loot').dataset.content!==loot){
@@ -3929,8 +4000,19 @@ function frame(now){
     const ratio=Math.max(.78,Math.min(box.width/620,box.height/400,1.85),box.width/1320,box.height/1040);
     const w=Math.min(1320,Math.max(1,Math.round(box.width/ratio))),h=Math.min(1040,Math.max(1,Math.round(box.height/ratio)));
     if(field.width!==w||field.height!==h){field.width=w;field.height=h;}
-    camera=cameraFor(battle.state.hero,zoom,w,h);
+    const h0=battle.state.hero,x0=h0.x,y0=h0.y;
+    if(online&&localSlide){
+      const phase=Math.max(-.55,Math.min(.4,(now-receivedAt)/100-.55));
+      h0.x+=localSlide.dx*phase;h0.y+=localSlide.dy*phase;
+    }
+    camera=cameraFor(h0,zoom,w,h);
+    if(online&&tracks.length){
+      const t=Math.max(0,Math.min(1,(now-receivedAt)/95));
+      for(const [u,x,y,dx,dy] of tracks){u.x=x+dx*t;u.y=y+dy*t;}
+      if(t===1)tracks=[];
+    }
     draw(ctx,mini,terrain,battle,camera,ui);
+    h0.x=x0;h0.y=y0;
   }
   requestAnimationFrame(frame);
 }
@@ -4128,7 +4210,38 @@ function failure(reason){
  $('roomStatus').textContent=reason;
  $('waiting').hidden=true;$('setup').hidden=false;
 }
+let tracks=[],receivedAt=0,localSlide=null;
+function unpackActor(row){
+ if(!Array.isArray(row))return row;
+ const [id,type,x,y,hp,maxHp,heading,aim,step,cool,wind,variant,chill,burn,acid,freeze,charm,root,stun,fear,dash,fracture]=row;
+ return {id,type,x,y,hp,maxHp,heading:heading/100,aim:aim/100,step,cool:cool/100,wind,variant,chill,burn,acid,freeze,charm,root,stun,fear,dash,fracture};
+}
+function unpackShot([id,x,y,dx,dy,color,r,mode,impactTime]){
+ return {id,x,y,dx:dx/100,dy:dy/100,color,r,knife:mode===1,blade:mode===2,ring:mode===3,impactTime};
+}
+function unpackFrame(m){
+ const v=m.packed,s=m.state;
+ s.enemies=v.enemies.map(unpackActor);s.bolts=v.bolts.map(unpackShot);
+ s.friends=v.friends.map(([row,range,power,charges])=>({...unpackActor(row),range,power,charges}));
+ s.buildings=v.buildings.map(([id,type,x,y,hp,maxHp,level,cool,aim,damage,paid,queue,rally,grantWave])=>({id,type,x,y,hp,maxHp,level,cool:cool/100,aim:aim/100,damage,paid,queue:queue||[],rally,grantWave}));
+ m.shots=v.shots.map(unpackShot);
+ m.effects=v.effects.map(([kind,x,y,color,life,tx,ty,r,label])=>({kind,x,y,color,life:life/100,tx,ty,r,label}));
+ tracks=[];localSlide=null;receivedAt=performance.now();
+ if(!online||s.suspended)return;
+ const prev=battle.state;
+ const dx=s.hero.x-prev.hero.x,dy=s.hero.y-prev.hero.y;
+ if(Math.abs(dx)+Math.abs(dy)<48)localSlide={dx,dy};
+ for(const [from,to] of [[prev.enemies,s.enemies],[prev.friends,s.friends],[prev.others,s.others],[prev.bolts,s.bolts],[battle.shots,m.shots],[prev.bases,s.bases]]){
+   const old=new Map(from.map(u=>[u.id,u]));
+   for(const u of to){
+     const a=old.get(u.id);
+     if(a&&(u.x!==a.x||u.y!==a.y)&&Math.abs(u.x-a.x)+Math.abs(u.y-a.y)<90)
+       tracks.push([u,a.x,a.y,u.x-a.x,u.y-a.y]);
+   }
+ }
+}
 function receive(m){
+ if(m.packed)unpackFrame(m);
  if(m.bye)return failure(m.bye);
  if(m.self){host=m.host;$('identity').textContent=m.self+(host?' · 방장':' · 대원');}
  if(m.room){
@@ -4169,7 +4282,7 @@ async function joinRoom(code){
  try{
    await api('rank');if(socket!==attempt)return;
    const ws=socket=new WebSocket(API_ORIGIN.replace(/^http/,'ws')+'/coop');
-   ws.onopen=()=>{if(socket===ws)transmit('join',{code,clears:profile.clears,role:$('role').value,token:account?.expired?undefined:account?.session});};
+   ws.onopen=()=>{if(socket===ws)transmit('join',{compact:1,code,clears:profile.clears,role:$('role').value,token:account?.expired?undefined:account?.session});};
    ws.onmessage=e=>{if(socket===ws)receive(JSON.parse(e.data));};
    ws.onclose=()=>{if(socket===ws)failure('연결이 끊겼습니다. 방을 다시 열어 주세요.');};
    setTimeout(()=>{if(ws===socket&&$('waiting').hidden&&!online)failure('연결 시간 초과 · 다시 시도하세요.');},20000);
@@ -4192,7 +4305,15 @@ $('ping').onclick=()=>transmit('ping');
 $('talk').onclick=()=>{keys.clear();$('comms').showModal();$('line').focus();};
 $('mute').onclick=()=>$('comms').close();
 $('radioForm').onsubmit=e=>{e.preventDefault();transmit('chat',{body:$('line').value});$('line').value='';};
-setInterval(()=>{if(online)transmit('keys',{keys:paused||guide.open||$('comms').open||$('market').open||document.hidden?[]:[...keys]});},50);
+let lastKeys='',lastSent=0;
+setInterval(()=>{
+ if(!online)return;
+ const held=paused||guide.open||$('comms').open||$('market').open||document.hidden?[]:[...keys];
+ const signature=held.join(','),now=performance.now();
+ if(signature!==lastKeys||now-lastSent>200){
+   transmit('keys',{keys:held});lastKeys=signature;lastSent=now;
+ }
+},20);
 
 tentArt($('tent').getContext('2d'),0,0);
 $('trader').onclick=()=>{

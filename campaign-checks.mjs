@@ -9,7 +9,7 @@ function create(role,clears=0,wide=false){
  return b;
 }
 assert.equal(Object.keys(expansion).length,58);
-assert.equal(Object.keys(modules).length,128);
+assert.equal(Object.keys(modules).length,140);
 for(let i=0;i<40;i++){
  const rank=i%7,b=create('hero',rank,i%2===0),s=b.state;
  assert.equal(s.bases.length,frontCount(rank)+1);

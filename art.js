@@ -382,6 +382,7 @@ export function draw(ctx,mini,terrain,battle,cam,ui){
     }
     ctx.restore();
   }
+  const hostileSet=new Set(s.enemies);
   const objs=[...s.drops,...s.buildings,...s.bases,...s.friends,...s.enemies].sort((a,b)=>a.y-b.y);
   objs.push(...(s.others||[]),s.hero);
   if(s.ping?.until>s.time){
@@ -392,6 +393,7 @@ export function draw(ctx,mini,terrain,battle,cam,ui){
     structure(ctx,{x:400,y:459,type:'turret',level:2,id:2},battle);
   }
   for(const o of objs){
+    if(o.x<cam.x-90||o.y<cam.y-90||o.x>cam.x+cam.w+90||o.y>cam.y+cam.h+90)continue;
     const i=index(Math.floor(o.x/size),Math.floor(o.y/size));
     if(!battle.visible[i]&&!ui.overview)continue;
     if(o.type==='hero'&&o.tag){
@@ -436,7 +438,7 @@ export function draw(ctx,mini,terrain,battle,cam,ui){
       }
       if(o.hp<o.maxHp&&o.hp>0&&o.type!=='hero'){
         block(ctx,'#272c2c',o.x-12,o.y-19,24,3);
-        block(ctx,o.id<0||s.enemies.includes(o)?'#e97d6c':'#82cfac',o.x-12,o.y-19,Math.round(24*o.hp/o.maxHp),3);
+        block(ctx,o.id<0||hostileSet.has(o)?'#e97d6c':'#82cfac',o.x-12,o.y-19,Math.round(24*o.hp/o.maxHp),3);
       }
     }
   }
@@ -639,7 +641,7 @@ export function draw(ctx,mini,terrain,battle,cam,ui){
   }
   for(const u of [...s.buildings,...s.bases,...s.enemies,...s.friends,...(s.others||[]),s.hero]){
     if(!battle.visible[index(Math.floor(u.x/32),Math.floor(u.y/32))])continue;
-    block(mini,u===s.hero?'#f9c57a':u.id<0||s.enemies.includes(u)?'#f48471':'#7bd1bd',u.x/8-1,u.y/8-1,3,3);
+    block(mini,u===s.hero?'#f9c57a':u.id<0||hostileSet.has(u)?'#f48471':'#7bd1bd',u.x/8-1,u.y/8-1,3,3);
   }
   for(const u of s.enemies)if(u.boss)block(mini,u.tint,u.x/8-4,u.y/8-4,9,9);
   for(const base of s.bases){

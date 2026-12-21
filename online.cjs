@@ -14,12 +14,12 @@ await b.click('#coop');await b.selectOption('#role','warden');await b.fill('#cod
 await b.waitForSelector('#talk');await a.waitForSelector('#talk');
 const x=b.latest.state.hero.x;await b.keyboard.down('d');await b.keyboard.down('ArrowRight');await b.waitForTimeout(750);
 await b.keyboard.up('d');await b.keyboard.up('ArrowRight');
-assert(b.latest.state.hero.x>x);assert(a.latest.shots.length);assert.equal(b.latest.state.hero.hp,150);
+assert(b.latest.state.hero.x>x);assert(a.latest.packed.shots.length);assert.equal(b.latest.state.hero.hp,150);
 await a.keyboard.press('Space');await b.waitForTimeout(350);assert(b.latest.state.suspended);
-await a.keyboard.press('3');await a.click('#quick');await b.waitForTimeout(500);assert(b.latest.state.buildings.some(t=>t.type==='turret'));
+await a.keyboard.press('3');await a.click('#quick');await b.waitForTimeout(500);assert(b.latest.packed.buildings.some(t=>t[1]==='turret'));
 await a.click('#pause');await a.click('#summon');
 await b.click('#ping');await b.click('#talk');await b.fill('#line','공격!');await b.click('#radioForm button');await b.click('#mute');
-for(let i=0;i<100&&(!a.latest.state.enemies.length||b.latest.state.wave!==1);i++)await a.waitForTimeout(100);assert(a.latest.state.enemies.length);assert.equal(b.latest.state.wave,1);assert((await a.textContent('#log')).includes('공격!'));
+for(let i=0;i<100&&(!a.latest.packed.enemies.length||b.latest.state.wave!==1);i++)await a.waitForTimeout(100);assert(a.latest.packed.enemies.length);assert.equal(b.latest.state.wave,1);assert((await a.textContent('#log')).includes('공격!'));
 console.log('passed');await a.click('#menu');await b.waitForSelector('#overlay');
 }finally{await c.close()}
 })()

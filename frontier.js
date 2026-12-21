@@ -8,10 +8,12 @@ export const monarchs={
  dawn:['백야의 세라핌','#ffea9a','beam fan ring beam fan'],
  heart:['맥동하는 성채','#ff4985','ring ring fan dash ring'],
  flux:['천의 얼굴','#9eeafa','fan dash beam ring'],
+ sentinel:['황혼의 파수꾼','#ffa353','beam dash fan ring beam ring dash fan'],
  eclipse:['대식의 황제','#fa375a','dash beam ring fan dash ring beam']
 };
 export function bossKind(level,wave,final=false){
  if(final)return level>=2?'eclipse':'flux';
+ if(wave===79)return 'sentinel';
  if(wave===50)return ['abyss','dawn','heart'][Math.min(2,level)];
  const pool=['ram','eye','wasp',...['abyss','dawn'].slice(0,level)];
  return pool[(wave/7-1)%pool.length];
@@ -19,7 +21,7 @@ export function bossKind(level,wave,final=false){
 function crownBoss(s,t,final){
  const lv=s.rules.clears||0,kind=bossKind(lv,s.wave,final);
  const [title,tint,pattern]=monarchs[kind];
- const hp=Math.round((final?15500:s.wave===50?21000:1150+s.wave*155)*(1+.27*lv)*(1+.6*((s.rules.players||1)-1)));
+ const hp=Math.round((final?23500:s.wave===79?37000:s.wave===50?23000:1150+s.wave*175)*(1+.27*lv)*(1+.6*((s.rules.players||1)-1)));
  Object.assign(t,{boss:kind,title,tint,pattern:pattern.split(' '),maxHp:hp,hp,cool:.35,wind:null,cycle:0,power:final?30+lv*4:s.wave===50?48+4*lv:17+s.wave*.44+lv*2,range:275});
  if(final){s.red=true;t.zone='붉은샛';}
 }
@@ -33,7 +35,7 @@ export function siege(b){
    crownBoss(s,citadel,true);
    b.grid();
  }
- if((s.wave%7===0||s.wave===50)&&s.wave>0&&s.lastBossWave!==s.wave){
+ if((s.wave%7===0||s.wave===50||s.wave===79)&&s.wave>0&&s.lastBossWave!==s.wave){
    if(!b.spawn(citadel,'enemies','heavy'))return;
    const boss=s.enemies.at(-1);boss.wave=s.lastBossWave=s.wave;
    crownBoss(s,boss,false);boss.speed=68;
