@@ -555,7 +555,8 @@ export function imperialCast(u,t){
 }
 
 export function hostile(b,u,target,dt){
- const tempo=u.finalForm?bossTempo(b.state.rules.players):1;
+ const pace=u.boss&&b.state.rules.ultra?1.3:1;
+ const tempo=(u.finalForm?bossTempo(b.state.rules.players):1)*pace;
  // Cooldown is decremented by tick. Scale telegraphs and recovery, not projectile counts.
 
  const s=b.state;
@@ -575,10 +576,10 @@ export function hostile(b,u,target,dt){
    if(w.left>0)return true;
    u.wind=null;u.cool=u.boss?(u.stage===2||u.hp<u.maxHp*.45?.42:.82)/tempo:w.type==='beam'?2.2:1.45;
    if(u.part){
-     if(u.side)u.cool=2.25;
+     if(u.side)u.cool=2.25/pace;
      if(resolveFace(b,u,w))return true;
    }
-   if(u.repeatMove)u.cool=.08;
+   if(u.repeatMove)u.cool=.08/pace;
    if(u.boss==='flux'&&resolveFace(b,u,w))return true;
    if(w.type==='dash'){u.dash=w.len/350;return true;}
    if(w.type==='blink'){

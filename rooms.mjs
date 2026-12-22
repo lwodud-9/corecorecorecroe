@@ -4,11 +4,11 @@ import {Battle} from './sim.js';
 import {encodeMotion} from './stream.js';
 import {winterKit,flock,assistWing} from './wing.js';
 import {advance} from './combat.js';
-import {modules,classes,buildings,troops,inMap,wallPath} from './data.js';
+import {marchWave,modules,classes,buildings,troops,inMap,wallPath} from './data.js';
 const send=(p,v)=>{if(p.ws.readyState===1)p.ws.send(JSON.stringify(v));};
 const tell=(p,msg)=>send(p,{msg});
 const broadcast=(r,v)=>r.players.forEach(p=>send(p,v));
-const roster=r=>broadcast(r,{room:r.code,beginner:!!r.players[0]?.beginner,superHard:!!r.players[0]?.superHard,names:r.players.map(p=>p.name+' · '+classes[p.role][0]+' · 변이 '+(p.clears+1))});
+const roster=r=>broadcast(r,{room:r.code,ultra:!!r.players[0]?.ultra,beginner:!!r.players[0]?.beginner,superHard:!!r.players[0]?.superHard,names:r.players.map(p=>p.name+' · '+classes[p.role][0]+' · 변이 '+(p.clears+1))});
 const privateKeys=['hero','items','pocket','effectsUntil','rewards'];
 function asPlayer(b,p,fn){
  if(!p.index)return fn();
@@ -44,7 +44,7 @@ export function launch(r){
  r.players.forEach((p,i)=>p.index=i);
  const [host,...guests]=r.players;
  const clears=Math.min(...r.players.map(p=>p.clears||0));
- const b=r.game=new Battle(null,{coop:true,beginner:!!host.beginner,relaxed:!!host.beginner,expedition:true,abyss:!!host.abyss,superHard:!!host.superHard,wide:true,players:r.players.length,clears,role:host.role,winter:host.winter}),s=b.state;
+ const b=r.game=new Battle(null,{coop:true,beginner:!!host.beginner,relaxed:!!host.beginner,expedition:true,abyss:!!host.abyss,ultra:!!host.ultra&&!host.beginner,superHard:!!host.superHard&&!host.ultra,wide:true,players:r.players.length,clears,role:host.role,winter:host.winter}),s=b.state;
  s.hero.tag=host.name;s.hero.pet=host.pet;host.hero=s.hero;s.others=[];
  s.freeMill=r.players.some(p=>p.role==='hero');
  const spot=b.planSpot('core');
@@ -219,7 +219,7 @@ const point=v=>v&&Number.isFinite(v.x)&&Number.isFinite(v.y)&&inMap(Math.floor(v
 export function ballot(r,p,m){
  const s=r.game.state;
  if(s.portal)return false;
- if(s.throne||s.march||(s.dark==null&&s.wave>=40)||s.unresolved.length||s.status!=='playing'){
+ if(s.throne||s.march||(s.dark==null&&s.wave>=marchWave(s.rules))||s.unresolved.length||s.status!=='playing'){
    s.vote=null;return true;
  }
  const wave=s.dark!=null?101+s.dark:s.wave+1;
@@ -362,7 +362,7 @@ export function rooms(server,allowed,lookup,scoreRun){
        if(Number.isInteger(m.pet)&&flock[m.pet])p.pet=m.pet;
        p.beginner=room.players.length?room.players[0].beginner:m.beginner===true;
        if(p.beginner)p.clears=Number.isSafeInteger(m.easyClears)?Math.max(0,Math.min(m.easyClears,999)):0;
-       p.abyss=m.abyss===true;p.superHard=!p.beginner&&m.superHard===true;p.index=room.players.length;p.room=room;p.role=typeof m.role==='string'&&Object.hasOwn(classes,m.role)?m.role:'hero';
+       p.abyss=m.abyss===true;p.ultra=!p.beginner&&m.ultra===true;p.superHard=!p.beginner&&!p.ultra&&m.superHard===true;p.index=room.players.length;p.room=room;p.role=typeof m.role==='string'&&Object.hasOwn(classes,m.role)?m.role:'hero';
        if(p.role==='pioneer'&&!p.abyss)p.role='hero';
        p.name=user?.name||'손님#'+randomInt(1000,10000);room.players.push(p);
        send(p,{host:!p.index,self:p.name});return roster(room);

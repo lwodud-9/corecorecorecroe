@@ -2,7 +2,7 @@ import {winterKit,winterAction,winterOpen,koreaDay,flock,pixelPet,recruit} from 
 import {decodeMotion} from './stream.js';
 import {variant,summary} from './study.js';
 import {tentArt,skyline} from './art.js';
-import {hardReward,awardBreach,abyssGear,aidRoles,curses,loadouts,equipped,training,classes,frontCount,arsenal,size,index,buildings,modules,resources,costLabel,wallPath,troops} from './data.js';
+import {creditsAllowed,marchWave,hardReward,awardBreach,abyssGear,aidRoles,curses,loadouts,equipped,training,classes,frontCount,arsenal,size,index,buildings,modules,resources,costLabel,wallPath,troops} from './data.js';
 import {Battle,cameraFor} from './sim.js';
 import {terrainArt,draw,buildingIcon} from './art.js';
 
@@ -102,7 +102,7 @@ let active=false,paused=false,speed=1,notice=0,refresh=0,saveMark=0;
 let saved=null;
 let profile={cores:0,clears:0,role:'hero',skin:'plain',owned:['hero','plain']};
 let markedPing='';
-const challenges=['superHard','blind','wide','elite','double'];
+const challenges=['superHard','ultra','blind','wide','elite','double'];
 const groups=new Map();
 let attackMove=false;
 
@@ -133,11 +133,15 @@ function modeUI(){
   $('beginner').textContent='김준혁용 모드 · 변이 '+((profile.easyClears||0)+1);
   for(const id of ['standard','beginner'])$(id).setAttribute('aria-pressed',String((id==='beginner')===easyMode));
   $('modeHint').textContent=easyMode?'초보 전용 · 45초 준비 · 공세 감소 · 본진과 벽 강화 · 변이만 별도 집계':'기본 난이도 · 협동은 방장이 모드를 선택합니다';
-  $('superHard').disabled=easyMode;
-  if(easyMode)$('superHard').checked=false;
+  for(const id of ['ultra','superHard']){
+    $(id).disabled=easyMode;
+    if(easyMode)$(id).checked=false;
+  }
+  if(!easyMode&&$('ultra').checked)$('modeHint').textContent='울트라 슈퍼 하드 · 다크룸 10차 방어 필수';
+  else if(!easyMode&&$('superHard').checked)$('modeHint').textContent='슈퍼 하드 · 적응형 AI';
   $('hardNotice').hidden=easyMode;
   if($('headline').textContent==='고아지키기')$('intro').textContent=easyMode?'45초 안에 본진을 지으세요. 시작 광물 500 · 본진과 방벽 체력 +50% · 공세 병력 약 35% 감소':'25초 안에 본진을 지으세요. 미니맵의 주황색 전초기지를 점령하고 가장 먼 붉은 본진을 파괴하세요.';
-  $('aiMode').textContent=easyMode?'김준혁용 모드':$('superHard').checked?'방 생성 시 슈퍼 하드 적용':'일반 작전';
+  $('aiMode').textContent=easyMode?'김준혁용 모드':$('ultra').checked?'울트라 슈퍼 하드 · 다크룸 필수':$('superHard').checked?'방 생성 시 슈퍼 하드 적용':'일반 작전';
 }
 function progressWin(rules){
   const key=rules.beginner?'easyClears':'clears';
@@ -158,7 +162,7 @@ function begin(state,trial){
   cancelTouch();
   const rules={abyss:profile.owned.includes('pioneer'),relaxed:$('relaxed').checked,role:profile.role,pet:profile.pet,winter:profile.winterOwned?.includes(profile.winter)?profile.winter:null,skin:profile.skin,clears:profile.clears};
   for(const name of challenges)rules[name]=$(name).checked;
-  if(easyMode)Object.assign(rules,{beginner:true,clears:profile.easyClears||0,relaxed:true,superHard:false});
+  if(easyMode)Object.assign(rules,{beginner:true,clears:profile.easyClears||0,relaxed:true,superHard:false,ultra:false});
   battle=new Battle(state,trial||rules);battle.state.rules.expedition=!trial;
   if(trial?.starter){
     const spot=battle.planSpot('core');
@@ -685,11 +689,11 @@ function update(){
     el.style.setProperty('--hp',(100*u.hp/u.maxHp)+'%');el.style.setProperty('--tint',u.tint);
     bars.append(el);
   }
-  if(s.hunted||s.wave>=35&&!s.rules.trial)banner.hidden=false;
+  if(s.hunted||s.wave>=marchWave(s.rules)-5&&!s.rules.trial)banner.hidden=false;
   banner.textContent=s.hunted?'추격대 출격 · 무한 증원':!s.built?'빈 땅에 본진 설치  '+Math.ceil(s.deadline-s.time)+'초':
     s.pending.length?s.wave+'차 공세 진행 중':(s.wave+1)+'차 공세  '+countdown+'초';
-  if(s.dark==null&&!s.rules.trial&&s.wave>=35){
-    banner.textContent=s.march?'최후의 진격 · 적 전력 ×2':'경고 · 보스 강화 중 · 40차 본진 침공';
+  if(s.dark==null&&!s.rules.trial&&s.wave>=marchWave(s.rules)-5){
+    banner.textContent=s.march?'최후의 진격 · 적 전력 ×2':'경고 · 보스 강화 중 · '+marchWave(s.rules)+'차 본진 침공';
     if(s.march){$('summon').hidden=$('defer').hidden=true;}
   }
   expeditionUI(s);
@@ -719,7 +723,7 @@ function update(){
       if(waiting&&!v.locked){banner.hidden=false;$('wave').textContent='투표 대기';banner.textContent='공세 투표 대기 · 자동 생산 일시 정지';}
     }else if(s.unresolved.length&&!s.march&&s.dark==null){
       $('wave').textContent=s.wave+'차 방어 중';
-      if(s.wave<35)banner.hidden=true;
+      if(s.wave<marchWave(s.rules)-5)banner.hidden=true;
     }
   }else{$('summon').disabled=false;$('summon').dataset.ready='no';$('summon').hidden||=!active;}
   $('pause').textContent=paused?'계속':'일시정지';$('pause').disabled=!active||(online&&!host);
@@ -749,7 +753,7 @@ function update(){
     $('wave').textContent=stage==='seal'?'중앙 집결':stage==='rising'?'강림':a.second?'황제 Ⅱ':'황제 Ⅰ';
     banner.hidden=false;banner.textContent=objective;
     $('summon').hidden=$('defer').hidden=true;
-  }else if(s.rules.clears===3&&s.dark==null&&!s.rules.trial){
+  }else if(s.rules.clears===3&&s.dark==null&&!s.rules.trial&&!s.march){
     $('objective').textContent='변이 4 · 붉은샛 파괴 후 중앙 마법진으로 이동';
     if(s.march)banner.textContent='적 전력 ×2 · 붉은샛을 파괴하세요';
   }else if(s.march)$('objective').textContent='결전 · 진격하는 군주를 격파하세요. 적 체력·공격력 ×2';
@@ -1311,7 +1315,7 @@ function receive(m){
  if(m.bye)return failure(m.bye);
  if(m.self){host=m.host;$('identity').textContent=m.self+(host?' · 방장':' · 대원');}
  if(m.room){
-   $('roomStatus').textContent=(m.beginner?'김준혁용 모드 · ':m.superHard?'슈퍼 하드 · ':'일반 작전 · ')+(host?'두 명부터 시작할 수 있습니다.':'방장이 시작하면 전투에 참여합니다.');
+   $('roomStatus').textContent=(m.beginner?'김준혁용 모드 · ':m.ultra?'울트라 슈퍼 하드 · ':m.superHard?'슈퍼 하드 · ':'일반 작전 · ')+(host?'두 명부터 시작할 수 있습니다.':'방장이 시작하면 전투에 참여합니다.');
    $('waiting').hidden=false;$('number').textContent=m.room;$('roster').textContent=m.names.join('\n');
    $('launch').hidden=!host;$('launch').disabled=m.names.length<2;
  }
@@ -1363,7 +1367,7 @@ async function joinRoom(code){
  try{
    await api('wake').catch(()=>api('rank'));if(socket!==attempt)return;
    const ws=socket=new WebSocket(API_ORIGIN.replace(/^http/,'ws')+'/coop');
-   ws.onopen=()=>{if(socket===ws)transmit('join',{beginner:easyMode,easyClears:profile.easyClears||0,abyss:profile.owned.includes('pioneer'),compact:1,stream:2,superHard:$('superHard').checked,pet:profile.pet,winter:profile.winterOwned?.includes(profile.winter)?profile.winter:null,code,clears:profile.clears,role:$('role').value,token:account?.expired?undefined:account?.session});};
+   ws.onopen=()=>{if(socket===ws)transmit('join',{beginner:easyMode,easyClears:profile.easyClears||0,abyss:profile.owned.includes('pioneer'),compact:1,stream:2,ultra:$('ultra').checked,superHard:$('superHard').checked,pet:profile.pet,winter:profile.winterOwned?.includes(profile.winter)?profile.winter:null,code,clears:profile.clears,role:$('role').value,token:account?.expired?undefined:account?.session});};
    ws.onmessage=e=>{if(socket===ws)receive(JSON.parse(e.data));};
    ws.onclose=()=>{if(socket===ws)failure('연결이 끊겼습니다. 방을 다시 열어 주세요.');};
    setTimeout(()=>{if(ws===socket&&$('waiting').hidden&&!online)failure('연결 시간 초과 · 다시 시도하세요.');},20000);
@@ -1741,10 +1745,10 @@ function afterAction(s,bonus){
    sigil.append(shard);
    shard.animate([{opacity:1,transform:'translate(0,0)'},{opacity:0,transform:'translate('+Math.cos(a)*94+'px,'+(Math.sin(a)*60+12)+'px)'}],{duration:720+i*17,fill:'forwards'});
  }
- $('outcome').textContent=win?(s.trueEnd?'밤의 끝 · 심연 정복':s.darkLost?'작전 승리 · 다크룸 후퇴':'작전 승리'):s.buildings.some(t=>t.type==='core'&&t.hp>0)?s.rules.coop?'전원 전사':'개척자 전사':'본진 함락';
+ $('outcome').textContent=win?(s.darkCleared?'밤의 끝 · 심연 정복':s.darkLost?'작전 승리 · 다크룸 후퇴':'작전 승리'):s.buildings.some(t=>t.type==='core'&&t.hp>0)?s.rules.coop?'전원 전사':'개척자 전사':'본진 함락';
  $('report').classList.toggle('victory',win);
  $('summaryRun').textContent=s.wave+'차 공세　'+(s.dark!=null?'다크룸 '+s.dark+'/10　':'')+Math.floor(s.time/60)+'분 '+Math.floor(s.time%60)+'초　'+s.kills+' 처치　+'+bonus+' 코어';
- if(hardReward(s))$('summaryRun').textContent+=' (슈퍼 하드 +10,000 포함)';
+ if(hardReward(s))$('summaryRun').textContent+=s.rules.ultra?' (울트라 슈퍼 하드 +20,000 포함)':' (슈퍼 하드 +10,000 포함)';
  graph(s,$('finalGraph'));
  if(s.rules.coop){
    const top=[s.hero,...s.others].sort((a,b)=>(b.dealt||0)-(a.dealt||0))[0];
@@ -1858,6 +1862,11 @@ function expeditionUI(s){
    if(!$('gateDialog').open){
      closeForge();keys.clear();
      for(const id of ['contract','market','comms','settings','guide'])$(id).close();
+     const required=!!s.rules.ultra,gate=$('gateDialog');
+     gate.querySelector('small').textContent=required?'울트라 슈퍼 하드　/　최종 관문':'본편 승리　/　숨겨진 경로 발견';
+     gate.querySelectorAll('p')[1].textContent=required?'10차까지 방어하면 +20,000 코어. 여기서 패배하면 작전 실패입니다.':(s.rules.beginner?'김준혁용 · 진엔딩 없이 일반 결말로 진행합니다. ':'')+'실패해도 본편 승리는 유지됩니다.';
+     $('homeward').hidden=required;
+     $('gateWait').textContent=required?'방장이 균열 진입을 준비하고 있습니다':'방장이 진입 여부를 결정합니다';
      $('gateButtons').hidden=online&&!host;$('gateWait').hidden=!online||host;
      $('gateDialog').showModal();if(!online)save();
    }
@@ -1880,6 +1889,7 @@ function expeditionUI(s){
  screen.showModal();
 }
 function gateChoice(enter){
+ if(!enter&&battle.state.rules.ultra)return;
  if(online)return transmit('gate',{enter});
  battle.chooseGate(enter);$('gateDialog').close();
  if(enter){save();update();}else finish();
@@ -1895,7 +1905,10 @@ function chooseRelic(yes){
 $('contract').oncancel=e=>{e.preventDefault();chooseRelic(false);};
 $('skipCurse').onclick=()=>chooseRelic(false);
 $('takeCurse').onclick=()=>chooseRelic(true);
-$('superHard').onchange=()=>{$('aiMode').textContent=$('superHard').checked?'방 생성 시 슈퍼 하드 적용':'일반 작전';};
+for(const id of ['superHard','ultra'])$(id).onchange=()=>{
+ if($(id).checked)$(id==='ultra'?'superHard':'ultra').checked=false;
+ modeUI();
+};
 function crewUI(){
  const s=battle.state;
  $('helpRole').textContent=(aidRoles[s.hero.role]||'기본 구조')+' · 거리 '+(s.hero.role==='tracker'?4:2)+'칸 · 재사용 '+(s.hero.role==='captain'?35:60)+'초';
@@ -1980,9 +1993,9 @@ function foxRush(){
 }
 function victoryShow(s){
  const reel=$('endReel'),g=$('dawnSky').getContext('2d'),scroll=$('thanks');
- const credits=s.trueEnd&&(s.rules.clears||0)>=3;
- scroll.replaceChildren();reel.classList.toggle('abyss',!!s.trueEnd);
- const labels=credits?['심연을 봉인했습니다','플레이해주셔서 감사합니다','코어 동아리','2학년 2반','구산고 전체']: [s.trueEnd?'열 번째 균열이 닫혔다':'작전 승리'];
+ const credits=creditsAllowed(s);
+ scroll.replaceChildren();reel.classList.toggle('abyss',!!s.darkCleared);
+ const labels=credits?['심연을 봉인했습니다','플레이해주셔서 감사합니다','코어 동아리','2학년 2반','구산고 전체']: [s.darkCleared?'열 번째 균열이 닫혔다':'작전 승리'];
  for(const [i,name] of labels.entries()){
    const el=document.createElement('b');el.textContent=name;scroll.append(el);
    if(credits)el.animate([{opacity:0,transform:'translateY(30px)'},{opacity:1,offset:.22},{opacity:1,offset:.8},{opacity:0,transform:'translateY(-30px)'}],{duration:2900,delay:i*2900,fill:'both'});
@@ -1990,7 +2003,7 @@ function victoryShow(s){
  const start=performance.now();
  function dawn(now){
    if(!$('report').open)return;
-   const t=(now-start)/1000,night=s.trueEnd;
+   const t=(now-start)/1000,night=s.darkCleared;
    const box=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x|0,y|0,w,h);};
    const sky=g.createLinearGradient(0,0,0,76);
    sky.addColorStop(0,night?'#120f38':'#10263e');sky.addColorStop(.68,night?'#a54991':'#ef8668');sky.addColorStop(1,'#ffc975');

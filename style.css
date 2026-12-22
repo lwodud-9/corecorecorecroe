@@ -609,3 +609,8 @@ aside section[hidden]{display:none!important}
 #sceneName{color:#ffe0a1;margin:10px 0 0}
 #narration{min-height:4.7em;white-space:pre-line;word-break:keep-all;margin:6px 0}
 @media(max-height:500px) and (orientation:landscape){#scene{width:49%;float:left;margin:14px 14px 10px 0}#storybook .winterTop{clear:both}}
+#modes #ultraLabel{grid-column:1/-1;background:linear-gradient(105deg,#401e36,#211d36);border:1px solid #92495c;color:#ffabab;cursor:pointer}
+#ultraLabel b{color:#ffdb84}
+#ultraLabel small{display:block;margin:5px 0 0 22px;color:#efdaee;line-height:1.5;font:12px/1.55 Ash,monospace}
+#modes #ultraLabel:has(:checked){border-color:#ffbe65;box-shadow:inset 3px 0 #ff976b}
+#modes #ultraLabel:has(:disabled){opacity:.55}

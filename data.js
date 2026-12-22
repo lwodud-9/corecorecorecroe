@@ -428,7 +428,7 @@ for(const [i,[id,tier,name,desc,icon]] of breachGear.entries()){
 export const abyssGear=breachGear.filter(([id])=>modules[id].abyss);
 classes.pioneer=['심연 개척자',0,'균열 작살로 시작 · 사격 6회마다 현재 위치와 직전 균열에서 동시 사격'];
 export function awardBreach(profile,s){
- if(s.status!=='won'||!s.trueEnd||s.dark!==10||s.rules.trial||profile.owned.includes('pioneer'))return false;
+ if(s.status!=='won'||!(s.trueEnd||s.darkCleared)||s.dark!==10||s.rules.trial||profile.owned.includes('pioneer'))return false;
  profile.owned=[...profile.owned,'pioneer'];
  return true;
 }
@@ -482,4 +482,12 @@ export function pactStats(m,h,stats){
 export const citadelTiles=20;
 export const bossScale=players=>[1,2,3.2,4.5][(players||1)-1]||1;
 export const bossTempo=players=>[1.15,1.2,1.25,1.3][(players||1)-1]||1.15;
-export const hardReward=s=>s.status==='won'&&s.rules.superHard&&!s.rules.trial?10000:0;
+export const marchWave=rules=>rules?.ultra?30:40;
+export const bossInterval=rules=>rules.ultra?5:7;
+export const bossHealth=rules=>bossScale(rules.players)*(rules.ultra?2:rules.beginner?.70:1);
+export const creditsAllowed=s=>!!s.trueEnd&&!s.rules.beginner&&(s.rules.clears||0)>=3;
+export function hardReward(s){
+ if(s.status!=='won'||s.rules.trial||s.rules.beginner)return 0;
+ if(s.rules.ultra)return s.darkCleared&&s.dark===10?20000:0;
+ return s.rules.superHard?10000:0;
+}

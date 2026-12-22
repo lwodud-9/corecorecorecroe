@@ -1,4 +1,4 @@
-import {bossScale,citadelTiles,size} from './data.js';
+import {bossInterval,bossHealth,marchWave,citadelTiles,size} from './data.js';
 const skies=['폭우','질풍','지진','폭염','유성우','자기 폭풍'];
 const skyNear=(u,v,d)=>Math.hypot(u.x-v.x,u.y-v.y)<d;
 export const monarchs={
@@ -18,17 +18,17 @@ export const monarchs={
  sentinel:['황혼의 파수꾼','#ffa353','beam dash fan ring beam ring dash fan'],
  eclipse:['대식의 황제','#fa375a','dash beam ring fan dash ring beam']
 };
-export function bossKind(level,wave,final=false){
+export function bossKind(level,wave,final=false,interval=7){
  if(final)return level>=5?'umbra':level===4?'riders':level>=2?'eclipse':'flux';
  if(wave===35)return 'sentinel';
  if(wave===30)return ['abyss','dawn','heart'][Math.min(2,level)];
  const pool=['ram','eye','wasp',...['abyss','dawn'].slice(0,level)];
- return pool[(wave/7-1)%pool.length];
+ return pool[(wave/interval-1)%pool.length];
 }
 function crownBoss(s,t,final,forced){
- const lv=s.rules.clears||0,kind=forced||bossKind(lv,s.wave,final);
+ const lv=s.rules.clears||0,kind=forced||bossKind(lv,s.wave,final,bossInterval(s.rules));
  const [title,tint,pattern]=monarchs[kind];
- const hp=Math.round((final?23500:s.wave===35?37000:s.wave===30?23000:1150+s.wave*175)*(1+.27*lv)*bossScale(s.rules.players)*(s.rules.beginner?.70:1));
+ const hp=Math.round((final?23500:s.wave===35?37000:s.wave===30?23000:1150+s.wave*175)*(1+.27*lv)*bossHealth(s.rules));
  Object.assign(t,{boss:kind,title,tint,pattern:pattern.split(' '),maxHp:hp,hp,cool:.35,wind:null,cycle:0,power:final?30+lv*4:s.wave===30?48+4*lv:17+s.wave*.44+lv*2,range:275});
  if(final){
    t.stage=1;t.finalForm=true;
@@ -46,7 +46,7 @@ function openThrone(b){
    const cost=dx*dx+dy*dy+occupied.reduce((n,v)=>n+(skyNear(v,{x,y},42)?500:skyNear(v,{x,y},154)?3:0),0);
    if(cost<best){spot={x,y};best=cost;}
  }
- s.throne={...spot,step:'seal',enraged:s.wave>=40,opened:s.time};
+ s.throne={...spot,step:'seal',enraged:s.wave>=marchWave(s.rules),opened:s.time};
  // Clear the central floor and connect it to the map's ten-tile road grid.
  const col=spot.x>>5,row=spot.y>>5;
  for(let y=row-7;y<=row+7;y++)for(let x=col-8;x<=col+8;x++){
@@ -98,7 +98,7 @@ export function siege(b){
    crownBoss(s,citadel,true);
    b.grid();
  }
- if((s.wave%7===0||s.wave===30||s.wave===35)&&s.wave>0&&s.lastBossWave!==s.wave){
+ if((s.wave%bossInterval(s.rules)===0||s.wave===30||s.wave===35)&&s.wave>0&&s.lastBossWave!==s.wave){
    if(!b.spawn(citadel,'enemies','heavy'))return;
    const boss=s.enemies.at(-1);boss.wave=s.lastBossWave=s.wave;
    crownBoss(s,boss,false);boss.speed=68;
@@ -154,11 +154,12 @@ export function invasion(b){
      }
    }
  }
- if(s.wave>=35&&!s.rules.trial&&!s.omen){s.omen=true;b.floatText(s.hero,'붉은샛 각성 · 40차에 침공합니다','#ff8368')}
- if(s.wave<40||s.march||s.rules.trial)return;
+ const march=marchWave(s.rules);
+ if(s.wave>=march-5&&!s.rules.trial&&!s.omen){s.omen=true;b.floatText(s.hero,'붉은샛 각성 · '+march+'차에 침공합니다','#ff8368')}
+ if(s.wave<march||s.march||s.rules.trial)return;
  const base=s.bases.find(v=>v.id===-2);
  if(!base)return;
- if(s.rules.clears===3&&!base.boss){
+ if(!s.rules.ultra&&s.rules.clears===3&&!base.boss){
    s.march=true;
    for(const u of s.enemies)if(!u.boss&&!u.enraged){u.enraged=true;u.hp*=2;u.maxHp*=2;u.power*=2;}
    b.floatText(s.hero,'황제 격노 · 붉은샛을 파괴하세요','#ff9367');
@@ -169,7 +170,7 @@ export function invasion(b){
  for(const v of s.enemies)if(v.master===base.id){v.master=s.id;v.march=true;}
  
  base.id=s.id++;base.type='heavy';base.march=s.march=true;
- base.maxHp*=2;base.hp=base.maxHp;base.power*=2;base.speed=84;base.wave=40;base.returning=false;delete base.home;
+ base.maxHp*=2;base.hp=base.maxHp;base.power*=2;base.speed=84;base.wave=march;base.returning=false;delete base.home;
  s.enemies.push(base);
  for(const u of s.enemies)if(!u.boss&&!u.enraged&&u.hp>0){
    u.enraged=true;u.hp*=2;u.maxHp*=2;u.power*=2;
@@ -182,7 +183,7 @@ export function invasion(b){
 // intact so survival scores and mutation progress cannot be counted twice.
 const nightOrder=['ram','eye','wasp','abyss','dawn','heart','flux','eclipse','umbra','omega'];
 export function crossGate(b,enter){
- const s=b.state;if(!s.portal)return;
+ const s=b.state;if(!s.portal||s.rules.ultra&&!enter)return;
  s.portal=false;
  if(!enter){s.status='won';return;}
  s.throne=null;s.dark=0;s.march=false;s.bases=[];s.unresolved=[];s.pending=[];s.enemies=[];s.bolts=[];
@@ -219,7 +220,7 @@ export function nightSiege(b,core){
  const boss=s.enemies.at(-1);
  crownBoss(s,boss,n>=7,kind);
  boss.wave=wave;boss.march=true;boss.speed=65;boss.zone='다크룸';
- boss.maxHp=boss.hp=Math.round((n===10?72000:n>=7?19000+(n-7)*4000:3500+n*1250)*(1+.18*(s.rules.clears||0))*bossScale(s.rules.players)*(s.rules.beginner?.70:1));
+ boss.maxHp=boss.hp=Math.round((n===10?72000:n>=7?19000+(n-7)*4000:3500+n*1250)*(1+.18*(s.rules.clears||0))*bossHealth(s.rules));
  boss.power=20+n*2;
  s.dark=n;s.rift=null;s.delayed=false;s.unresolved=[wave];s.lastWave=s.time;
  const flanks=[gate,rift(b,core,n+1),rift(b,core,n+2)];

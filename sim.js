@@ -2,7 +2,7 @@ import {winterKit,assistWing} from './wing.js';
 import {throneStep,weather,siege,invasion,crossGate,nightSiege,bossStages} from './frontier.js';
 import {localTargets,inflict,slowFactor,shards,advance,manualWeapons,volley,hostile,enemyFire} from './combat.js';
 import {nextStep} from './routes.js';
-import {citadelTiles,pactStats,curses,relics,loadouts,equipped,expansion,training,frontCount,arsenal,size,width,height,index,inMap,terrainAt,generateMap,buildings,tiles,modules,resources,combos,troops,dimensions,wildMap} from './data.js';
+import {marchWave,citadelTiles,pactStats,curses,relics,loadouts,equipped,expansion,training,frontCount,arsenal,size,width,height,index,inMap,terrainAt,generateMap,buildings,tiles,modules,resources,combos,troops,dimensions,wildMap} from './data.js';
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const cell=(value)=>Math.floor(value/size);
 const center=(value)=>value*size+size/2;
@@ -47,6 +47,7 @@ export class Battle {
     };
     const s=this.state;
     s.rules??=options;
+    if(s.rules.beginner||s.rules.trial){s.rules.ultra=false;s.rules.superHard=false;}
     if(!saved&&options.relaxed&&!options.trial)s.next=120;
     s.bolts??=[];
     s.metrics??={queries:0,ms:0,nodes:0,steps:0,found:0,changes:0,frames:0,elapsed:0,spent:0};
@@ -714,6 +715,7 @@ export class Battle {
     const unit=s[side].at(-1);if(side==='friends')unit.owner=base.owner??s.hero.id;
     if(side==='enemies'&&!s.rules.trial){
       unit.hp=unit.maxHp=Math.ceil(unit.hp*1.3);
+      if(s.rules.ultra)unit.hp=unit.maxHp=Math.round(unit.hp*1.5);
       unit.power*=1.22;unit.speed*=1.08;
     }
     if(side==='friends'&&base.rally)unit.order={...base.rally};
@@ -748,7 +750,7 @@ export class Battle {
     if(u.hp<(u.lastHealth??u.maxHp)-.001)u.lastWound=s.time;
     const resting=u.home&&!u.march&&distance(u,u.home)<65&&s.time-(u.lastWound??s.time)>4;
     if(u.hp<u.maxHp){
-      const rate=(resting?.025:u.returning&&!u.march?.012:.001)*.5;
+      const rate=(resting?.025:u.returning&&!u.march?.012:.001)*(s.rules.ultra?1:.5);
       u.hp=Math.min(u.maxHp,u.hp+u.maxHp*rate*dt);
       u.regen=rate;
     }else u.regen=0;
@@ -853,7 +855,7 @@ export class Battle {
         const fast=s.kills-(s.lastKills||0)>=.75*(s.lastCount||1);
         pressure=loss>60||home.hp/home.maxHp<.55||s.hero.hp<45?.75:fast&&loss<=0?1.25:1;
       }
-      if(s.rules.superHard&&home){
+      if((s.rules.superHard||s.rules.ultra)&&home){
         const guns=s.buildings.filter(v=>v.type!=='core'&&buildings[v.type].gun);
         const walls=s.buildings.filter(v=>v.type==='wall');
         const threat=s.friends.length>guns.length*2?'gyro':walls.length>guns.length*4?'siegebot':guns.length?'sniperBot':'runner';
@@ -902,7 +904,7 @@ export class Battle {
       if(this.spawn(base,'enemies',order.type,order.i)){
         const unit=s.enemies.at(-1);
         unit.wave=order.wave;
-        if(order.wave>=40&&!s.rules.trial){unit.hp*=2;unit.power*=2;unit.enraged=true;}
+        if(order.wave>=marchWave(s.rules)&&!s.rules.trial){unit.hp*=2;unit.power*=2;unit.enraged=true;}
         if(!s.rules.trial){
           const growth=Math.min(1,Math.max(0,(order.wave-10)/69));
           unit.hp*=1+growth*.85;
@@ -997,7 +999,12 @@ export class Battle {
     }
     if(s.throne)throneStep(this);
     else if(s.dark!=null)nightSiege(this,core);
-    else{this.rush();invasion(this);weather(this,dt);siege(this);}
+    else{
+      this.rush();
+      // The 30th-wave lieutenant must spawn before the fort leaves the map.
+      if(s.rules.ultra&&s.wave===marchWave(s.rules)&&!s.march)siege(this);
+      invasion(this);weather(this,dt);siege(this);
+    }
     bossStages(this);
     for(const base of s.bases){
       if(base.hp<=0)continue;
@@ -1154,19 +1161,23 @@ export class Battle {
     this.teamRevive?.(core);
     if((hero.hp<=0&&!s.others?.some(h=>h.hp>0))||(s.built&&!s.buildings.some(u=>u.type==='core')))s.status='lost';
     else if(s.dark!=null){
-      if(s.dark===10&&!s.unresolved.length){s.trueEnd=true;s.status='won';}
+      if(s.dark===10&&!s.unresolved.length){s.darkCleared=true;s.trueEnd=!s.rules.beginner;s.status='won';}
     }
     else if((s.rules.trial&&s.time>=300)||((!s.throne||s.throne.step==='defeated')&&!s.bases.some(u=>u.type==='enemycore')&&!s.enemies.some(v=>v.boss&&(v.wave===30||v.wave===35||v.march)))){
-      if(core&&core.hp>0&&!s.rules.trial&&s.rules.expedition&&this.random()<.6){
+      if(s.rules.ultra&&(!core||core.hp<=0))s.status='lost';
+      else if(core&&core.hp>0&&!s.rules.trial&&(s.rules.ultra||s.rules.beginner||s.rules.expedition&&this.random()<.6)){
         s.portal=true;s.vote=null;s.unresolved=[];s.pending=[];s.market=null;
       }else s.status='won';
     }
-    if(s.status==='lost'&&s.dark!=null){s.darkLost=true;s.status='won';}
+    if(s.status==='lost'&&s.dark!=null){s.darkLost=true;if(!s.rules.ultra)s.status='won';}
     for(const e of this.effects)e.life-=dt;
     this.effects=this.effects.filter(e=>e.life>0);
     this.reveal();
   }
   productionRate(b,level=b.level){
+    return this.baseProduction(b,level)*(this.state.rules.ultra?.75:1);
+  }
+  baseProduction(b,level){
     const m=this.state.items;
     if(b.type==='forge')return .48*level*(1+.5*(m.reactor||0));
     const scale=[0,1,1.25,1.5][level];
@@ -1179,7 +1190,7 @@ export class Battle {
     const facility={ore:'mine',wood:'mill',metal:'forge'}[key];
     let total=0;
     for(const b of s.buildings){
-      if(b.type==='core')total+=({ore:.8,wood:.2,metal:.1})[key];
+      if(b.type==='core')total+=({ore:.8,wood:.2,metal:.1})[key]*(s.rules.ultra?.75:1);
       if(b.type===facility)total+=this.productionRate(b);
     }
     return this.share(total);

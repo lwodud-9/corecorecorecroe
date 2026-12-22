@@ -611,11 +611,16 @@ aside section[hidden]{display:none!important}
 #sceneName{color:#ffe0a1;margin:10px 0 0}
 #narration{min-height:4.7em;white-space:pre-line;word-break:keep-all;margin:6px 0}
 @media(max-height:500px) and (orientation:landscape){#scene{width:49%;float:left;margin:14px 14px 10px 0}#storybook .winterTop{clear:both}}
+#modes #ultraLabel{grid-column:1/-1;background:linear-gradient(105deg,#401e36,#211d36);border:1px solid #92495c;color:#ffabab;cursor:pointer}
+#ultraLabel b{color:#ffdb84}
+#ultraLabel small{display:block;margin:5px 0 0 22px;color:#efdaee;line-height:1.5;font:12px/1.55 Ash,monospace}
+#modes #ultraLabel:has(:checked){border-color:#ffbe65;box-shadow:inset 3px 0 #ff976b}
+#modes #ultraLabel:has(:disabled){opacity:.55}
 </style></head>
 <body>
 <header><div class="brand"><i>▰</i><div><small>ASHLAND • 01</small><h1>고아지키기</h1></div></div><div class="resources"><div><small><i id="res-ore"></i>광물</small><strong id="ore">0</strong><em id="income"></em></div><div><small><i id="res-wood"></i>목재</small><strong id="wood"></strong><em id="woodRate"></em></div><div><small><i id="res-metal"></i>합금</small><strong id="metal"></strong><em id="metalRate"></em></div><div><small>개척자</small><strong id="health">5 / 5</strong></div><div><small>웨이브</small><strong id="wave">대기 중</strong></div></div><div class="actions"><button id="speed">1×</button><button id="pause">일시정지</button><button id="help">조작법 · H</button><button id="menu">메뉴</button></div></header>
 <main><section class="map"><canvas id="field" width="768" height="512" aria-label="전장"></canvas><button id="revive" type="button" hidden></button><div id="radio" hidden><div id="teamToast"></div><div id="liveGraph" hidden></div><button id="damageToggle">딜량</button><button id="talk">팀 채팅</button><button id="ping">내 위치</button></div><button id="summon" hidden>공세 수락</button><div id="hazards"><div id="climate"></div><div id="bossBars"></div></div><div id="stats"></div><div class="map-top"><span>01 / 잿빛 변경</span><span id="alert" hidden></span><span id="clock">00:00</span></div><button id="trader" hidden>떠돌이 상인 · M</button><div id="planner"><button id="quick">추천 설치</button><button id="defer">공세 +30초</button></div><div id="tips"></div><div class="viewTools"><button id="zoom">1.0× 보기</button><button id="screen">전체화면</button><button id="consume">Q 사용</button><button id="pads">조작 설정</button></div>
-<progress id="rushBar" max="1" value="0"></progress><div id="item-preview" class="item-card" hidden></div><div id="toast" role="status"></div><div class="modal" id="overlay"><canvas id="sunset" width="480" height="270"></canvas><div class="dialog"><div id="weekly"><small>★　이 주의 고아</small><strong id="weekName">집계 중</strong><b id="weekPoints"></b><span>노말 최고 점수 · 월요일 0시 갱신</span></div><small>ASHLAND　 /　 잿빛 변경　 v2.6</small><h2 id="headline">고아지키기</h2><div id="hardNotice">슈퍼 하드 클리어　<b>+10,000 코어</b><small>캠프에서 선택 · 협동은 각자 지급</small></div><p id="intro">제한 시간 안에 본진을 세우세요. 늦으면 추격대가 몰려옵니다. 전초기지를 점령해 보호막을 약화하고 가장 먼 붉은 본진을 파괴하세요.</p><p id="sync">손님 · 기기 저장</p><div id="opModes"><button id="standard">노말</button><button id="beginner">김준혁용 모드</button></div><div id="modeHint"></div><div id="lobbyExtras"><button id="daily">출석 체크</button><button id="kitOpen">고아 장비</button><button id="tale">스토리</button></div><div class="modal-actions"><button id="start">새 작전</button><button id="trial">동아리 · 5분 방어전</button><button id="resume">이어하기</button><button id="tutorial">조작법</button><button id="camp">캠프</button><button id="coop" hidden>친구와 협동 ↗</button><button id="scores" hidden>온라인 순위</button><button id="rank" hidden>로그인 · 회원가입</button></div></div></div></section>
+<progress id="rushBar" max="1" value="0"></progress><div id="item-preview" class="item-card" hidden></div><div id="toast" role="status"></div><div class="modal" id="overlay"><canvas id="sunset" width="480" height="270"></canvas><div class="dialog"><div id="weekly"><small>★　이 주의 고아</small><strong id="weekName">집계 중</strong><b id="weekPoints"></b><span>노말 최고 점수 · 월요일 0시 갱신</span></div><small>ASHLAND　 /　 잿빛 변경　 v2.7</small><h2 id="headline">고아지키기</h2><div id="hardNotice">슈퍼 하드 <b>+10,000</b>　울트라 <b>+20,000 코어</b><small>캠프에서 선택 · 울트라는 다크룸 10차 방어 필수</small></div><p id="intro">제한 시간 안에 본진을 세우세요. 늦으면 추격대가 몰려옵니다. 전초기지를 점령해 보호막을 약화하고 가장 먼 붉은 본진을 파괴하세요.</p><p id="sync">손님 · 기기 저장</p><div id="opModes"><button id="standard">노말</button><button id="beginner">김준혁용 모드</button></div><div id="modeHint"></div><div id="lobbyExtras"><button id="daily">출석 체크</button><button id="kitOpen">고아 장비</button><button id="tale">스토리</button></div><div class="modal-actions"><button id="start">새 작전</button><button id="trial">동아리 · 5분 방어전</button><button id="resume">이어하기</button><button id="tutorial">조작법</button><button id="camp">캠프</button><button id="coop" hidden>친구와 협동 ↗</button><button id="scores" hidden>온라인 순위</button><button id="rank" hidden>로그인 · 회원가입</button></div></div></div></section>
 <aside><section><div class="section-title">전술 지도</div><canvas id="mini" width="192" height="128" aria-label="미니맵"></canvas></section><section><div class="section-title">현재 목표</div><p id="objective"></p></section><section><div class="section-title">선택 정보</div><div id="inspect">건물이나 병력을 선택하세요.</div></section><section><div class="section-title">획득 모듈</div><button id="fab">모듈 조립 · 광물 10,000</button><small id="odds">D 60% · C 30% · B 7% · A 3%</small><div id="links"></div><div id="loot"></div><div id="item-detail" class="item-card" hidden></div></section></aside>
 <section class="bar"><div class="section-title">건설 <span id="build-info"></span></div><div id="filters"></div><div id="build"></div><div class="controls">Space 정지 · T 추천 설치 · G 전군 · H 도움말</div></section><div id="touch"><button id="radar" aria-label="미니맵 확대 또는 축소" aria-pressed="false"><canvas id="miniTouch" width="192" height="128"></canvas></button>
   <div class="stick" id="walkPad"><span>이동</span><i></i></div>
@@ -642,7 +647,9 @@ aside section[hidden]{display:none!important}
 </dialog>
 <dialog id="basecamp"><button id="back">닫기</button><h2>원정 캠프</h2>
 <p id="wealth"></p><details id="breachBook"><summary></summary><div></div></details><details id="hangar"><summary>동료 격납고　<span id="petQty"></span></summary><p>★ 75%　★★ 24%　★★★ 1%<br>한 마리만 동행 · 중복은 100코어 반환 · 다음 작전부터 적용</p><button id="petRoll">동료 영입 · 300코어</button><button id="tenPets">10회 영입 · 3,000코어</button><p id="petResult" role="status"></p><div id="pets"></div></details><h3>일반 작전 속도</h3><label><input type="checkbox" id="relaxed"> 느긋한 작전 · 공세 간격 1.5배</label><p>첫 공세 80초 → 120초. 설정은 다음 새 작전에 적용됩니다.</p><h3>챌린지</h3><p>다음 새 작전에 적용 · 하나당 승리 보상 +25%</p>
-<div id="modes"><label title="기지 분석으로 약한 방향에 증원 · 협동은 방장 설정 적용"><input type="checkbox" id="superHard">슈퍼 하드 · 적응형 AI</label><label><input type="checkbox" id="blind">내 체력 숨김</label><label><input type="checkbox" id="wide">광역 지도</label><label><input type="checkbox" id="elite">정예 증원</label><label><input type="checkbox" id="double">공세 병력 2배</label></div>
+<div id="modes"><label title="기지 분석으로 약한 방향에 증원 · 협동은 방장 설정 적용"><input type="checkbox" id="superHard">슈퍼 하드 · 적응형 AI</label>
+<label id="ultraLabel"><input type="checkbox" id="ultra">울트라 슈퍼 하드　<b>+20,000 코어</b>
+<small>적응형 AI · 일반 적 체력 ×1.5 · 자원 생산 −25%<br>보스 체력·재생률 ×2 · 공격 속도 ×1.3<br>5차마다 중간 보스 · 30차 최종 보스 침공<br>다크룸 10차까지 생존해야 승리 · 협동은 각자 지급</small></label><label><input type="checkbox" id="blind">내 체력 숨김</label><label><input type="checkbox" id="wide">광역 지도</label><label><input type="checkbox" id="elite">정예 증원</label><label><input type="checkbox" id="double">공세 병력 2배</label></div>
 <h3>대원과 치장</h3><p>코어로 구매하면 다음 일반 작전에 바로 장착됩니다. 전초기지를 점령하면 적 본진의 피해 감소율이 낮아집니다. 승리마다 전초기지가 한 곳씩 추가되며 최대 8곳까지 늘어납니다.</p><div id="shop"></div></dialog>
 <dialog id="room">
 <button id="exitRoom">나가기</button><small>CO-OP　/　02 — 04</small>
@@ -692,7 +699,7 @@ aside section[hidden]{display:none!important}
 <canvas id="scare" width="160" height="100" hidden></canvas>
 <dialog id="gateDialog" class="riftPanel"><div class="iris"></div><small>작전 승리　/　숨겨진 경로 발견</small>
 <h2>다크룸</h2><p>기지와 전력을 유지하고 본진과 대원의 체력을 회복합니다. 매 공세마다 보스가 출격합니다.</p>
-<p>10차까지 살아남아 심연을 봉인하세요. 실패해도 본편 승리는 유지됩니다.</p>
+<p>10차까지 방어하면 심연이 봉인됩니다.</p>
 <div id="gateButtons"><button id="homeward">승리 후 귀환</button> <button id="enterGate">균열 진입</button></div><span id="gateWait">방장이 진입 여부를 결정합니다</span></dialog>
 <dialog id="contract" class="riftPanel"><small>금지된 모듈　/　이번 작전 한정</small><h2 id="curseName"></h2><p id="curseDesc"></p><button id="skipCurse">거절</button> <button id="takeCurse">저주 수락</button></dialog>
 <dialog id="report"><div id="endReel" hidden><canvas id="dawnSky" width="220" height="78"></canvas><div id="thanks"></div></div><div id="sigil">✦</div><small>ASHLAND　 /　 전투 기록</small><h2 id="outcome"></h2><p id="summaryRun"></p><div id="breachPrize" hidden></div><h3>대원별 누적 피해</h3><div id="finalGraph"></div><button id="reportClose">작전실로</button></dialog><dialog id="guide"  aria-labelledby="guide-title">
@@ -700,13 +707,13 @@ aside section[hidden]{display:none!important}
 <p>캠프에서 슈퍼 하드를 선택하면 적이 포탑과 벽, 병력을 분석해 병종과 진입 방향을 바꿉니다. 협동은 방장 설정을 따릅니다.</p>
 <p>5차마다 저주받은 모듈의 이점과 부작용을 읽고 수락하거나 거절하세요. 협동은 선택 중에도 계속됩니다.</p>
 <p>변이 5단계에서는 기수 세 명을 먼저 처치해 네 번째 기수의 봉인을 해제하세요. 6단계부터는 적월 산양의 붉은 예고선 사이로 이동하세요.</p>
-<p>승리 후 60% 확률로 다크룸이 열립니다. 변이 4단계 이상에서 10차까지 방어하면 크레딧이 나옵니다. 협동전은 방장이 진입을 선택합니다.</p>
+<p>노말과 슈퍼 하드는 60% 확률로 다크룸이 열립니다. 김준혁용은 항상 입장을 선택할 수 있지만 진엔딩과 크레딧은 열리지 않습니다. 울트라 슈퍼 하드는 다크룸 10차 방어까지 완료해야 승리합니다. 협동은 방장이 진입을 진행합니다. 진엔딩은 김준혁용을 제외한 변이 4단계 이상에서 열립니다.</p>
 <p>팀 채팅의 분대 지원에서 동료 구조, 모듈 전달, 공격·방어·집결 핑을 사용할 수 있습니다. 저주, 심장과 부활 장비는 양도할 수 없습니다.</p>
 <p>빨간 칸은 건설 금지 구역입니다. 적 본진 20칸, 전초기지 9칸 이내에는 포탑과 본진을, 적 본진 10칸, 전초기지 3칸 이내에는 모든 시설을 지을 수 없습니다. 최종 보스는 영지 안에서 추격하며, 이탈하면 귀환해 회복합니다. 중간·최종 보스는 포탑 피해의 10%만 받습니다. 협동전은 접속 인원의 절반 이상이 수락하면 3초 뒤 다음 공세가 시작됩니다. 정비 시간이 끝나면 투표까지 전장이 멈춥니다. 35차에는 황혼의 파수꾼이 출격합니다.</p>
 <p>경제 탭의 개간 키트(K)로 바위나 숲을 선택하면 광물 1,000을 써서 주변 3×3칸의 바위와 숲을 제거합니다. 물과 자원은 유지됩니다.</p>
 <p>보스는 빙결·속박·공포·매혹·기절에 면역입니다. 빙결 공격은 보스에게 피해를 50% 더 줍니다. 둔화는 일반 적 40%, 중간 보스 20%, 30차 및 최종 보스 10%입니다. 화상·부식·방어력 감소는 그대로 적용됩니다.</p>
 <p>피격 시 반 칸, 50차부터 한 칸이 닳고 0.5초간 무적입니다. 지원 탭에서 심장 조립소(J)를 설치하면 5~10웨이브마다 기계 심장을 받습니다. 빨간 하트와 합쳐 최대 12칸이며 기계 심장이 먼저 소모됩니다. 빨간 하트는 본진이나 의무소(C) 근처에서 회복하세요.</p>
-<p>7차마다 중간 보스가 출격합니다. 35차까지는 7의 배수 차수 방어 후 정비 중 M 또는 상인 버튼으로 거래하세요. 세트 진행도는 획득 모듈에서 확인할 수 있습니다. 30차에는 변이에 따른 군주가 나타납니다. 동쪽 붉은샛에 진입해 최종 보스를 격파하세요. 35차부터 경고가 뜨며 40차에는 최종 보스와 일반 적이 체력과 건물·병력 대상 공격력 2배로 직접 진격합니다.</p>
+<p>울트라는 5차마다 중간 보스가 출격하고 25차에 경고, 30차에 최종 보스가 침공합니다. 나머지 모드는 7차마다 중간 보스가 출격합니다. 35차까지는 7의 배수 차수 방어 후 정비 중 M 또는 상인 버튼으로 거래하세요. 세트 진행도는 획득 모듈에서 확인할 수 있습니다. 30차에는 변이에 따른 군주가 나타납니다. 붉은샛에 진입해 최종 보스를 격파하세요. 울트라 외에는 35차부터 경고가 뜨며 40차에는 최종 보스와 일반 적이 체력과 건물·병력 대상 공격력 2배로 직접 진격합니다.</p>
 <p>붉은샛에 먼저 진입해도 됩니다. 폭우의 낙뢰와 지진의 진원은 원으로 표시됩니다. 약제사를 제외하면 알약은 약 36% 확률로 능력치 하락을 일으킬 수 있습니다.</p>
   <p class="touchHelp">미니맵은 탭해서 확대하거나 줄입니다. 왼쪽 원을 밀어 이동하고 오른쪽 원을 밀어 연사하세요. 빈 땅을 탭해 본진을 설치하고 건설 메뉴에서 시설을 골라 배치하세요. 방벽은 드래그로 이어집니다. 취소 후 건물을 탭하면 강화·수리·철거·생산 메뉴가 열립니다. 전군 또는 드래그로 보병을 선택하고 지시를 누른 뒤 목표를 탭하세요. 정보에서 미니맵과 모듈을 확인하세요.</p><p>적이 떨어뜨린 알약·기어는 E로 줍고 Q로 사용합니다. 부대 선택 후 R을 누르고 지점을 지정하면 공격하며 이동합니다. Ctrl+숫자 1~3으로 부대 지정, Shift+숫자로 불러옵니다.</p><dl>
     <dt><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dt><dd>개척자 이동</dd>
@@ -1171,7 +1178,7 @@ for(const [i,[id,tier,name,desc,icon]] of breachGear.entries()){
 const abyssGear=breachGear.filter(([id])=>modules[id].abyss);
 classes.pioneer=['심연 개척자',0,'균열 작살로 시작 · 사격 6회마다 현재 위치와 직전 균열에서 동시 사격'];
 function awardBreach(profile,s){
- if(s.status!=='won'||!s.trueEnd||s.dark!==10||s.rules.trial||profile.owned.includes('pioneer'))return false;
+ if(s.status!=='won'||!(s.trueEnd||s.darkCleared)||s.dark!==10||s.rules.trial||profile.owned.includes('pioneer'))return false;
  profile.owned=[...profile.owned,'pioneer'];
  return true;
 }
@@ -1225,7 +1232,15 @@ function pactStats(m,h,stats){
 const citadelTiles=20;
 const bossScale=players=>[1,2,3.2,4.5][(players||1)-1]||1;
 const bossTempo=players=>[1.15,1.2,1.25,1.3][(players||1)-1]||1.15;
-const hardReward=s=>s.status==='won'&&s.rules.superHard&&!s.rules.trial?10000:0;
+const marchWave=rules=>rules?.ultra?30:40;
+const bossInterval=rules=>rules.ultra?5:7;
+const bossHealth=rules=>bossScale(rules.players)*(rules.ultra?2:rules.beginner?.70:1);
+const creditsAllowed=s=>!!s.trueEnd&&!s.rules.beginner&&(s.rules.clears||0)>=3;
+function hardReward(s){
+ if(s.status!=='won'||s.rules.trial||s.rules.beginner)return 0;
+ if(s.rules.ultra)return s.darkCleared&&s.dark===10?20000:0;
+ return s.rules.superHard?10000:0;
+}
 
 // Ordered WebSocket frames. The row list itself gives membership and order.
 // Positive IDs are full rows. Negative IDs refer to the previous frame only.
@@ -1938,7 +1953,8 @@ function imperialCast(u,t){
 }
 
 function hostile(b,u,target,dt){
- const tempo=u.finalForm?bossTempo(b.state.rules.players):1;
+ const pace=u.boss&&b.state.rules.ultra?1.3:1;
+ const tempo=(u.finalForm?bossTempo(b.state.rules.players):1)*pace;
  // Cooldown is decremented by tick. Scale telegraphs and recovery, not projectile counts.
 
  const s=b.state;
@@ -1958,10 +1974,10 @@ function hostile(b,u,target,dt){
    if(w.left>0)return true;
    u.wind=null;u.cool=u.boss?(u.stage===2||u.hp<u.maxHp*.45?.42:.82)/tempo:w.type==='beam'?2.2:1.45;
    if(u.part){
-     if(u.side)u.cool=2.25;
+     if(u.side)u.cool=2.25/pace;
      if(resolveFace(b,u,w))return true;
    }
-   if(u.repeatMove)u.cool=.08;
+   if(u.repeatMove)u.cool=.08/pace;
    if(u.boss==='flux'&&resolveFace(b,u,w))return true;
    if(w.type==='dash'){u.dash=w.len/350;return true;}
    if(w.type==='blink'){
@@ -2182,17 +2198,17 @@ const monarchs={
  sentinel:['황혼의 파수꾼','#ffa353','beam dash fan ring beam ring dash fan'],
  eclipse:['대식의 황제','#fa375a','dash beam ring fan dash ring beam']
 };
-function bossKind(level,wave,final=false){
+function bossKind(level,wave,final=false,interval=7){
  if(final)return level>=5?'umbra':level===4?'riders':level>=2?'eclipse':'flux';
  if(wave===35)return 'sentinel';
  if(wave===30)return ['abyss','dawn','heart'][Math.min(2,level)];
  const pool=['ram','eye','wasp',...['abyss','dawn'].slice(0,level)];
- return pool[(wave/7-1)%pool.length];
+ return pool[(wave/interval-1)%pool.length];
 }
 function crownBoss(s,t,final,forced){
- const lv=s.rules.clears||0,kind=forced||bossKind(lv,s.wave,final);
+ const lv=s.rules.clears||0,kind=forced||bossKind(lv,s.wave,final,bossInterval(s.rules));
  const [title,tint,pattern]=monarchs[kind];
- const hp=Math.round((final?23500:s.wave===35?37000:s.wave===30?23000:1150+s.wave*175)*(1+.27*lv)*bossScale(s.rules.players)*(s.rules.beginner?.70:1));
+ const hp=Math.round((final?23500:s.wave===35?37000:s.wave===30?23000:1150+s.wave*175)*(1+.27*lv)*bossHealth(s.rules));
  Object.assign(t,{boss:kind,title,tint,pattern:pattern.split(' '),maxHp:hp,hp,cool:.35,wind:null,cycle:0,power:final?30+lv*4:s.wave===30?48+4*lv:17+s.wave*.44+lv*2,range:275});
  if(final){
    t.stage=1;t.finalForm=true;
@@ -2210,7 +2226,7 @@ function openThrone(b){
    const cost=dx*dx+dy*dy+occupied.reduce((n,v)=>n+(skyNear(v,{x,y},42)?500:skyNear(v,{x,y},154)?3:0),0);
    if(cost<best){spot={x,y};best=cost;}
  }
- s.throne={...spot,step:'seal',enraged:s.wave>=40,opened:s.time};
+ s.throne={...spot,step:'seal',enraged:s.wave>=marchWave(s.rules),opened:s.time};
  // Clear the central floor and connect it to the map's ten-tile road grid.
  const col=spot.x>>5,row=spot.y>>5;
  for(let y=row-7;y<=row+7;y++)for(let x=col-8;x<=col+8;x++){
@@ -2262,7 +2278,7 @@ function siege(b){
    crownBoss(s,citadel,true);
    b.grid();
  }
- if((s.wave%7===0||s.wave===30||s.wave===35)&&s.wave>0&&s.lastBossWave!==s.wave){
+ if((s.wave%bossInterval(s.rules)===0||s.wave===30||s.wave===35)&&s.wave>0&&s.lastBossWave!==s.wave){
    if(!b.spawn(citadel,'enemies','heavy'))return;
    const boss=s.enemies.at(-1);boss.wave=s.lastBossWave=s.wave;
    crownBoss(s,boss,false);boss.speed=68;
@@ -2318,11 +2334,12 @@ function invasion(b){
      }
    }
  }
- if(s.wave>=35&&!s.rules.trial&&!s.omen){s.omen=true;b.floatText(s.hero,'붉은샛 각성 · 40차에 침공합니다','#ff8368')}
- if(s.wave<40||s.march||s.rules.trial)return;
+ const march=marchWave(s.rules);
+ if(s.wave>=march-5&&!s.rules.trial&&!s.omen){s.omen=true;b.floatText(s.hero,'붉은샛 각성 · '+march+'차에 침공합니다','#ff8368')}
+ if(s.wave<march||s.march||s.rules.trial)return;
  const base=s.bases.find(v=>v.id===-2);
  if(!base)return;
- if(s.rules.clears===3&&!base.boss){
+ if(!s.rules.ultra&&s.rules.clears===3&&!base.boss){
    s.march=true;
    for(const u of s.enemies)if(!u.boss&&!u.enraged){u.enraged=true;u.hp*=2;u.maxHp*=2;u.power*=2;}
    b.floatText(s.hero,'황제 격노 · 붉은샛을 파괴하세요','#ff9367');
@@ -2333,7 +2350,7 @@ function invasion(b){
  for(const v of s.enemies)if(v.master===base.id){v.master=s.id;v.march=true;}
  
  base.id=s.id++;base.type='heavy';base.march=s.march=true;
- base.maxHp*=2;base.hp=base.maxHp;base.power*=2;base.speed=84;base.wave=40;base.returning=false;delete base.home;
+ base.maxHp*=2;base.hp=base.maxHp;base.power*=2;base.speed=84;base.wave=march;base.returning=false;delete base.home;
  s.enemies.push(base);
  for(const u of s.enemies)if(!u.boss&&!u.enraged&&u.hp>0){
    u.enraged=true;u.hp*=2;u.maxHp*=2;u.power*=2;
@@ -2346,7 +2363,7 @@ function invasion(b){
 // intact so survival scores and mutation progress cannot be counted twice.
 const nightOrder=['ram','eye','wasp','abyss','dawn','heart','flux','eclipse','umbra','omega'];
 function crossGate(b,enter){
- const s=b.state;if(!s.portal)return;
+ const s=b.state;if(!s.portal||s.rules.ultra&&!enter)return;
  s.portal=false;
  if(!enter){s.status='won';return;}
  s.throne=null;s.dark=0;s.march=false;s.bases=[];s.unresolved=[];s.pending=[];s.enemies=[];s.bolts=[];
@@ -2383,7 +2400,7 @@ function nightSiege(b,core){
  const boss=s.enemies.at(-1);
  crownBoss(s,boss,n>=7,kind);
  boss.wave=wave;boss.march=true;boss.speed=65;boss.zone='다크룸';
- boss.maxHp=boss.hp=Math.round((n===10?72000:n>=7?19000+(n-7)*4000:3500+n*1250)*(1+.18*(s.rules.clears||0))*bossScale(s.rules.players)*(s.rules.beginner?.70:1));
+ boss.maxHp=boss.hp=Math.round((n===10?72000:n>=7?19000+(n-7)*4000:3500+n*1250)*(1+.18*(s.rules.clears||0))*bossHealth(s.rules));
  boss.power=20+n*2;
  s.dark=n;s.rift=null;s.delayed=false;s.unresolved=[wave];s.lastWave=s.time;
  const flanks=[gate,rift(b,core,n+1),rift(b,core,n+2)];
@@ -2469,6 +2486,7 @@ class Battle {
     };
     const s=this.state;
     s.rules??=options;
+    if(s.rules.beginner||s.rules.trial){s.rules.ultra=false;s.rules.superHard=false;}
     if(!saved&&options.relaxed&&!options.trial)s.next=120;
     s.bolts??=[];
     s.metrics??={queries:0,ms:0,nodes:0,steps:0,found:0,changes:0,frames:0,elapsed:0,spent:0};
@@ -3136,6 +3154,7 @@ class Battle {
     const unit=s[side].at(-1);if(side==='friends')unit.owner=base.owner??s.hero.id;
     if(side==='enemies'&&!s.rules.trial){
       unit.hp=unit.maxHp=Math.ceil(unit.hp*1.3);
+      if(s.rules.ultra)unit.hp=unit.maxHp=Math.round(unit.hp*1.5);
       unit.power*=1.22;unit.speed*=1.08;
     }
     if(side==='friends'&&base.rally)unit.order={...base.rally};
@@ -3170,7 +3189,7 @@ class Battle {
     if(u.hp<(u.lastHealth??u.maxHp)-.001)u.lastWound=s.time;
     const resting=u.home&&!u.march&&distance(u,u.home)<65&&s.time-(u.lastWound??s.time)>4;
     if(u.hp<u.maxHp){
-      const rate=(resting?.025:u.returning&&!u.march?.012:.001)*.5;
+      const rate=(resting?.025:u.returning&&!u.march?.012:.001)*(s.rules.ultra?1:.5);
       u.hp=Math.min(u.maxHp,u.hp+u.maxHp*rate*dt);
       u.regen=rate;
     }else u.regen=0;
@@ -3275,7 +3294,7 @@ class Battle {
         const fast=s.kills-(s.lastKills||0)>=.75*(s.lastCount||1);
         pressure=loss>60||home.hp/home.maxHp<.55||s.hero.hp<45?.75:fast&&loss<=0?1.25:1;
       }
-      if(s.rules.superHard&&home){
+      if((s.rules.superHard||s.rules.ultra)&&home){
         const guns=s.buildings.filter(v=>v.type!=='core'&&buildings[v.type].gun);
         const walls=s.buildings.filter(v=>v.type==='wall');
         const threat=s.friends.length>guns.length*2?'gyro':walls.length>guns.length*4?'siegebot':guns.length?'sniperBot':'runner';
@@ -3324,7 +3343,7 @@ class Battle {
       if(this.spawn(base,'enemies',order.type,order.i)){
         const unit=s.enemies.at(-1);
         unit.wave=order.wave;
-        if(order.wave>=40&&!s.rules.trial){unit.hp*=2;unit.power*=2;unit.enraged=true;}
+        if(order.wave>=marchWave(s.rules)&&!s.rules.trial){unit.hp*=2;unit.power*=2;unit.enraged=true;}
         if(!s.rules.trial){
           const growth=Math.min(1,Math.max(0,(order.wave-10)/69));
           unit.hp*=1+growth*.85;
@@ -3419,7 +3438,12 @@ class Battle {
     }
     if(s.throne)throneStep(this);
     else if(s.dark!=null)nightSiege(this,core);
-    else{this.rush();invasion(this);weather(this,dt);siege(this);}
+    else{
+      this.rush();
+      // The 30th-wave lieutenant must spawn before the fort leaves the map.
+      if(s.rules.ultra&&s.wave===marchWave(s.rules)&&!s.march)siege(this);
+      invasion(this);weather(this,dt);siege(this);
+    }
     bossStages(this);
     for(const base of s.bases){
       if(base.hp<=0)continue;
@@ -3576,19 +3600,23 @@ class Battle {
     this.teamRevive?.(core);
     if((hero.hp<=0&&!s.others?.some(h=>h.hp>0))||(s.built&&!s.buildings.some(u=>u.type==='core')))s.status='lost';
     else if(s.dark!=null){
-      if(s.dark===10&&!s.unresolved.length){s.trueEnd=true;s.status='won';}
+      if(s.dark===10&&!s.unresolved.length){s.darkCleared=true;s.trueEnd=!s.rules.beginner;s.status='won';}
     }
     else if((s.rules.trial&&s.time>=300)||((!s.throne||s.throne.step==='defeated')&&!s.bases.some(u=>u.type==='enemycore')&&!s.enemies.some(v=>v.boss&&(v.wave===30||v.wave===35||v.march)))){
-      if(core&&core.hp>0&&!s.rules.trial&&s.rules.expedition&&this.random()<.6){
+      if(s.rules.ultra&&(!core||core.hp<=0))s.status='lost';
+      else if(core&&core.hp>0&&!s.rules.trial&&(s.rules.ultra||s.rules.beginner||s.rules.expedition&&this.random()<.6)){
         s.portal=true;s.vote=null;s.unresolved=[];s.pending=[];s.market=null;
       }else s.status='won';
     }
-    if(s.status==='lost'&&s.dark!=null){s.darkLost=true;s.status='won';}
+    if(s.status==='lost'&&s.dark!=null){s.darkLost=true;if(!s.rules.ultra)s.status='won';}
     for(const e of this.effects)e.life-=dt;
     this.effects=this.effects.filter(e=>e.life>0);
     this.reveal();
   }
   productionRate(b,level=b.level){
+    return this.baseProduction(b,level)*(this.state.rules.ultra?.75:1);
+  }
+  baseProduction(b,level){
     const m=this.state.items;
     if(b.type==='forge')return .48*level*(1+.5*(m.reactor||0));
     const scale=[0,1,1.25,1.5][level];
@@ -3601,7 +3629,7 @@ class Battle {
     const facility={ore:'mine',wood:'mill',metal:'forge'}[key];
     let total=0;
     for(const b of s.buildings){
-      if(b.type==='core')total+=({ore:.8,wood:.2,metal:.1})[key];
+      if(b.type==='core')total+=({ore:.8,wood:.2,metal:.1})[key]*(s.rules.ultra?.75:1);
       if(b.type===facility)total+=this.productionRate(b);
     }
     return this.share(total);
@@ -4803,7 +4831,7 @@ let active=false,paused=false,speed=1,notice=0,refresh=0,saveMark=0;
 let saved=null;
 let profile={cores:0,clears:0,role:'hero',skin:'plain',owned:['hero','plain']};
 let markedPing='';
-const challenges=['superHard','blind','wide','elite','double'];
+const challenges=['superHard','ultra','blind','wide','elite','double'];
 const groups=new Map();
 let attackMove=false;
 
@@ -4834,11 +4862,15 @@ function modeUI(){
   $('beginner').textContent='김준혁용 모드 · 변이 '+((profile.easyClears||0)+1);
   for(const id of ['standard','beginner'])$(id).setAttribute('aria-pressed',String((id==='beginner')===easyMode));
   $('modeHint').textContent=easyMode?'초보 전용 · 45초 준비 · 공세 감소 · 본진과 벽 강화 · 변이만 별도 집계':'기본 난이도 · 협동은 방장이 모드를 선택합니다';
-  $('superHard').disabled=easyMode;
-  if(easyMode)$('superHard').checked=false;
+  for(const id of ['ultra','superHard']){
+    $(id).disabled=easyMode;
+    if(easyMode)$(id).checked=false;
+  }
+  if(!easyMode&&$('ultra').checked)$('modeHint').textContent='울트라 슈퍼 하드 · 다크룸 10차 방어 필수';
+  else if(!easyMode&&$('superHard').checked)$('modeHint').textContent='슈퍼 하드 · 적응형 AI';
   $('hardNotice').hidden=easyMode;
   if($('headline').textContent==='고아지키기')$('intro').textContent=easyMode?'45초 안에 본진을 지으세요. 시작 광물 500 · 본진과 방벽 체력 +50% · 공세 병력 약 35% 감소':'25초 안에 본진을 지으세요. 미니맵의 주황색 전초기지를 점령하고 가장 먼 붉은 본진을 파괴하세요.';
-  $('aiMode').textContent=easyMode?'김준혁용 모드':$('superHard').checked?'방 생성 시 슈퍼 하드 적용':'일반 작전';
+  $('aiMode').textContent=easyMode?'김준혁용 모드':$('ultra').checked?'울트라 슈퍼 하드 · 다크룸 필수':$('superHard').checked?'방 생성 시 슈퍼 하드 적용':'일반 작전';
 }
 function progressWin(rules){
   const key=rules.beginner?'easyClears':'clears';
@@ -4859,7 +4891,7 @@ function begin(state,trial){
   cancelTouch();
   const rules={abyss:profile.owned.includes('pioneer'),relaxed:$('relaxed').checked,role:profile.role,pet:profile.pet,winter:profile.winterOwned?.includes(profile.winter)?profile.winter:null,skin:profile.skin,clears:profile.clears};
   for(const name of challenges)rules[name]=$(name).checked;
-  if(easyMode)Object.assign(rules,{beginner:true,clears:profile.easyClears||0,relaxed:true,superHard:false});
+  if(easyMode)Object.assign(rules,{beginner:true,clears:profile.easyClears||0,relaxed:true,superHard:false,ultra:false});
   battle=new Battle(state,trial||rules);battle.state.rules.expedition=!trial;
   if(trial?.starter){
     const spot=battle.planSpot('core');
@@ -5386,11 +5418,11 @@ function update(){
     el.style.setProperty('--hp',(100*u.hp/u.maxHp)+'%');el.style.setProperty('--tint',u.tint);
     bars.append(el);
   }
-  if(s.hunted||s.wave>=35&&!s.rules.trial)banner.hidden=false;
+  if(s.hunted||s.wave>=marchWave(s.rules)-5&&!s.rules.trial)banner.hidden=false;
   banner.textContent=s.hunted?'추격대 출격 · 무한 증원':!s.built?'빈 땅에 본진 설치  '+Math.ceil(s.deadline-s.time)+'초':
     s.pending.length?s.wave+'차 공세 진행 중':(s.wave+1)+'차 공세  '+countdown+'초';
-  if(s.dark==null&&!s.rules.trial&&s.wave>=35){
-    banner.textContent=s.march?'최후의 진격 · 적 전력 ×2':'경고 · 보스 강화 중 · 40차 본진 침공';
+  if(s.dark==null&&!s.rules.trial&&s.wave>=marchWave(s.rules)-5){
+    banner.textContent=s.march?'최후의 진격 · 적 전력 ×2':'경고 · 보스 강화 중 · '+marchWave(s.rules)+'차 본진 침공';
     if(s.march){$('summon').hidden=$('defer').hidden=true;}
   }
   expeditionUI(s);
@@ -5420,7 +5452,7 @@ function update(){
       if(waiting&&!v.locked){banner.hidden=false;$('wave').textContent='투표 대기';banner.textContent='공세 투표 대기 · 자동 생산 일시 정지';}
     }else if(s.unresolved.length&&!s.march&&s.dark==null){
       $('wave').textContent=s.wave+'차 방어 중';
-      if(s.wave<35)banner.hidden=true;
+      if(s.wave<marchWave(s.rules)-5)banner.hidden=true;
     }
   }else{$('summon').disabled=false;$('summon').dataset.ready='no';$('summon').hidden||=!active;}
   $('pause').textContent=paused?'계속':'일시정지';$('pause').disabled=!active||(online&&!host);
@@ -5450,7 +5482,7 @@ function update(){
     $('wave').textContent=stage==='seal'?'중앙 집결':stage==='rising'?'강림':a.second?'황제 Ⅱ':'황제 Ⅰ';
     banner.hidden=false;banner.textContent=objective;
     $('summon').hidden=$('defer').hidden=true;
-  }else if(s.rules.clears===3&&s.dark==null&&!s.rules.trial){
+  }else if(s.rules.clears===3&&s.dark==null&&!s.rules.trial&&!s.march){
     $('objective').textContent='변이 4 · 붉은샛 파괴 후 중앙 마법진으로 이동';
     if(s.march)banner.textContent='적 전력 ×2 · 붉은샛을 파괴하세요';
   }else if(s.march)$('objective').textContent='결전 · 진격하는 군주를 격파하세요. 적 체력·공격력 ×2';
@@ -6012,7 +6044,7 @@ function receive(m){
  if(m.bye)return failure(m.bye);
  if(m.self){host=m.host;$('identity').textContent=m.self+(host?' · 방장':' · 대원');}
  if(m.room){
-   $('roomStatus').textContent=(m.beginner?'김준혁용 모드 · ':m.superHard?'슈퍼 하드 · ':'일반 작전 · ')+(host?'두 명부터 시작할 수 있습니다.':'방장이 시작하면 전투에 참여합니다.');
+   $('roomStatus').textContent=(m.beginner?'김준혁용 모드 · ':m.ultra?'울트라 슈퍼 하드 · ':m.superHard?'슈퍼 하드 · ':'일반 작전 · ')+(host?'두 명부터 시작할 수 있습니다.':'방장이 시작하면 전투에 참여합니다.');
    $('waiting').hidden=false;$('number').textContent=m.room;$('roster').textContent=m.names.join('\n');
    $('launch').hidden=!host;$('launch').disabled=m.names.length<2;
  }
@@ -6064,7 +6096,7 @@ async function joinRoom(code){
  try{
    await api('wake').catch(()=>api('rank'));if(socket!==attempt)return;
    const ws=socket=new WebSocket(API_ORIGIN.replace(/^http/,'ws')+'/coop');
-   ws.onopen=()=>{if(socket===ws)transmit('join',{beginner:easyMode,easyClears:profile.easyClears||0,abyss:profile.owned.includes('pioneer'),compact:1,stream:2,superHard:$('superHard').checked,pet:profile.pet,winter:profile.winterOwned?.includes(profile.winter)?profile.winter:null,code,clears:profile.clears,role:$('role').value,token:account?.expired?undefined:account?.session});};
+   ws.onopen=()=>{if(socket===ws)transmit('join',{beginner:easyMode,easyClears:profile.easyClears||0,abyss:profile.owned.includes('pioneer'),compact:1,stream:2,ultra:$('ultra').checked,superHard:$('superHard').checked,pet:profile.pet,winter:profile.winterOwned?.includes(profile.winter)?profile.winter:null,code,clears:profile.clears,role:$('role').value,token:account?.expired?undefined:account?.session});};
    ws.onmessage=e=>{if(socket===ws)receive(JSON.parse(e.data));};
    ws.onclose=()=>{if(socket===ws)failure('연결이 끊겼습니다. 방을 다시 열어 주세요.');};
    setTimeout(()=>{if(ws===socket&&$('waiting').hidden&&!online)failure('연결 시간 초과 · 다시 시도하세요.');},20000);
@@ -6442,10 +6474,10 @@ function afterAction(s,bonus){
    sigil.append(shard);
    shard.animate([{opacity:1,transform:'translate(0,0)'},{opacity:0,transform:'translate('+Math.cos(a)*94+'px,'+(Math.sin(a)*60+12)+'px)'}],{duration:720+i*17,fill:'forwards'});
  }
- $('outcome').textContent=win?(s.trueEnd?'밤의 끝 · 심연 정복':s.darkLost?'작전 승리 · 다크룸 후퇴':'작전 승리'):s.buildings.some(t=>t.type==='core'&&t.hp>0)?s.rules.coop?'전원 전사':'개척자 전사':'본진 함락';
+ $('outcome').textContent=win?(s.darkCleared?'밤의 끝 · 심연 정복':s.darkLost?'작전 승리 · 다크룸 후퇴':'작전 승리'):s.buildings.some(t=>t.type==='core'&&t.hp>0)?s.rules.coop?'전원 전사':'개척자 전사':'본진 함락';
  $('report').classList.toggle('victory',win);
  $('summaryRun').textContent=s.wave+'차 공세　'+(s.dark!=null?'다크룸 '+s.dark+'/10　':'')+Math.floor(s.time/60)+'분 '+Math.floor(s.time%60)+'초　'+s.kills+' 처치　+'+bonus+' 코어';
- if(hardReward(s))$('summaryRun').textContent+=' (슈퍼 하드 +10,000 포함)';
+ if(hardReward(s))$('summaryRun').textContent+=s.rules.ultra?' (울트라 슈퍼 하드 +20,000 포함)':' (슈퍼 하드 +10,000 포함)';
  graph(s,$('finalGraph'));
  if(s.rules.coop){
    const top=[s.hero,...s.others].sort((a,b)=>(b.dealt||0)-(a.dealt||0))[0];
@@ -6559,6 +6591,11 @@ function expeditionUI(s){
    if(!$('gateDialog').open){
      closeForge();keys.clear();
      for(const id of ['contract','market','comms','settings','guide'])$(id).close();
+     const required=!!s.rules.ultra,gate=$('gateDialog');
+     gate.querySelector('small').textContent=required?'울트라 슈퍼 하드　/　최종 관문':'본편 승리　/　숨겨진 경로 발견';
+     gate.querySelectorAll('p')[1].textContent=required?'10차까지 방어하면 +20,000 코어. 여기서 패배하면 작전 실패입니다.':(s.rules.beginner?'김준혁용 · 진엔딩 없이 일반 결말로 진행합니다. ':'')+'실패해도 본편 승리는 유지됩니다.';
+     $('homeward').hidden=required;
+     $('gateWait').textContent=required?'방장이 균열 진입을 준비하고 있습니다':'방장이 진입 여부를 결정합니다';
      $('gateButtons').hidden=online&&!host;$('gateWait').hidden=!online||host;
      $('gateDialog').showModal();if(!online)save();
    }
@@ -6581,6 +6618,7 @@ function expeditionUI(s){
  screen.showModal();
 }
 function gateChoice(enter){
+ if(!enter&&battle.state.rules.ultra)return;
  if(online)return transmit('gate',{enter});
  battle.chooseGate(enter);$('gateDialog').close();
  if(enter){save();update();}else finish();
@@ -6596,7 +6634,10 @@ function chooseRelic(yes){
 $('contract').oncancel=e=>{e.preventDefault();chooseRelic(false);};
 $('skipCurse').onclick=()=>chooseRelic(false);
 $('takeCurse').onclick=()=>chooseRelic(true);
-$('superHard').onchange=()=>{$('aiMode').textContent=$('superHard').checked?'방 생성 시 슈퍼 하드 적용':'일반 작전';};
+for(const id of ['superHard','ultra'])$(id).onchange=()=>{
+ if($(id).checked)$(id==='ultra'?'superHard':'ultra').checked=false;
+ modeUI();
+};
 function crewUI(){
  const s=battle.state;
  $('helpRole').textContent=(aidRoles[s.hero.role]||'기본 구조')+' · 거리 '+(s.hero.role==='tracker'?4:2)+'칸 · 재사용 '+(s.hero.role==='captain'?35:60)+'초';
@@ -6681,9 +6722,9 @@ function foxRush(){
 }
 function victoryShow(s){
  const reel=$('endReel'),g=$('dawnSky').getContext('2d'),scroll=$('thanks');
- const credits=s.trueEnd&&(s.rules.clears||0)>=3;
- scroll.replaceChildren();reel.classList.toggle('abyss',!!s.trueEnd);
- const labels=credits?['심연을 봉인했습니다','플레이해주셔서 감사합니다','코어 동아리','2학년 2반','구산고 전체']: [s.trueEnd?'열 번째 균열이 닫혔다':'작전 승리'];
+ const credits=creditsAllowed(s);
+ scroll.replaceChildren();reel.classList.toggle('abyss',!!s.darkCleared);
+ const labels=credits?['심연을 봉인했습니다','플레이해주셔서 감사합니다','코어 동아리','2학년 2반','구산고 전체']: [s.darkCleared?'열 번째 균열이 닫혔다':'작전 승리'];
  for(const [i,name] of labels.entries()){
    const el=document.createElement('b');el.textContent=name;scroll.append(el);
    if(credits)el.animate([{opacity:0,transform:'translateY(30px)'},{opacity:1,offset:.22},{opacity:1,offset:.8},{opacity:0,transform:'translateY(-30px)'}],{duration:2900,delay:i*2900,fill:'both'});
@@ -6691,7 +6732,7 @@ function victoryShow(s){
  const start=performance.now();
  function dawn(now){
    if(!$('report').open)return;
-   const t=(now-start)/1000,night=s.trueEnd;
+   const t=(now-start)/1000,night=s.darkCleared;
    const box=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x|0,y|0,w,h);};
    const sky=g.createLinearGradient(0,0,0,76);
    sky.addColorStop(0,night?'#120f38':'#10263e');sky.addColorStop(.68,night?'#a54991':'#ef8668');sky.addColorStop(1,'#ffc975');
