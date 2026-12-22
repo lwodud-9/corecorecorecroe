@@ -637,6 +637,11 @@ export function draw(ctx,mini,terrain,battle,cam,ui){
     if(h.hp>0&&h.safe>s.time){
       for(let i=0;i<4;i++){const a=i*Math.PI/2+s.time*6;orb(h.x+19*Math.cos(a),h.y-6+19*Math.sin(a),2,'#a4ffff');}
     }
+    if(h.hp>0&&h.charge){
+      block(ctx,'#310e21',h.x-17,h.y-36,34,6);
+      block(ctx,'#ff406b',h.x-16,h.y-35,Math.floor(32*h.charge),4);
+      orb(h.x+18*Math.cos(h.aim),h.y+18*Math.sin(h.aim),2+6*h.charge,'#ff2457');
+    }
     if(h.hp<=0||!h.cursor)continue;
     const {x,y,radius,ring,mark,blades}=h.cursor;
     if(radius){
@@ -648,6 +653,10 @@ export function draw(ctx,mini,terrain,battle,cam,ui){
         const a=s.time*4+i*Math.PI/3;
         ctx.save();ctx.translate(x+radius*Math.cos(a),y+radius*Math.sin(a));ctx.rotate(a);block(ctx,'#fff4ce',-3,-9,6,14);block(ctx,'#ff7e52',-5,5,10,3);ctx.restore();
       }
+    }
+    if(h.cursor.ion){
+      orb(x,y,10,'#184c95');orb(x,y,6,'#60edff');orb(x,y,3,'#ffffff');
+      for(let j=0;j<3;j++)orb(x+13*Math.cos(s.time*6+j*2.094),y+13*Math.sin(s.time*6+j*2.094),2,'#8bfbff');
     }
     if(mark)for(const k of [-1,1]){
       line(x+k*8,y,x+k*19,y,'#ffc342',3);line(x,y+k*8,x,y+k*19,'#ffc342',3);

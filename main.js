@@ -14,7 +14,7 @@ const emptyProfile=()=>({cores:0,clears:0,role:'hero',skin:'plain',owned:['hero'
 try{account=JSON.parse(sessionStorage.getItem('frontier-account'));}catch{}
 if(account)saveKey=guestKey+'-'+account.name;
 function applySlot(file){
- profile=file?.profile||emptyProfile();
+ profile=file?.profile||emptyProfile();modeUI();
  saved=file?.state?.status==='playing'?file.state:null;
  $('resume').disabled=!saved;
 }
@@ -127,6 +127,27 @@ function save(){
     notify('브라우저에서 진행 상황을 저장할 수 없습니다.');
   }
 }
+let easyMode=false;
+function modeUI(){
+  $('standard').textContent='노말 · 변이 '+(profile.clears+1);
+  $('beginner').textContent='김준혁용 모드 · 변이 '+((profile.easyClears||0)+1);
+  for(const id of ['standard','beginner'])$(id).setAttribute('aria-pressed',String((id==='beginner')===easyMode));
+  $('modeHint').textContent=easyMode?'초보 전용 · 45초 준비 · 공세 감소 · 본진과 벽 강화 · 변이만 별도 집계':'기본 난이도 · 협동은 방장이 모드를 선택합니다';
+  $('superHard').disabled=easyMode;
+  if(easyMode)$('superHard').checked=false;
+  $('hardNotice').hidden=easyMode;
+  if($('headline').textContent==='고아지키기')$('intro').textContent=easyMode?'45초 안에 본진을 지으세요. 시작 광물 500 · 본진과 방벽 체력 +50% · 공세 병력 약 35% 감소':'25초 안에 본진을 지으세요. 미니맵의 주황색 전초기지를 점령하고 가장 먼 붉은 본진을 파괴하세요.';
+  $('aiMode').textContent=easyMode?'김준혁용 모드':$('superHard').checked?'방 생성 시 슈퍼 하드 적용':'일반 작전';
+}
+function progressWin(rules){
+  const key=rules.beginner?'easyClears':'clears';
+  profile[key]=(profile[key]||0)+1;
+  modeUI();
+  return profile[key]+1;
+}
+$('standard').onclick=()=>{easyMode=false;modeUI()};
+$('beginner').onclick=()=>{easyMode=true;modeUI()};
+modeUI();
 skyline($('sunset'));
 $('trial').onclick=()=>$('brief').showModal();
 $('deploy').onclick=()=>{$('brief').close();begin(null,{...variant($('condition').value),starter:$('starter').checked});};
@@ -137,6 +158,7 @@ function begin(state,trial){
   cancelTouch();
   const rules={abyss:profile.owned.includes('pioneer'),relaxed:$('relaxed').checked,role:profile.role,pet:profile.pet,skin:profile.skin,clears:profile.clears};
   for(const name of challenges)rules[name]=$(name).checked;
+  if(easyMode)Object.assign(rules,{beginner:true,clears:profile.easyClears||0,relaxed:true,superHard:false});
   battle=new Battle(state,trial||rules);battle.state.rules.expedition=!trial;
   if(trial?.starter){
     const spot=battle.planSpot('core');
@@ -144,7 +166,7 @@ function begin(state,trial){
   }
   groups.clear();attackMove=false;
   terrain=terrainArt(battle.map);
-  if(!state&&!trial)startRun(battle.state);
+  if(!state&&!trial&&!rules.beginner)startRun(battle.state);
   camera=cameraFor(battle.state.hero,zoom,field.width,field.height);
   active=true;paused=false;speed=1;ui.overview=false;
   ui.place=battle.state.built?null:'core';ui.drag=null;ui.wallStart=null;ui.selected.clear();keys.clear();
@@ -153,7 +175,7 @@ function begin(state,trial){
   $('inspect').closest('aside').scrollTop=0;
   saveMark=battle.state.time;
   save();update();
-  notify(state?'저장한 작전을 이어갑니다.':trial?.starter?'본진 설치 완료 · 포탑과 채굴기를 지으세요.':'25초 안에 빈 땅을 클릭해 본진을 설치하세요.');
+  notify(state?'저장한 작전을 이어갑니다.':trial?.starter?'본진 설치 완료 · 포탑과 채굴기를 지으세요.':(rules.beginner?45:25)+'초 안에 빈 땅을 클릭해 본진을 설치하세요.');
 }
 $('start').onclick=()=>{
   if(saved&&!confirm('저장된 작전을 새 작전으로 덮어쓸까요?'))return;
@@ -167,7 +189,7 @@ $('menu').onclick=()=>{
   ui.place=null;ui.drag=null;ui.wallStart=null;
   $('overlay').hidden=false;
   $('headline').textContent='고아지키기';
-  $('intro').textContent='25초 안에 본진을 세우고 전초기지의 공세를 막으세요.';
+  modeUI();
   $('resume').disabled=!saved;
   update();
 };
@@ -691,7 +713,7 @@ function update(){
     }
   }else{$('summon').disabled=false;$('summon').dataset.ready='no';$('summon').hidden||=!active;}
   $('pause').textContent=paused?'계속':'일시정지';$('pause').disabled=!active||(online&&!host);
-  $('objective').textContent=!s.built?'25초 안에 빈 땅에 본진을 설치하세요.':s.bases.some(b=>b.type==='outpost')?'전초기지 '+s.bases.filter(b=>b.type==='outpost').length+'곳 생존 · 점령하면 해당 방향의 공세가 멈춥니다.':'동쪽 적 본진을 파괴하세요.';
+  $('objective').textContent=!s.built?(s.rules.beginner?45:25)+'초 안에 빈 땅에 본진을 설치하세요.':s.bases.some(b=>b.type==='outpost')?'전초기지 '+s.bases.filter(b=>b.type==='outpost').length+'곳 생존 · 점령하면 해당 방향의 공세가 멈춥니다.':'가장 먼 붉은 본진을 파괴하세요.';
   if(rest)$('objective').textContent=(s.wave%7===0?'주간 정비':'방어 성공')+' · '+countdown+'초 동안 기지를 정비하세요.';
   if(s.dark==null&&!s.rules.trial&&s.built&&!rest)$('objective').textContent='변이 '+((s.rules.clears||0)+1)+' · 전초기지 '+s.bases.filter(v=>v.type==='outpost').length+'곳 · 적 본진 피해 감소 '+Math.round(battle.shield()*100)+'%';
   if(s.dark!=null)$('objective').textContent='균열에서 오는 모든 적을 막으세요 · 10차 오메가 사탄';
@@ -811,14 +833,14 @@ function finish(){
   const bonus=challenges.filter(key=>s.rules[key]).length;
   const payout=hardReward(s)+Math.floor((wonRun?100:0)*(1+bonus*.25))+progress*4+Math.floor(s.kills/10);
   profile.cores+=payout;
-  if(wonRun)profile.clears++;
+  const nextRank=wonRun&&progressWin(s.rules);
   showBreach(s);
   save();active=false;keys.clear();ui.place=null;ui.drag=null;ui.wallStart=null;
   submitRun(battle.state);
   const won=battle.state.status==='won';
   $('headline').textContent=won?'잿빛 변경 확보':'작전 실패';
-  $('intro').textContent=s.hunted&&!won?'추격대에 포위됐습니다. 다음에는 25초 안에 본진을 지어 보세요.':battle.state.timeout?'25초 안에 본진을 설치하지 못했습니다. 새 작전에서 빈 땅을 클릭하세요.':won?'적 본진을 파괴했습니다. 방어선을 넘어 변경을 탈환했습니다.':'개척자 또는 본진을 잃었습니다. 새 작전에서 다른 위치에 기지를 세워 보세요.';
-  if(won)$('intro').textContent='붉은샛 탈환 · 다음 변이 '+(profile.clears+1)+'단계';
+  $('intro').textContent=s.hunted&&!won?'추격대에 포위됐습니다. 다음에는 제한 시간 안에 본진을 지어 보세요.':battle.state.timeout?'25초 안에 본진을 설치하지 못했습니다. 새 작전에서 빈 땅을 클릭하세요.':won?'적 본진을 파괴했습니다. 방어선을 넘어 변경을 탈환했습니다.':'개척자 또는 본진을 잃었습니다. 새 작전에서 다른 위치에 기지를 세워 보세요.';
+  if(won)$('intro').textContent='붉은샛 탈환 · 다음 변이 '+nextRank+'단계';
   $('intro').textContent+=' · 코어 +'+payout;
   $('resume').disabled=true;$('overlay').hidden=false;afterAction(s,payout);
   update();
@@ -982,6 +1004,15 @@ function accountUI(){
   $('reload').hidden=!API_ORIGIN;
   $('result').textContent=account?account.name+' · 다음 새 작전부터 기록됩니다.':'로그인 후 새 작전을 시작하세요.';
 }
+async function fetchWeekly(){
+ if(!API_ORIGIN||active||document.hidden)return;
+ try{
+   const [winner]=await api('rank',{mode:'weekly'});
+   $('weekName').textContent=winner?.name||'첫 기록 대기 중';
+   $('weekPoints').textContent=winner?winner.score.toLocaleString()+'점':'';
+ }catch{$('weekName').textContent='집계 연결 대기';$('weekPoints').textContent='';}
+}
+fetchWeekly();setInterval(fetchWeekly,60000);
 let rankMode='cores',rankRequest=0;
 function rankLine(v,unit='점'){
  const li=document.createElement('li'),score=document.createElement('b');if(v.pos)li.dataset.pos=v.pos;
@@ -1004,13 +1035,15 @@ $('reverse').onclick=()=>{$('reverse').setAttribute('aria-pressed',String($('rev
 async function rankings(){
  const request=++rankRequest,mode=rankMode;
  for(const button of document.querySelectorAll('#rankModes [data-mode]'))button.setAttribute('aria-pressed',button.dataset.mode===mode);
- $('scoreTitle').textContent={cores:'코어 순위',honors:'명예의 전당',solo:'솔로 순위',coop:'협동 순위'}[mode];
- $('scoreHint').textContent=mode==='cores'?'보유 코어 상위 100명':mode==='honors'?'솔로·협동 통합 · 시간 기록은 v1.9부터 집계':'승리 5,000점 + 방어 차수 × 100 + 처치 수';
+ $('scoreTitle').textContent={cores:'코어 순위',mutation:'최고 변이 · 노말',easyMutation:'최고 변이 · 김준혁용',honors:'명예의 전당',solo:'솔로 순위',coop:'협동 순위'}[mode];
+ const mutations=['mutation','easyMutation'].includes(mode);
+  $('scoreHint').textContent=mutations?'클리어한 최고 단계 · 상위 100명':mode==='cores'?'보유 코어 상위 100명':mode==='honors'?'솔로·협동 통합 · 시간 기록은 v1.9부터 집계':'승리 5,000점 + 방어 차수 × 100 + 처치 수';
  $('filtersRank').hidden=$('mineRank').hidden=true;
  $('leaders').replaceChildren();$('leaders').className=mode;
  $('scoreStatus').textContent='순위 불러오는 중…';
  try{
    const rows=await api('rank',{mode});
+   if(mode==='honors')rows[3]=(await api('rank',{mode:'mutation'}))[0];
    if(request!==rankRequest)return;
    $('scoreStatus').textContent='';
    if(mode==='cores'){
@@ -1019,15 +1052,15 @@ async function rankings(){
      listCores();return;
    }
    if(mode==='honors'){
-     ['고아의 왕','스피드스터','패배자'].forEach((title,i)=>{
+     ['고아의 왕','스피드스터','패배자','돌연변이'].forEach((title,i)=>{
        const row=rows[i],card=document.createElement('li'),head=document.createElement('strong'),val=document.createElement('span');
        head.textContent=title;
-       val.textContent=row?row.name+'　'+(i?Math.floor(row.score/60)+'분 '+row.score%60+'초':row.score.toLocaleString()+'점'):'기록 대기 중';
-       card.append(head,val,['최고 점수','최단 승리','최단 패배'][i]);$('leaders').append(card);
+       val.textContent=row?row.name+'　'+(i===3?row.score+'단계':i?Math.floor(row.score/60)+'분 '+row.score%60+'초':row.score.toLocaleString()+'점'):'기록 대기 중';
+       card.append(head,val,['최고 점수','최단 승리','최단 패배','노말 최고 변이 클리어'][i]);$('leaders').append(card);
      });return;
    }
    if(!rows.length)$('scoreStatus').textContent='아직 등록된 기록이 없습니다.';
-   rows.forEach(v=>rankLine(v));
+   rows.forEach((v,i)=>rankLine(mutations?{...v,pos:i+1}:v,mutations?'단계':'점'));
  }catch(error){if(request===rankRequest)$('scoreStatus').textContent=error.message;}
 }
 $('scores').onclick=()=>{$('ranking').showModal();rankings();};
@@ -1099,7 +1132,7 @@ function camp(){
   book.querySelector('summary').textContent=open?'심연 기록 · 전용 모듈 6 / 6 해금':'심연 기록 · 다크룸 10차 공세 승리 시 해금';
   book.querySelector('div').innerHTML=abyssGear.map(([id,tier,name,desc])=>'<p>'+glyph(id)+'<b>'+tier+' · '+name+'</b>　'+desc+'</p>').join('');
   companions();
-  $('wealth').textContent=profile.cores+' 코어 · '+profile.clears+'회 승리 · 다음 작전 변이 '+(profile.clears+1)+'단계 · 전초기지 '+frontCount(profile.clears)+'곳';
+  $('wealth').textContent=profile.cores+' 코어 · 노말 변이 '+(profile.clears+1)+' · 김준혁용 변이 '+((profile.easyClears||0)+1);
   $('shop').replaceChildren();
   for(const [id,name,slot,cost,description] of catalog){
     const owned=profile.owned.includes(id);
@@ -1256,7 +1289,7 @@ function receive(m){
  if(m.bye)return failure(m.bye);
  if(m.self){host=m.host;$('identity').textContent=m.self+(host?' · 방장':' · 대원');}
  if(m.room){
-   $('roomStatus').textContent=(m.superHard?'슈퍼 하드 · ':'일반 작전 · ')+(host?'두 명부터 시작할 수 있습니다.':'방장이 시작하면 전투에 참여합니다.');
+   $('roomStatus').textContent=(m.beginner?'김준혁용 모드 · ':m.superHard?'슈퍼 하드 · ':'일반 작전 · ')+(host?'두 명부터 시작할 수 있습니다.':'방장이 시작하면 전투에 참여합니다.');
    $('waiting').hidden=false;$('number').textContent=m.room;$('roster').textContent=m.names.join('\n');
    $('launch').hidden=!host;$('launch').disabled=m.names.length<2;
  }
@@ -1294,7 +1327,7 @@ function receive(m){
    closeForge();$('comms').close();
    $('menu').click();
    const win=m.state.status==='won',bonus=hardReward(battle.state)+(win?100:0)+4*(m.state.wave-(m.state.dark==null?m.state.unresolved.length:0))+Math.floor(m.state.kills/10);
-   if(win)profile.clears++;
+   const nextRank=win?progressWin(battle.state.rules):1+(battle.state.rules.beginner?profile.easyClears||0:profile.clears);
    showBreach(battle.state);
    profile.cores+=bonus;persist();afterAction(battle.state,bonus);
    $('headline').textContent=m.state.status==='won'?'협동 승리':'협동 종료';
@@ -1308,7 +1341,7 @@ async function joinRoom(code){
  try{
    await api('wake').catch(()=>api('rank'));if(socket!==attempt)return;
    const ws=socket=new WebSocket(API_ORIGIN.replace(/^http/,'ws')+'/coop');
-   ws.onopen=()=>{if(socket===ws)transmit('join',{abyss:profile.owned.includes('pioneer'),compact:1,stream:2,superHard:$('superHard').checked,pet:profile.pet,code,clears:profile.clears,role:$('role').value,token:account?.expired?undefined:account?.session});};
+   ws.onopen=()=>{if(socket===ws)transmit('join',{beginner:easyMode,easyClears:profile.easyClears||0,abyss:profile.owned.includes('pioneer'),compact:1,stream:2,superHard:$('superHard').checked,pet:profile.pet,code,clears:profile.clears,role:$('role').value,token:account?.expired?undefined:account?.session});};
    ws.onmessage=e=>{if(socket===ws)receive(JSON.parse(e.data));};
    ws.onclose=()=>{if(socket===ws)failure('연결이 끊겼습니다. 방을 다시 열어 주세요.');};
    setTimeout(()=>{if(ws===socket&&$('waiting').hidden&&!online)failure('연결 시간 초과 · 다시 시도하세요.');},20000);
@@ -1483,7 +1516,9 @@ function hatchFrame(now){
  const c=chamber;if(!c||!forge.open)return;
  const g=$('hatch').getContext('2d'),t=now/1000;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
- const age=c.result?(reduced?3:(now-c.start)/1000):0;
+ const stars=c.result?.pet?.stars||0;
+ const wait=stars===3?1.15:stars===2?.55:0;
+ const age=c.result?(reduced?3:(now-c.start)/1000-wait):0;
  const open=Math.min(1,Math.max(0,(age-.32)*3));
  const color=c.result&&age>.3?c.result.color:'#62efd9';
  const rect=(x,y,w,h,a)=>{g.fillStyle=a;g.fillRect(Math.round(x),Math.round(y),w,h)};
@@ -1514,6 +1549,25 @@ function hatchFrame(now){
    for(let k=0;k<5;k++)rect(8,-9+k*4,8,2,k>=4-c.pull*5?color:'#41576c');
    rect(4,15,11,3,'#63788b');rect(0,-6,7,12,'#162033');
    rect(0,-3,4,6,'#ffe0a2');g.restore();
+ }
+ if(wait&&!reduced){
+   if(age<.32){
+     const k=1-(.32-age)/(.32+wait);
+     for(let i=0;i<stars*10;i++){
+       const a=i*2.4+t*1.9,r=50*(1-k)+4;
+       rect(80+Math.cos(a)*r,42+Math.sin(a)*r,2,2,c.result.color);
+     }
+   }else if(!c.pulsed){
+     c.pulsed=true;
+     navigator.vibrate?.(stars===3?[80,55,100,55,170]:[45,35,75]);
+   }
+   if(stars===3&&open>0&&age<1.42){
+     g.globalAlpha=Math.max(0,1-(age-.32)/1.1);
+     for(let j=0;j<15;j++){
+       const a=j*2.4+t*.35;g.save();g.translate(80,42);g.rotate(a);rect(8,-1,69,2,'#ffcf59');g.restore();
+     }
+     g.globalAlpha=1;
+   }
  }
  if(open>0){
    if(!reduced&&age<1.65){

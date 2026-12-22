@@ -1,6 +1,6 @@
 import {assistWing} from './wing.js';
 import {throneStep,weather,siege,invasion,crossGate,nightSiege,bossStages} from './frontier.js';
-import {localTargets,inflict,slowFactor,shards,advance,volley,hostile,enemyFire} from './combat.js';
+import {localTargets,inflict,slowFactor,shards,advance,manualWeapons,volley,hostile,enemyFire} from './combat.js';
 import {nextStep} from './routes.js';
 import {citadelTiles,pactStats,curses,relics,loadouts,equipped,expansion,training,frontCount,arsenal,size,width,height,index,inMap,terrainAt,generateMap,buildings,tiles,modules,resources,combos,troops,dimensions,wildMap} from './data.js';
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -64,12 +64,26 @@ export class Battle {
       if(!s.rules.trial){
         const rank=options.clears||0;
         const extra=2*((options.players||1)-1);
-        const posts=[[width-18,height-8],[width-17,6],[4,height-11],[6,4],[width-6,height-10],[width-30,Math.floor(height/2)],[width-7,5]];
-        const placements=posts.slice(0,frontCount(rank)-2).concat([[46,11],[48,49],[65,18],[34,53],[76,42],[51,30]].slice(0,extra));
-        for(const [x,y] of placements){
-          slots.push([x+rand(3)-1,y+rand(3)-1]);
-          s.bases.push({id:-slots.length,type:'outpost'});
+        slots.length=0;
+        const count=frontCount(rank)+extra+1;
+        // Shuffle the entire interior. The first site is in the far quarter.
+        const candidates=[];
+        for(let y=3;y<height-3;y++)for(let x=3;x<width-3;x++){
+          if(Math.hypot(x-9,y-16)<17||s.drops.some(v=>distance(v,{x:center(x),y:center(y)})<96))continue;
+          candidates.push([x,y]);
         }
+        for(let i=candidates.length-1;i>0;i--){
+          const k=rand(i+1);
+          [candidates[i],candidates[k]]=[candidates[k],candidates[i]];
+        }
+        slots.push(candidates.find(([x])=>x>=width*.75));
+        for(const gap of [11,8,6])for(const pos of candidates){
+          if(slots.length===count)break;
+          if(slots.every(([x,y])=>Math.hypot(pos[0]-x,pos[1]-y)>=gap))slots.push(pos);
+        }
+        while(s.bases.length<count)s.bases.push({id:-s.bases.length-1,type:'outpost'});
+        s.randomSites=true;
+        if(options.beginner){s.ore+=200;s.next=120;s.deadline=45;}
         for(const base of s.bases){
           const main=base.id===-2;
           base.hp=base.maxHp=Math.round((main?5200:1450)*(1+.13*rank)*(1+.09*extra));
@@ -86,6 +100,7 @@ export class Battle {
           for(let v=Math.min(y,corridor);v<=Math.max(y,corridor);v++)this.map[index(x+1,v)]=0;
         }
       });
+      if(s.randomSites)this.locateCitadel(s.hero);
       for(let i=0;i<width/4;i++)s.drops.push({x:center(rand(width-2)+1),y:center(rand(height-2)+1),resource:['ore','wood','metal'][i%3]});
       s.drops=s.drops.filter((d,i)=>i<10||(distance(d,s.hero)>180&&!s.bases.some(base=>distance(base,d)<60)));
       for(const d of s.drops){
@@ -210,6 +225,12 @@ export class Battle {
     if(b.metal>s.metal)return '합금이 부족합니다';
     return s.ore<this.price(type)?'광물이 부족합니다':'';
   }
+  locateCitadel(home){
+    const bases=this.state.bases,main=bases.find(v=>v.id===-2);
+    if(!main||main.boss||!bases.length)return;
+    const far=bases.reduce((a,b)=>distance(a,home)>=distance(b,home)?a:b);
+    if(main!==far)[main.x,main.y,far.x,far.y]=[far.x,far.y,main.x,main.y];
+  }
   build(type,x,y){
     const error=this.canBuild(type,x,y);
     if(error)return error;
@@ -230,7 +251,11 @@ export class Battle {
       this.grid();return '';
     }
     s.buildings.push({owner:s.hero.id,id:s.id++,paid:price,type,x:center(x),y:center(y),hp:def.hp,maxHp:def.hp,level:1,cool:0,damage:0,queue:[]});
+    if(s.rules.beginner&&['core','wall'].includes(type)){
+      const u=s.buildings.at(-1);u.hp=u.maxHp=Math.ceil(u.maxHp*1.5);
+    }
     if(type==='core'){
+      if(s.randomSites)this.locateCitadel(s.buildings.at(-1));
       s.built=true;
       if(s.hero.role==='captain'){
         this.spawn(s.buildings.at(-1),'friends','guard');
@@ -602,23 +627,25 @@ export class Battle {
     const dx=Number(keys.has('arrowright'))-Number(keys.has('arrowleft'));
     const dy=Number(keys.has('arrowdown'))-Number(keys.has('arrowup'));
     const s=this.state,m=s.items;
-    if(!m.mark&&!m.pilot)delete hero.cursor;
-    if((m.mark||m.pilot)&&(dx||dy||hero.cursor)){
+    const guided=m.mark||m.pilot||m.siegeDial||m.ionKite;
+    if(!guided)delete hero.cursor;
+    if(guided&&(dx||dy||hero.cursor)){
       const p=hero.cursor??={x:hero.x,y:hero.y};
       const st=this.stats(),step=dt*235*(m.mark&&m.lens?1.4:1)/(Math.hypot(dx,dy)||1);
       p.x=clamp(p.x+dx*step,1,width*size-1);p.y=clamp(p.y+dy*step,1,height*size-1);
       const d=distance(p,hero);
       if(d>st.range){p.x=hero.x+(p.x-hero.x)*st.range/d;p.y=hero.y+(p.y-hero.y)*st.range/d;}
-      p.mark=!!m.mark;p.ring=!!(m.pilot&&m.ruby);p.blades=!!(m.pilot&&m.razor);
+      p.mark=!!(m.mark||m.siegeDial);p.ion=!!m.ionKite;p.ring=!!(m.pilot&&m.ruby);p.blades=!!(m.pilot&&m.razor);
       p.radius=m.pilot?19+(m.ruby?34:0)+(m.razor?12:0)+(m.giant?16:0):0;
       if(m.pilot&&!(hero.pulseAt>s.time)){
         hero.pulseAt=s.time+.21;
         for(const v of [...s.enemies,...s.bases])if(v.hp>0&&distance(p,v)<p.radius+9)this.damage(hero,v,st.damage*.56*m.pilot,true,'impact');
       }
     }
+    if(dx||dy)hero.aim=hero.cursor?Math.atan2(hero.cursor.y-hero.y,hero.cursor.x-hero.x):Math.atan2(dy,dx);
+    manualWeapons(this,dt,!!(dx||dy));
     hero.firing=!!(dx||dy);
     if(!hero.firing)return;
-    hero.aim=hero.cursor?Math.atan2(hero.cursor.y-hero.y,hero.cursor.x-hero.x):Math.atan2(dy,dx);
     if(hero.cool>0)return;
     hero.cool=1/this.stats().rate;
     volley(this);
@@ -819,7 +846,7 @@ export class Battle {
       s.pressure=pressure;s.lastHP=home?.hp;s.lastKills=s.kills;s.lastCount=0;
       s.unresolved.push(wave);
       const aid=openingAid(s),guests=s.others?.length||0;
-      const scale=pressure*(1+.55*guests)*(s.rules.double?2:1)*(1-aid*(s.rules.coop?.30:.20));
+      const scale=(s.rules.beginner?.65:1)*pressure*(1+.55*guests)*(s.rules.double?2:1)*(1-aid*(s.rules.coop?.30:.20));
       const surge=wave%4===0?6-3*aid:0;
       for(const base of s.bases){
         const flank=base.id<=-4;
@@ -872,7 +899,7 @@ export class Battle {
           if(unit.variant===3)unit.range+=65;
           unit.power+=Math.min(level,12);
         }
-        unit.hp=unit.maxHp=Math.round(unit.hp*(1+.11*(order.wave-1)+level*.07));
+        unit.hp=unit.maxHp=Math.round(unit.hp*(s.rules.beginner?.75:1)*(1+.11*(order.wave-1)+level*.07));
       }
       return false;
     });

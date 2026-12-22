@@ -8,8 +8,8 @@ function create(role,clears=0,wide=false){
  assert(!b.build('core',9,15));
  return b;
 }
-assert.equal(Object.keys(expansion).length,86);
-assert.equal(Object.keys(modules).length,168);
+assert.equal(Object.keys(expansion).length,89);
+assert.equal(Object.keys(modules).length,171);
 for(let i=0;i<40;i++){
  const rank=i%7,b=create('hero',rank,i%2===0),s=b.state;
  assert.equal(s.bases.length,frontCount(rank)+1);

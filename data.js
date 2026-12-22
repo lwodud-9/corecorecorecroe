@@ -317,6 +317,9 @@ combos.push(...[
 
 // Weapons use the same item pool, icon masks and save keys as ordinary modules.
 export const relics={
+ novaLance:['A','심홍 축전포','사격을 0.9초 유지하면 관통 광선 6연타. 계속 누르면 재충전. 다중 사격과 연동.','42663c18ff183c'],
+ siegeDial:['B','낙뢰 좌표기','사격 방향으로 조준점을 옮기고 떼면 0.45초 뒤 폭발. 재사용 0.75초.','81423c5a3c4281'],
+ ionKite:['A','이온 연','사격 방향으로 전기 구체를 조종. 구체와 나를 잇는 전선이 0.21초마다 피해를 줍니다.','182442bd422418'],
  doubleShot:['C','듀얼샷','기본 공격 2줄. 다른 다중 사격과 함께 쓰면 발사선 +1.','24246666662424'],
  tripleShot:['B','트리플샷','기본 공격 3줄. 다른 다중 사격과 함께 쓰면 발사선 +2.','18995a5a5a1818'],
  quadShot:['A','쿼드라샷','기본 공격 4줄. 다른 다중 사격과 함께 쓰면 발사선 +3.','aaeeeeaa444428'],

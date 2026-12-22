@@ -45,6 +45,30 @@ function ray(b,u,a,len,r,color,power,hostile=false,origin=u){
  }
  b.effects.push({kind:'beam',x:origin.x,y:origin.y,tx:origin.x+dx*len,ty:origin.y+dy*len,color,r,life:.18});
 }
+export function manualWeapons(b,dt,held){
+ const s=b.state,h=s.hero,m=s.items;
+ if(!m.novaLance&&!m.siegeDial&&!m.ionKite)return;
+ const st=b.stats(),p=h.cursor;
+ if(m.siegeDial&&p&&h.firing&&!held&&!(h.dialAt>s.time)&&b.shots.length<320){
+   h.dialAt=s.time+.75;
+   b.shots.push({x:p.x,y:p.y,dx:0,dy:0,impactTime:.45,warhead:true,r:8,color:'#ff9938',power:st.damage*3*m.siegeDial});
+ }
+ if(m.novaLance){
+   if(!h.burstLeft){
+     h.charge=held?Math.min(1,(h.charge||0)+dt/.9):0;
+     if(h.charge>=.99999){h.burstLeft=6;h.charge=0;h.lanceAt=s.time;h.lanceAim=h.aim;}
+   }
+   if(h.burstLeft&&s.time>=h.lanceAt){
+     h.burstLeft--;h.lanceAt=s.time+.09;
+     const lanes=1+(m.doubleShot?1:0)+(m.tripleShot?2:0)+(m.quadShot?3:0);
+     for(let j=0;j<lanes;j++)ray(b,h,h.lanceAim+(j-(lanes-1)/2)*.16,st.range*1.45,m.giant?16:9,'#ff2457',st.damage*m.novaLance*1.35);
+   }
+ }
+ if(m.ionKite&&p&&!(h.wireAt>s.time)){
+   h.wireAt=s.time+.21;
+   ray(b,h,Math.atan2(p.y-h.y,p.x-h.x),dist(p,h)+6,6,'#57eaff',st.damage*.75*m.ionKite);
+ }
+}
 export function volley(b){
  const s=b.state,h=s.hero,m=s.items,st=b.stats(),a=h.aim+(m.tilt?Math.sin(s.time*13)*.42:0)+(m.milkFog?(b.random()-.5)*1.22:0);
  const n=h.volley=(h.volley||0)+1;

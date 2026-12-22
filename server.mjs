@@ -39,8 +39,13 @@ function medal(name,won,seconds){
  const col=won?'win':'loss';
  db.prepare('INSERT INTO medals(name,'+col+') VALUES(?,?) ON CONFLICT(name) DO UPDATE SET '+col+'=min(coalesce('+col+',excluded.'+col+'),excluded.'+col+')').run(name,seconds);
 }
+db.exec('CREATE TABLE IF NOT EXISTS weekly(name TEXT PRIMARY KEY,week INTEGER,score INTEGER)');
+const koreaWeek=()=>Math.floor((Date.now()+9*3600000-4*86400000)/604800000);
+function weekly(name,score){
+ db.prepare('INSERT INTO weekly VALUES(?,?,?) ON CONFLICT(name) DO UPDATE SET week=excluded.week,score=CASE WHEN week=excluded.week THEN max(score,excluded.score) ELSE excluded.score END').run(name,koreaWeek(),score);
+}
 const server=createServer(async(req,res)=>{
-  if(req.method==='GET'&&['/','/index.html'].includes(req.url)){
+  if(req.method==='GET'&&['/'./index.html'].includes(req.url)){
     res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
     res.end(readFileSync(new URL('./index.html',import.meta.url),'utf8').replace(/const API_ORIGIN='[^']*';/,"const API_ORIGIN=location.origin;"));
     return;
@@ -62,9 +67,14 @@ const server=createServer(async(req,res)=>{
     const now=Date.now();
     if(req.url==='/wake')return send({ok:true});
     if(req.url==='/rank'){
-      const mode=['cores','honors','coop'].includes(data.mode)?data.mode:'solo';
+      const mode=['cores','honors','coop','mutation','easyMutation','weekly'].includes(data.mode)?data.mode:'solo';
       const me=db.prepare('SELECT name FROM sessions WHERE token=? AND expires>?').get(digest((req.headers.authorization||'').replace(/^Bearer /,'')),now)?.name||'';
       if(remote)return send(await record('rank',me,{mode}));
+      if(mode==='weekly')return send(db.prepare('SELECT name,score FROM weekly WHERE week=? ORDER BY score DESC,name LIMIT 1').all(koreaWeek()));
+      if(mode==='mutation'||mode==='easyMutation'){
+        const path=mode==='mutation'?'$.profile.clears':'$.profile.easyClears';
+        return send(db.prepare("SELECT name,json_extract(slot,?) AS score FROM slots WHERE score>0 ORDER BY score DESC,name LIMIT 100").all(path));
+      }
       if(mode==='cores'){
         const list=db.prepare("SELECT p.name, coalesce(json_extract(s.slot,'$.profile.cores'),0) AS score FROM players p LEFT JOIN slots s ON p.name=s.name ORDER BY score DESC,p.name").all().map((v,i)=>({...v,pos:i+1}));
         const mine=list.find(r=>r.name===me);
@@ -133,7 +143,7 @@ const server=createServer(async(req,res)=>{
       const write=req.url==='/save';
       if(write){
         const v=data.slot,p=v?.profile,s=v?.state;
-        if(!Number.isSafeInteger(data.rev)||!p||!Array.isArray(p.owned)||![p.clears,p.cores].every(n=>Number.isSafeInteger(n)&&n>=0)||s&&(![48,72,96].includes(s.cols)||s.rules?.coop||s.status!=='playing'||s.land?.length!==s.cols*s.cols*2/3))return fail('저장 형식 오류');
+        if(!Number.isSafeInteger(data.rev)||!p||!Array.isArray(p.owned)||![p.clears,p.cores,p.easyClears??0].every(n=>Number.isSafeInteger(n)&&n>=0)||s&&(![48,72,96].includes(s.cols)||s.rules?.coop||s.status!=='playing'||s.land?.length!==s.cols*s.cols*2/3))return fail('저장 형식 오류');
       }
       if(remote)return send(await record(write?'save':'load',user.name,data));
       const row=db.prepare('SELECT * FROM slots WHERE name=?').get(user.name);
@@ -185,7 +195,7 @@ const server=createServer(async(req,res)=>{
     try{
       db.prepare('UPDATE runs SET score=? WHERE id=?').run(score,id);
       db.prepare('UPDATE players SET score=max(score,?) WHERE name=?').run(score,user.name);
-      medal(user.name,won,seconds);db.exec('COMMIT');
+      weekly(user.name,score);medal(user.name,won,seconds);db.exec('COMMIT');
     }catch(error){db.exec('ROLLBACK');throw error;}
     send({score});
   }catch{fail('요청을 처리하지 못했습니다.');}
@@ -193,6 +203,6 @@ const server=createServer(async(req,res)=>{
 const party=rooms(server,allowed,t=>db.prepare('SELECT name FROM sessions WHERE token=? AND expires>?').get(digest(t),Date.now()),(name,score,won,seconds)=>{
  if(remote)record('coop',name,{score,won,seconds}).catch(()=>console.warn('co-op score unavailable'));
  else db.prepare('INSERT INTO coop_scores(name,score) VALUES(?,?) ON CONFLICT(name) DO UPDATE SET score=max(score,excluded.score)').run(name,score);
- if(!remote)medal(name,won,seconds);
+ if(!remote){weekly(name,score);medal(name,won,seconds);}
 });
 server.listen(Number(process.env.PORT||8787),'0.0.0.0');

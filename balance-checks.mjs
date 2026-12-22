@@ -6,6 +6,8 @@ const b=new Battle(),s=b.state,h=s.hero;
 b.map.fill(0);s.drops=[];s.ore=s.metal=s.wood=5000;
 assert(!b.build('core',9,15));
 const boss=s.bases.find(v=>v.id===-2),post=s.bases[0];
+// Keep unrelated outpost exclusion zones outside the boundary under test.
+s.bases.filter(v=>v!==boss).forEach((u,i)=>{u.x=144;u.y=144+i*96});b.grid();
 const x=boss.x>>5,y=boss.y>>5;
 h.x=boss.x-560;h.y=boss.y;b.reveal();
 for(const type of ['rail','turret','tesla','icegun','mortar']){
