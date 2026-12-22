@@ -585,3 +585,27 @@ aside section[hidden]{display:none!important}
 #leaders.mutation,#leaders.easyMutation{list-style:none;padding:0}
 #leaders.mutation li,#leaders.easyMutation li{display:flex;justify-content:space-between;background:#162637;padding:12px;margin:4px 0;border-left:3px solid #92ddca}
 #leaders.mutation b,#leaders.easyMutation b{color:#ffcf76}
+
+#lobbyExtras{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:7px 0}
+#lobbyExtras button{background:#182d39ed;color:#98f4e5;border:1px solid #468890;font-size:clamp(12px,1.1vw,16px);padding:8px 1px}
+#lobbyExtras #kitOpen{background:#411f31;color:#ffdfa3;border-color:#bd7b58}
+.snowBox{background:#101b2b;color:#e9f4ff;border:3px double #79cabf;width:min(640px,96vw);max-height:93dvh;overflow:auto;padding:clamp(10px,2vw,22px);font:15px/1.55 Ash,monospace}
+.snowBox::backdrop{background:#050817cf}
+.winterTop{display:flex;align-items:center;justify-content:space-between;gap:5px;color:#ffcd85;font-size:17px}
+#stamps{display:grid;grid-template-columns:repeat(auto-fit,minmax(63px,1fr));gap:6px;margin:18px 0}
+#stamps div{background:#1e2c40;padding:12px 0;text-align:center;white-space:pre-line;border-bottom:3px solid #335168;color:#d6ecff}
+#stamps .signed{background:#153d3e;color:#7cebd9}
+#stamps .today,#claimDay{background:#f3c679;color:#241c23}
+#winterFunds,#winterStatus{color:#ffdc89;margin:10px 0}
+#pickup{background:linear-gradient(125deg,#482235,#17243d);border-left:4px solid #ef966e;padding:12px}
+#pickup strong{color:#ffdc97}
+#wardrobe{display:grid;grid-template-columns:repeat(auto-fit,minmax(134px,1fr));gap:6px}
+#wardrobe button{white-space:normal;font-size:13px;padding:6px}
+#wardrobe button:disabled{opacity:.62}
+#wardrobe button[aria-pressed=true]{background:#194541;border-color:#86f8d9}
+#wardrobe canvas{display:block;margin:auto;width:50px;image-rendering:pixelated}
+#wardrobe small{display:block;line-height:1.5;color:#95d9eb}
+#scene{width:100%;display:block;image-rendering:pixelated;margin-top:12px}
+#sceneName{color:#ffe0a1;margin:10px 0 0}
+#narration{min-height:4.7em;white-space:pre-line;word-break:keep-all;margin:6px 0}
+@media(max-height:500px) and (orientation:landscape){#scene{width:49%;float:left;margin:14px 14px 10px 0}#storybook .winterTop{clear:both}}

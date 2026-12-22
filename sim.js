@@ -1,4 +1,4 @@
-import {assistWing} from './wing.js';
+import {winterKit,assistWing} from './wing.js';
 import {throneStep,weather,siege,invasion,crossGate,nightSiege,bossStages} from './frontier.js';
 import {localTargets,inflict,slowFactor,shards,advance,manualWeapons,volley,hostile,enemyFire} from './combat.js';
 import {nextStep} from './routes.js';
@@ -118,7 +118,7 @@ export class Battle {
       }
       for(let i=0;i<this.map.length;i++)if(!visited.has(i)&&[0,4,5].includes(this.map[i]))this.map[i]=2;
       this.specialist({role:options.role},s.items);
-      s.hero.skin=options.skin;s.hero.pet=options.pet;
+      s.hero.skin=options.skin;s.hero.pet=options.pet;s.hero.winter=options.winter;
       s.hero.abyss=!!options.abyss;
       s.hero.role=options.role||'hero';
       if(options.role==='chemist')s.pocket.push('알약');
@@ -269,6 +269,23 @@ export class Battle {
     this.effects.push({kind:'ring',x:center(x),y:center(y),life:.6});
     return '';
   }
+  wallQuote(ids){
+    const walls=this.state.buildings.filter(u=>u.type==='wall'&&u.hp>0&&u.level<3&&ids.has(u.id));
+    const price={cost:0,wood:0,metal:0};
+    for(const u of walls){
+      const one=this.upgradePrice(u);
+      for(const k in price)price[k]+=one[k];
+    }
+    return {walls,price};
+  }
+  improveWalls(rows){
+    if(!Array.isArray(rows)||!rows.length||rows.length>200||!rows.every(r=>Array.isArray(r)&&r.length===2&&Number.isSafeInteger(r[0])&&Number.isInteger(r[1])))return '방벽을 1~200칸 선택하세요';
+    const wanted=new Map(rows),{walls,price}=this.wallQuote(wanted);
+    if(walls.length!==rows.length||walls.some(u=>wanted.get(u.id)!==u.level))return '방벽 상태가 바뀌었습니다. 다시 선택하세요';
+    if(!this.canPay(price))return '강화 자원이 부족합니다';
+    for(const wall of walls)this.upgrade(wall);
+    return '방벽 '+walls.length+'칸 강화 완료';
+  }
   upgrade(b){
     const price=this.upgradePrice(b),{cost,wood,metal}=price;
     if(b.level>=3||!this.canPay(price))return false;
@@ -412,12 +429,15 @@ export class Battle {
   stats(){
     const m=this.state.items;
     const moving=this.state.hero.moving&&m.boots&&m.feather;
-    return pactStats(m,this.state.hero,{
+    const stats=pactStats(m,this.state.hero,{
       damage:(m.redOath?3:1)*(m.milkFog?.32:1)*(m.shortSun?1.8:1)*(m.duskCrown?2:1)*(23+5*(m.giant||0)+3*(m.needle||0)+8*(m.hammer||0)+5*Math.max(0,(m.echo||0)-1))*(this.state.hero.moving?1:1+.45*(m.static||0)),
       boost:1+.25*(m.crown||0),speed:133*(m.orbitSaw?.8:1)*(m.lastLight?.7:1)*(1+(this.state.hero.stridePlus||0)/100)*(this.state.effectsUntil.fast>this.state.time?1.5:1)*(1+.15*(m.boots||0)),
       rate:(m.milkFog?4:1)*(m.tilt?1.5:1)*(m.duskCrown?.7:1)*(1+(this.state.hero.haste||0)/100)*(this.state.hero.hp<this.state.hero.maxHp/2?1+.7*(m.reserve||0):1)*(this.state.effectsUntil.rapid>this.state.time?2:1)*(1+.35*(m.pulse||0)+(moving?.4:0)+(!this.state.hero.moving&&m.static&&m.pulse?.5:0))/.37,
       range:(m.riftEye?.75:1)*(m.shortSun?.6:1)*(210+(this.state.hero.reachPlus||0)+40*(m.needle||0)+(this.state.hero.role==='tracker'?90:0)+75*(m.lens||0)),velocity:320*(1+.25*(m.needle||0)+.3*(m.feather||0))
     });
+    const kit=winterKit[this.state.hero.winter];
+    if(kit&&!this.state.rules.trial)for(const k in kit.mods)stats[k]*=1+kit.mods[k]/100;
+    return stats;
   }
   reach(b){
     const m=this.state.items;
@@ -728,7 +748,7 @@ export class Battle {
     if(u.hp<(u.lastHealth??u.maxHp)-.001)u.lastWound=s.time;
     const resting=u.home&&!u.march&&distance(u,u.home)<65&&s.time-(u.lastWound??s.time)>4;
     if(u.hp<u.maxHp){
-      const rate=resting?.025:u.returning&&!u.march?.012:.001;
+      const rate=(resting?.025:u.returning&&!u.march?.012:.001)*.5;
       u.hp=Math.min(u.maxHp,u.hp+u.maxHp*rate*dt);
       u.regen=rate;
     }else u.regen=0;

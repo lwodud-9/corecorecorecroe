@@ -65,3 +65,41 @@ export function assistWing(b){
    hit(u,k===9?1:.65);left--;
  }
 }
+
+// Winter archive. Days are UTC epoch days shifted to Korea, independent of device timezone.
+export const koreaDay=ms=>Math.floor((ms+32400000)/86400000);
+export const winterOpen=ms=>ms>=Date.parse('2026-12-22T00:00:00+09:00')&&ms<Date.parse('2027-01-01T00:00:00+09:00');
+export const winterKit=[
+ ['소나무 활',4],['은방울',0,4],['털장화',0,0,5],['별빛 안경',0,0,0,7],['눈송이 깃',0,0,0,0,12],['난로 장갑',2,2],['산타 모자',2,0,2],
+ ['빙하 석궁',8],['종탑 태엽',0,8],['썰매 부츠',0,0,9],['서리 망원경',0,0,0,14],['혜성 촉',4,0,0,0,15],['호두까기 검',4,4],['순록 뿔',4,0,4],['유리 구슬',0,4,0,8],['겨울 망토',0,0,5,7],['선물 리본',0,4,4],
+ ['북극성 왕관',7,6],['백야의 창',9,0,0,9],['루돌프 엔진',0,8,7],['성야의 지팡이',6,0,0,10,14],['눈보라 날개',5,4,5]
+].map(([name,...values],id)=>{
+ const mods={},parts=[];
+ ['damage','rate','speed','range','velocity'].forEach((k,i)=>{
+   if(values[i]){mods[k]=values[i];parts.push(['공격력','공속','이속','사거리','탄속'][i]+' +'+values[i]+'%')}
+ });
+ return {id,name,mods,skill:parts.join(' · '),stars:id<7?1:id<17?2:3,kit:true};
+});
+export function winterAction(p,op,now,random=Math.random){
+ if(!p||!Number.isSafeInteger(p.cores))return {error:'저장 상태를 확인하세요'};
+ if(op==='claim'){
+   const day=koreaDay(now);
+   if(p.attended>=day)return {error:'오늘은 이미 출석했어요'};
+   const count=(p.stamps||0)%7+1,reward=count===7?150:50;
+   p.attended=day;p.stamps=count;p.cores+=reward;
+   return {reward};
+ }
+ const count=op==='one'?1:op==='ten'?10:0;
+ if(!count||!winterOpen(now))return {error:'크리스마스 픽업 기간이 아닙니다'};
+ if(p.cores<count*300)return {error:'코어가 부족합니다'};
+ const owned=p.winterOwned??=[],lot=[];
+ for(let i=0;i<count;i++){
+   const roll=random(),stars=roll<.75?1:roll<.99?2:3;
+   const group=winterKit.filter(g=>g.stars===stars);
+   const pet=group[Math.floor(random()*group.length)],duplicate=owned.includes(pet.id);
+   if(!duplicate)owned.push(pet.id);
+   p.cores-=duplicate?200:300;
+   lot.push({pet,duplicate});
+ }
+ return {lot};
+}

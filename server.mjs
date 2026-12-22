@@ -1,3 +1,4 @@
+import {winterAction} from './wing.js';
 import {rooms} from './rooms.mjs';
 import {readFileSync} from 'node:fs';
 import {createServer} from 'node:http';
@@ -65,7 +66,7 @@ const server=createServer(async(req,res)=>{
     for await(const chunk of req){body+=chunk;if(body.length>(req.url==='/save'?550000:req.url==='/send'?100000:2048))return fail('입력이 너무 깁니다.');}
     const data=JSON.parse(body);
     const now=Date.now();
-    if(req.url==='/wake')return send({ok:true});
+    if(req.url==='/wake')return send({ok:true,now});
     if(req.url==='/rank'){
       const mode=['cores','honors','coop','mutation','easyMutation','weekly'].includes(data.mode)?data.mode:'solo';
       const me=db.prepare('SELECT name FROM sessions WHERE token=? AND expires>?').get(digest((req.headers.authorization||'').replace(/^Bearer /,'')),now)?.name||'';
@@ -117,6 +118,18 @@ const server=createServer(async(req,res)=>{
     const auth=digest((req.headers.authorization||'').replace(/^Bearer /,''));
     const user=db.prepare('SELECT name FROM sessions WHERE token=? AND expires>?').get(auth,now);
     if(!user)return send({error:'세션이 만료됐습니다. 다시 로그인하세요.'},401);
+    if(req.url==='/winter'){
+      const row=remote?await record('load',user.name):db.prepare('SELECT rev,slot FROM slots WHERE name=?').get(user.name);
+      if(!row?.slot||data.rev!==row.rev)return fail('저장 기록이 변경됐습니다. 새로고침 후 다시 시도하세요');
+      const slot=remote?row.slot:JSON.parse(row.slot);
+      const result=winterAction(slot.profile,data.op,Date.now());
+      if(result.error)return fail(result.error);
+      const res=remote?await record('save',user.name,{rev:row.rev,slot}):
+        {rev:db.prepare('UPDATE slots SET slot=?,rev=rev+1 WHERE name=? AND rev=?').run(JSON.stringify(slot),user.name,row.rev).changes?row.rev+1:null};
+      if(res.rev==null)return fail('다른 기기에서 저장했습니다. 새로고침하세요');
+      if(res.bonus)slot.profile.cores+=res.bonus;
+      return send({...result,rev:res.rev,profile:slot.profile,now:Date.now()});
+    }
     if(req.url==='/manage'){
       if(!remote)return send({error:'온라인 전용 기능입니다.'},403);
       const {action,target,amount,request}=data;
