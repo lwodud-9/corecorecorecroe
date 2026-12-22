@@ -45,7 +45,7 @@ function weekly(name,score){
  db.prepare('INSERT INTO weekly VALUES(?,?,?) ON CONFLICT(name) DO UPDATE SET week=excluded.week,score=CASE WHEN week=excluded.week THEN max(score,excluded.score) ELSE excluded.score END').run(name,koreaWeek(),score);
 }
 const server=createServer(async(req,res)=>{
-  if(req.method==='GET'&&['/'./index.html'].includes(req.url)){
+  if(req.method==='GET'&&['/','/index.html'].includes(req.url)){
     res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
     res.end(readFileSync(new URL('./index.html',import.meta.url),'utf8').replace(/const API_ORIGIN='[^']*';/,"const API_ORIGIN=location.origin;"));
     return;
