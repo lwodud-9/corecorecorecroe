@@ -31,9 +31,20 @@ for(const clears of [0,3,4,5]){
  if(!clears)assert.equal(chief.maxHp,94000);
  assert(v.enemies.some(e=>e.wave===30&&e.boss&&!e.finalForm));
 }
+function clearMain(u){
+ const v=u.state;v.bases=[];tick(u);
+ if(v.rules.ultra){
+   assert(v.afterMask&&!v.portal);
+   tick(u);
+   const masks=v.enemies.filter(e=>e.boss==='flux'&&e.march);
+   assert.equal(masks.length,1);assert(masks[0].finalForm);
+   masks[0].hp=0;tick(u);
+ }else assert(!v.afterMask);
+ assert(v.portal);
+}
 for(const beginner of [true,false]){
  const u=init({beginner,ultra:!beginner,clears:4}),v=u.state;
- v.bases=[];tick(u);assert(v.portal);assert.equal(hardReward(v),0);
+ clearMain(u);assert.equal(hardReward(v),0);
  if(!beginner){u.chooseGate(false);assert(v.portal&&v.status==='playing');}
  u.chooseGate(true);
  for(let i=1;i<=10;i++){
@@ -46,12 +57,12 @@ for(const beginner of [true,false]){
  assert.equal(v.status,'won');assert(v.darkCleared);assert.equal(v.trueEnd,!beginner);
  assert.equal(creditsAllowed(v),!beginner);assert.equal(hardReward(v),beginner?0:20000);
  assert(awardBreach({owned:['hero']},v));
- const fail=init({beginner,ultra:!beginner});fail.state.bases=[];tick(fail);fail.chooseGate(true);fail.state.hero.hp=0;tick(fail);
+ const fail=init({beginner,ultra:!beginner});clearMain(fail);fail.chooseGate(true);fail.state.hero.hp=0;tick(fail);
  assert.equal(fail.state.status,beginner?'won':'lost');assert.equal(hardReward(fail.state),0);
 }
 const room={players:[0,1,2,3].map(index=>({index,name:'p'+index,keys:new Set(),role:'hero',ultra:!index,superHard:true}))};
 launch(room);const game=room.game,v=game.state;assert(v.rules.ultra&&!v.rules.superHard);
-v.wave=30;v.portal=true;game.chooseGate(false);assert(v.portal);game.chooseGate(true);
+v.wave=30;v.lastBossWave=30;clearMain(game);game.chooseGate(false);assert(v.portal);game.chooseGate(true);
 for(const p of room.players.slice(0,2))ballot(room,p,{wave:101});
 assert(v.vote.locked);v.next=0;tick(game);assert.equal(v.dark,1);
 console.log('Ultra and beginner routes passed');

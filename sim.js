@@ -1263,7 +1263,7 @@ export class Battle {
     }
     else if((s.rules.trial&&s.time>=300)||((!s.throne||s.throne.step==='defeated')&&!s.bases.some(u=>u.type==='enemycore')&&!s.enemies.some(v=>v.boss&&(v.wave===30||v.wave===35||v.march)))){
       if((s.rules.ultra||s.rules.superHard)&&(!core||core.hp<=0))s.status='lost';
-      else if(s.rules.superHard&&!s.afterMask){
+      else if((s.rules.superHard||s.rules.ultra)&&!s.afterMask){
         const origin=s.finalSite||s.throne||hero;
         const mask={id:s.id++,x:origin.x,y:origin.y,type:'heavy',speed:94,march:true,order:null};
         crownBoss(s,mask,true,'flux');mask.zone='최후의 추격';mask.cool=2;

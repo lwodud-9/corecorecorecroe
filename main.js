@@ -141,7 +141,7 @@ function modeUI(){
     $(id).disabled=easyMode||pickLevel(false)<3;
     if($(id).disabled)$(id).checked=false;
   }
-  if(!easyMode&&$('ultra').checked)$('modeHint').textContent='울트라 슈퍼 하드 · 다크룸 10차 방어 필수';
+  if(!easyMode&&$('ultra').checked)$('modeHint').textContent='울트라 슈퍼 하드 · 추가 천면인마와 다크룸 10차 필수';
   else if(!easyMode&&$('superHard').checked)$('modeHint').textContent='슈퍼 하드 · 추가 천면인마와 다크룸 10차 필수';
   $('hardNotice').hidden=easyMode;
   if($('headline').textContent==='고아지키기')$('intro').textContent=easyMode?'45초 안에 본진을 지으세요. 시작 광물 500 · 본진과 방벽 체력 +50% · 공세 병력 약 35% 감소':'25초 안에 본진을 지으세요. 미니맵의 주황색 전초기지를 점령하고 가장 먼 붉은 본진을 파괴하세요.';
@@ -772,7 +772,7 @@ function update(){
   if(s.afterMask&&s.dark==null){
     $('wave').textContent='최후의 추격';
     $('objective').textContent='추가 보스 천면인마를 쓰러뜨리고 다크룸으로 진입하세요.';
-    banner.hidden=false;banner.textContent='슈퍼 하드 · 천면인마 출현';
+    banner.hidden=false;banner.textContent=(s.rules.ultra?'울트라 슈퍼 하드':'슈퍼 하드')+' · 천면인마 출현';
     $('summon').hidden=$('defer').hidden=true;
   }else if(s.throne){
     const a=s.throne,stage=a.step;

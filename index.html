@@ -720,7 +720,7 @@ body #desk header{display:flex;justify-content:space-between;align-items:center;
 <p id="wealth"></p><details id="breachBook"><summary></summary><div></div></details><details id="hangar"><summary>동료 격납고　<span id="petQty"></span></summary><p>★ 75%　★★ 24%　★★★ 1%<br>한 마리만 동행 · 중복은 100코어 반환 · 다음 작전부터 적용</p><button id="petRoll">동료 영입 · 300코어</button><button id="tenPets">10회 영입 · 3,000코어</button><p id="petResult" role="status"></p><div id="pets"></div></details><h3>일반 작전 속도</h3><label><input type="checkbox" id="relaxed"> 느긋한 작전 · 공세 간격 1.5배</label><p>첫 공세 80초 → 120초. 설정은 다음 새 작전에 적용됩니다.</p><h3>챌린지</h3><p>다음 새 작전에 적용 · 하나당 승리 보상 +25%</p>
 <div id="modes"><label title="기지 분석으로 약한 방향에 증원 · 협동은 방장 설정 적용"><input type="checkbox" id="superHard">슈퍼 하드 · 노말 변이 4단계 이상<small>적응형 AI · 강화 공세 · 추가 천면인마 · 다크룸 10차 필수</small></label>
 <label id="ultraLabel"><input type="checkbox" id="ultra">울트라 슈퍼 하드　<b>+20,000 코어</b>
-<small>노말 변이 4단계 이상 · 적응형 AI · 일반 적 체력 ×1.5 · 자원 생산 −25%<br>보스 체력·재생률 ×2 · 공격 속도 ×1.3<br>5차마다 중간 보스 · 30차 최종 보스 침공<br>다크룸 10차까지 생존해야 승리 · 협동은 각자 지급</small></label><label><input type="checkbox" id="blind">내 체력 숨김</label><label><input type="checkbox" id="wide">광역 지도</label><label><input type="checkbox" id="elite">정예 증원</label><label><input type="checkbox" id="double">공세 병력 2배</label></div>
+<small>노말 변이 4단계 이상 · 적응형 AI · 일반 적 체력 ×1.5 · 자원 생산 −25%<br>보스 체력·재생률 ×2 · 공격 속도 ×1.3<br>5차마다 중간 보스 · 30차 최종 보스 침공 · 처치 후 천면인마 등장<br>다크룸 10차까지 생존해야 승리 · 협동은 각자 지급</small></label><label><input type="checkbox" id="blind">내 체력 숨김</label><label><input type="checkbox" id="wide">광역 지도</label><label><input type="checkbox" id="elite">정예 증원</label><label><input type="checkbox" id="double">공세 병력 2배</label></div>
 <h3>대원과 치장</h3><p>코어로 구매하면 다음 일반 작전에 바로 장착됩니다. 전초기지를 점령하면 적 본진의 피해 감소율이 낮아집니다. 승리마다 전초기지가 한 곳씩 추가되며 최대 8곳까지 늘어납니다.</p><div id="shop"></div></dialog>
 <dialog id="room">
 <button id="exitRoom">나가기</button><small>CO-OP　/　02 — 04</small>
@@ -3933,7 +3933,7 @@ class Battle {
     }
     else if((s.rules.trial&&s.time>=300)||((!s.throne||s.throne.step==='defeated')&&!s.bases.some(u=>u.type==='enemycore')&&!s.enemies.some(v=>v.boss&&(v.wave===30||v.wave===35||v.march)))){
       if((s.rules.ultra||s.rules.superHard)&&(!core||core.hp<=0))s.status='lost';
-      else if(s.rules.superHard&&!s.afterMask){
+      else if((s.rules.superHard||s.rules.ultra)&&!s.afterMask){
         const origin=s.finalSite||s.throne||hero;
         const mask={id:s.id++,x:origin.x,y:origin.y,type:'heavy',speed:94,march:true,order:null};
         crownBoss(s,mask,true,'flux');mask.zone='최후의 추격';mask.cool=2;
@@ -4310,9 +4310,9 @@ function actor(ctx,u){
   rect(trim,-6,-11-size,3,3);
   rect('#293544',-5,-9+dy*2,10,5);
   if(dy>=0)rect(u.chill>0?'#59dfff':visor,-4+dx*2,-8+dy*2,8,2);
-  if(u.type==='hero'||['raider','runner','heavy','caster','stalker','rotRush','rotSpit','forker'].includes(u.type)){
-    const ally=u.type==='hero',r=10+size,top=-19-size;
-    const skin=ally?'#f9d39e':u.type.startsWith('rot')?'#b3d07c':u.type==='caster'?'#c298d2':'#f49b89';
+  if(['raider','runner','heavy','caster','stalker','rotRush','rotSpit','forker'].includes(u.type)){
+    const r=10+size,top=-19-size;
+    const skin=u.type.startsWith('rot')?'#b3d07c':u.type==='caster'?'#c298d2':'#f49b89';
     rect(ink,-r,top+4,r*2,13+size);rect(ink,3-r,top+1,2*r-6,18+size);
     rect(ink,6-r,top,2*r-12,2);rect(armor,2-r,top+5,r*2-4,10+size);
     rect(trim,4-r,top+3,r*2-8,6);rect('#ffffff90',5-r,top+3,5,2);
@@ -4320,14 +4320,14 @@ function actor(ctx,u){
       rect(skin,2-r,top+7,2*r-4,8+size);rect(skin,4-r,-6,2*r-8,4);
       for(const k of [-1,1]){
         const x=k*4+dx-2;
-        rect('#241726',x,-11,4,ally?6:5);rect(ally?'#fffcda':'#ffdb63',x+1,-10,2,2);
-        if(!ally)rect(ink,x-k,-12,4,2);
-        rect(ally?'#f29b83':'#b44a53',k*6-1,-5,2,1);
+        rect('#241726',x,-11,4,5);rect('#ffdb63',x+1,-10,2,2);
+        rect(ink,x-k,-12,4,2);
+        rect('#b44a53',k*6-1,-5,2,1);
       }
-      rect(ink,-2,-4,4,ally?1:3);
-      if(!ally){rect('#fff4bd',-2,-4,1,2);rect('#fff4bd',1,-4,1,2);}
+      rect(ink,-2,-4,4,3);
+      {rect('#fff4bd',-2,-4,1,2);rect('#fff4bd',1,-4,1,2);}
     }
-    if(!ally)for(const k of [-1,1]){
+    for(const k of [-1,1]){
       rect(ink,k*(r-2)-2,top-3,5,9);rect(trim,k*(r-2)-1,top-2,3,6);
       rect(ink,k*(r-1)-1,top-5,3,4);
     }
@@ -5285,7 +5285,7 @@ function modeUI(){
     $(id).disabled=easyMode||pickLevel(false)<3;
     if($(id).disabled)$(id).checked=false;
   }
-  if(!easyMode&&$('ultra').checked)$('modeHint').textContent='울트라 슈퍼 하드 · 다크룸 10차 방어 필수';
+  if(!easyMode&&$('ultra').checked)$('modeHint').textContent='울트라 슈퍼 하드 · 추가 천면인마와 다크룸 10차 필수';
   else if(!easyMode&&$('superHard').checked)$('modeHint').textContent='슈퍼 하드 · 추가 천면인마와 다크룸 10차 필수';
   $('hardNotice').hidden=easyMode;
   if($('headline').textContent==='고아지키기')$('intro').textContent=easyMode?'45초 안에 본진을 지으세요. 시작 광물 500 · 본진과 방벽 체력 +50% · 공세 병력 약 35% 감소':'25초 안에 본진을 지으세요. 미니맵의 주황색 전초기지를 점령하고 가장 먼 붉은 본진을 파괴하세요.';
@@ -5916,7 +5916,7 @@ function update(){
   if(s.afterMask&&s.dark==null){
     $('wave').textContent='최후의 추격';
     $('objective').textContent='추가 보스 천면인마를 쓰러뜨리고 다크룸으로 진입하세요.';
-    banner.hidden=false;banner.textContent='슈퍼 하드 · 천면인마 출현';
+    banner.hidden=false;banner.textContent=(s.rules.ultra?'울트라 슈퍼 하드':'슈퍼 하드')+' · 천면인마 출현';
     $('summon').hidden=$('defer').hidden=true;
   }else if(s.throne){
     const a=s.throne,stage=a.step;
