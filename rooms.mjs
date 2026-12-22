@@ -44,7 +44,7 @@ export function launch(r){
  r.players.forEach((p,i)=>p.index=i);
  const [host,...guests]=r.players;
  const clears=Math.min(...r.players.map(p=>p.clears||0));
- const b=r.game=new Battle(null,{coop:true,beginner:!!host.beginner,relaxed:!!host.beginner,expedition:true,abyss:!!host.abyss,ultra:!!host.ultra&&!host.beginner,superHard:!!host.superHard&&!host.ultra,wide:true,players:r.players.length,clears,role:host.role,winter:host.winter}),s=b.state;
+ const b=r.game=new Battle(null,{coop:true,beginner:!!host.beginner,relaxed:!!host.beginner,expedition:true,abyss:!!host.abyss,ultra:!!host.ultra&&!host.beginner,superHard:!!host.superHard&&!host.beginner&&!host.ultra,wide:true,players:r.players.length,clears,role:host.role,winter:host.winter}),s=b.state;
  s.hero.tag=host.name;s.hero.pet=host.pet;host.hero=s.hero;s.others=[];
  s.freeMill=r.players.some(p=>p.role==='hero');
  const spot=b.planSpot('core');
@@ -190,7 +190,7 @@ function snapshot(r,p){
    if((s.landRev||0)!==(p.landRev||0)){state.land=land;p.landRev=s.landRev;}
    const reward=rewards[0];
    if(reward){reward.until??=s.time+2.6;if(reward.until<=s.time)rewards.shift();}
-   const view={...state,pending:pending.length?[1]:[],rewards:rewards.slice(0,1),suspended:!!r.paused};
+   const view={...state,queuedCount:pending.length,pending:pending.length?[1]:[],rewards:rewards.slice(0,1),suspended:!!r.paused};
    if(p.stream){
      for(const k of ['enemies','buildings','friends','bolts','bases','drops'])delete view[k];
      if(p.ready)for(const k of ['rules','metrics','seed','cols','deadline'])delete view[k];

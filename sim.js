@@ -48,6 +48,7 @@ export class Battle {
     const s=this.state;
     s.rules??=options;
     if(s.rules.beginner||s.rules.trial){s.rules.ultra=false;s.rules.superHard=false;}
+    else if(s.rules.ultra)s.rules.superHard=false;
     if(!saved&&options.relaxed&&!options.trial)s.next=120;
     s.bolts??=[];
     s.metrics??={queries:0,ms:0,nodes:0,steps:0,found:0,changes:0,frames:0,elapsed:0,spent:0};
@@ -845,7 +846,8 @@ export class Battle {
       this.waveItem();this.teamWave?.();
       if(s.items.convoy){s.ore+=this.share(75*s.items.convoy);s.metal+=this.share(12*s.items.convoy);if(s.items.squad)s.wood+=this.share(30);}
       const home=s.buildings.find(u=>u.type==='core');
-      let pressure=1;
+      const hard=s.rules.superHard&&!s.rules.ultra;
+      let pressure=hard?1.25:1;
       if(s.hero.role==='chemist')s.pocket.push('알약');
       if(s.hero.hp>0)this.healHero(s.hero,30*(s.items.spring||0));
       s.wood+=this.share(22*(s.items.spruce||0));
@@ -868,13 +870,21 @@ export class Battle {
       s.pressure=pressure;s.lastHP=home?.hp;s.lastKills=s.kills;s.lastCount=0;
       s.unresolved.push(wave);
       const aid=openingAid(s),guests=s.others?.length||0;
-      const scale=(s.rules.beginner?.65:1)*pressure*(1+.55*guests)*(s.rules.double?2:1)*(1-aid*(s.rules.coop?.30:.20));
+      // Concentrate Super Hard reinforcements in each push without raising
+      // the live actor cap. Later waves taper the bonus as party size rises.
+      const density=hard?1+(1-aid)*(.20-.03*guests):1-aid*(s.rules.coop?.30:.20);
+      const scale=(s.rules.beginner?.65:1)*pressure*(1+.55*guests)*(s.rules.double?2:1)*density;
+      const origin=home||s.hero;
+      const scouts=hard&&wave===1?s.bases.filter(v=>v.id<=-4&&v.hp>0)
+        .sort((a,b)=>distance(a,origin)-distance(b,origin)).slice(0,2):[];
+      const cadence=hard?.30:.45,regroup=hard?1:3;
       const surge=wave%4===0?6-3*aid:0;
       for(const base of s.bases){
         const flank=base.id<=-4;
-        if(flank&&wave<2)continue;
+        const scouting=flank&&wave===1;
+        if(scouting&&!scouts.includes(base))continue;
         const sizePerBase=s.rules.trial?2+wave:Math.min(s.rules.coop?24:40,3+wave*2+(base.id===-2?2:0)+surge);
-        const count=Math.round((base.id===s.counter?.id?1.45:1)*(flank?.52:1)*scale*sizePerBase);
+        const count=scouting?2:Math.round((base.id===s.counter?.id?1.45:1)*(flank?.52:1)*scale*sizePerBase);
         s.lastCount+=count;
         for(let i=0;i<count;i++){
           let type='raider';
@@ -892,7 +902,8 @@ export class Battle {
             if(wave>=12&&i%17===11)type='echoBot';
           }
           if(s.counter&&i%3===0)type=s.counter.type;
-          s.pending.push({wave,base:base.id,type,i,at:s.time+.45*i+(i>=Math.ceil(count/2)?3:0)});
+          if(scouting)type='runner';
+          s.pending.push({wave,base:base.id,type,i,at:s.time+cadence*i+(i>=Math.ceil(count/2)?regroup:0)});
         }
       }
     }

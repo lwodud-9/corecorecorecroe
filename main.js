@@ -731,8 +731,10 @@ function update(){
   if(rest)$('objective').textContent=(s.wave%7===0?'주간 정비':'방어 성공')+' · '+countdown+'초 동안 기지를 정비하세요.';
   if(s.dark==null&&!s.rules.trial&&s.built&&!rest)$('objective').textContent='변이 '+((s.rules.clears||0)+1)+' · 전초기지 '+s.bases.filter(v=>v.type==='outpost').length+'곳 · 적 본진 피해 감소 '+Math.round(battle.shield()*100)+'%';
   if(s.dark!=null)$('objective').textContent='균열에서 오는 모든 적을 막으세요 · 10차 오메가 사탄';
-  else if(s.counter)$('objective').textContent='슈퍼 하드 · '+s.counter.label;
+  else if(s.counter)$('objective').textContent=(s.rules.ultra?'울트라':'슈퍼 하드')+' · '+s.counter.label;
   if(s.rules.trial)$('objective').textContent='본진과 개척자를 지켜 5분간 생존하세요.';
+  if(s.rules.superHard&&s.dark==null&&s.unresolved.length&&!s.march&&!s.throne)
+    $('objective').textContent+=' · 출격 대기 '+(s.queuedCount??s.pending.length)+' / 전장 '+(s.enemyCount??s.enemies.length);
   $('build-info').textContent=ui.place?'· '+buildings[ui.place].name+(ui.place==='wall'?' 선택 · 드래그로 연속 설치':' 선택'):'';
   for(const button of $('build').children){
     const type=button.dataset.build;
