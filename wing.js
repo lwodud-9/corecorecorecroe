@@ -7,7 +7,7 @@ export const flock=[
  skill:['속사','갈래탄','냉각','발화','연쇄','관통','구체 확산','낙뢰','회전 폭발','삼중 광선'][kind]}));
 export function recruit(profile,random=Math.random){
  if(profile.cores<300)return null;
- const n=random(),stars=n<.75?1:n<.99?2:3,group=flock.filter(t=>t.stars===stars);
+ const n=random(),stars=n<.75?1:n<.99?2:3,group=flock.filter(t=>!t.exclusive&&t.stars===stars);
  const pet=group[Math.floor(random()*group.length)],owned=profile.pets??=[];
  const duplicate=owned.includes(pet.id);
  profile.cores-=duplicate?200:300;
@@ -23,6 +23,13 @@ export function pixelPet(c,id,x,y,t){
    const f=pet.kind%3,wing=Math.round(2*Math.sin(10*t));
    dot(k*8-3,-3+wing,6,5,ink);dot(k*8-2,-2+wing,4,3,a);
    dot(k*4-2,-8-f,4,5+f,ink);dot(k*4-1,-7-f,2,4,a);
+ }
+ if(pet.exclusive){
+   for(const k of [-1,1])for(let j=0;j<4;j++){
+     const a=k*(8+j*2)-1,d=-5-j*2+Math.round(2*Math.sin(t*5));
+     dot(a,d,3,9-j,ink);dot(a,d,2,7-j,j%2?'#cb96ff':pet.color);
+   }
+   dot(-6,-11,12,4,'#f8ad50');dot(-2,-14,4,6,'#fff3b4');
  }
  if(pet.stars===3){
    for(let k=0;k<8;k++)dot(Math.round(13*Math.cos(t+k*.785)),Math.round(10*Math.sin(t+k*.785)),2,2,a);
@@ -46,7 +53,7 @@ export function assistWing(b){
  const k=p.kind,t=b.nearest(h,s.enemies.concat(s.bases),165+32*p.stars);
  h.petAt=s.time+(t?(.98-.14*p.stars)*(k===0?.5:1):.18);
  if(!t)return;
- const power=[0,9,17,30][p.stars],radius=k===8?95:k===6?68:0;
+ const power=(p.exclusive?39:[0,9,17,30][p.stars])*(h.petBoost||100)/100,radius=k===8?95:k===6?68:0;
  const origin={x:h.x-22,y:h.y-18};
  const hit=(u,mul)=>{b.damage(h,u,mul*power,true,'impact');b.effects.push({kind:'beam',x:origin.x,y:origin.y,tx:u.x,ty:u.y,color:p.color,r:p.stars,life:.16})};
  hit(t,k===5||k===7?1.6:1);
@@ -82,6 +89,7 @@ export const winterKit=[
 });
 export function winterAction(p,op,now,random=Math.random){
  if(!p||!Number.isSafeInteger(p.cores))return {error:'저장 상태를 확인하세요'};
+ if(op&&typeof op==='object')return atelier(p,op,now);
  if(op==='claim'){
    const day=koreaDay(now);
    if(p.attended>=day)return {error:'오늘은 이미 출석했어요'};
@@ -95,11 +103,71 @@ export function winterAction(p,op,now,random=Math.random){
  const owned=p.winterOwned??=[],lot=[];
  for(let i=0;i<count;i++){
    const roll=random(),stars=roll<.75?1:roll<.99?2:3;
-   const group=winterKit.filter(g=>g.stars===stars);
+   const group=winterKit.filter(g=>!g.exclusive&&g.stars===stars);
    const pet=group[Math.floor(random()*group.length)],duplicate=owned.includes(pet.id);
    if(!duplicate)owned.push(pet.id);
    p.cores-=duplicate?200:300;
    lot.push({pet,duplicate});
  }
  return {lot};
+}
+
+// 3.0 Atelier. Numbered archive entries are never mixed into random pickup pools.
+flock.push({id:22,name:'황혼의 월식룡',kind:9,color:'#95ffef',stars:3,exclusive:true,skill:'월식 삼중 광선 · 최대 3명에게 기본 피해 39'});
+winterKit.push(
+ {id:22,name:'황혼의 면류관',kit:true,stars:3,exclusive:true,mods:{damage:10,rate:7},skill:'공격력 +10% · 공속 +7%'},
+ {id:23,name:'새벽빛 날개',kit:true,stars:3,exclusive:true,mods:{speed:12,range:14},skill:'이속 +12% · 사거리 +14%'});
+export const shopPacks={pet:[22],gear:[22,23]};
+export const benchInfo=(p,kind,id)=>{
+ const pet=kind==='pet',item=(pet?flock:winterKit)[id],key=kind+'-'+id;
+ if(!item||!Number.isInteger(id)||!['pet','gear'].includes(kind)||!(pet?p.pets:p.winterOwned)?.includes(id))return null;
+ const piece=p.smith?.[key],level=piece?.level||0;
+ return {key,item,slot:pet?'pet':'winter',level,power:piece?.power||100,cost:[0,100,600,1000][item.stars]*(level+1)};
+};
+export function outfit(p){
+ const result={};
+ for(const kind of ['pet','gear']){
+   const slot=kind==='pet'?'pet':'winter',entry=benchInfo(p,kind,p[slot]);
+   if(entry&&entry.level&&p.strong?.[kind]===entry.key)result[kind+'Boost']=entry.power;
+ }
+ return result;
+}
+export const errands=[
+ ['kills',20,'적 20기 처치',30],['kills',60,'적 60기 처치',50],['wave',3,'3차 공세 도달',30],
+ ['wave',6,'6차 공세 도달',50],['wall',5,'방벽 5개 유지',30],['gun',3,'포탑 3기 유지',40],
+ ['mine',2,'채굴기 2개 유지',40],['army',3,'부대원 3명 유지',40],['time',150,'150초 생존',40]
+];
+export function questBoard(p,day){
+ if(p.errands?.day===day)return p.errands;
+ let seed=day^0xb122;
+ const ids=[];
+ while(ids.length<3){
+   seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+   const n=Math.floor(seed/4294967296*errands.length);
+   if(!ids.some(i=>errands[i][0]===errands[n][0]))ids.push(n);
+ }
+ return p.errands={day,ids,best:{},taken:[]};
+}
+export function atelier(p,op,now){
+ const fail=error=>({error});
+ if(op.action==='claimTask'){
+   const q=questBoard(p,koreaDay(now)),i=op.id;
+   if(q.day!==op.day||!q.ids.includes(i)||q.taken.includes(i))return fail('이미 지급됐거나 만료된 의뢰입니다.');
+   const [stat,goal,,reward]=errands[i];
+   if(!(q.best[stat]>=goal))return fail('목표를 달성하세요.');
+   q.taken.push(i);p.cores+=reward;return {reward};
+ }
+ if(!['pet','gear'].includes(op.kind))return fail('종류 오류');
+ const {kind,id}=op;
+ if(op.action==='buyPack'){
+   const ids=shopPacks[kind],owned=p[kind==='pet'?'pets':'winterOwned']??=[];
+   if(ids.some(n=>owned.includes(n))||p.cores<15990)return fail('보유 중이거나 코어가 부족합니다.');
+   p.cores-=15990;owned.push(...ids);return {purchased:true};
+ }
+ const entry=benchInfo(p,kind,id);
+ if(op.action!=='strike'||!entry||entry.level>=4||entry.level!==op.level||p.cores<entry.cost)return fail('강화 조건을 확인하세요.');
+ const power=entry.power+(op.perfect===true?25:20);
+ p.cores-=entry.cost;(p.smith??={})[entry.key]={level:entry.level+1,power};
+ p[entry.slot]=id;(p.strong??={})[kind]=entry.key;
+ return {power};
 }

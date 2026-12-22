@@ -80,6 +80,18 @@ export function volley(b){
    b.shots.push({x:h.x,y:h.y,dx:Math.cos(angle),dy:Math.sin(angle),r:radius,color:crit?'#ffeb47':color,
      power:st.damage*mul*(crit?1+m.lucky:1),left:st.range,bounce:m.bounce||0,hits:[],travel:0,...opt});
  }
+ if(m.rustSeed&&n%3===0)shoot(a+.11,.56*m.rustSeed,{bounce:2,r:3,color:'#eb946b'});
+ if(m.tailFin&&h.moving&&n%2===0)shoot(a+Math.PI,.66*m.tailFin,{slowHit:true,color:'#59fff1'});
+ if(m.bitCrush&&n%5===0)ray(b,h,a,st.range,3,'#feca77',st.damage*m.bitCrush);
+ if(m.mintFuse&&n%4===0)for(const k of [-1,1])shoot(a-k*.23,.8*m.mintFuse,{x:h.x-k*28*Math.sin(a),y:h.y+k*28*Math.cos(a),ignite:true,color:'#5fffdc'});
+ if(m.sunLoop&&n%6===0)for(let i=0;i<6;i++)shoot(a+i*tau/6,.7*m.sunLoop,{bounce:1,color:'#ffbd50'});
+ if(m.amberJaw&&!h.moving&&n%3===0)shoot(a,1.6*m.amberJaw,{pierce:3,r:10,color:'#ff9252'});
+ if(m.ghostRail&&n%4===0)for(const k of [-1,1])ray(b,h,a,st.range*1.3,7,'#c38eff',st.damage*m.ghostRail*1.35,false,{x:h.x-19*k*Math.sin(a),y:h.y+19*k*Math.cos(a)});
+ if(m.polarFan&&n%5===0)for(let k=-3;k<=3;k++)shoot(a+k*.19,.94*m.polarFan,{slowHit:true,pierce:2,color:'#63deff'});
+ if(m.meteorVeil&&n%7===0)for(let k=-4;k<=4;k++)shoot(a,1.3*m.meteorVeil,{x:h.x-15*k*Math.sin(a),y:h.y+15*k*Math.cos(a),ignite:true,color:'#ff5081'});
+ if(m.coronaArc&&n%4===0)for(let i=0;i<8;i++)ray(b,h,a+n*.067+i*tau/8,st.range*1.3,8,'#ffda6a',st.damage*m.coronaArc*1.6);
+ if(m.jadeBloom&&n%5===0)for(let i=0;i<16;i++)shoot(a+i*tau/16,m.jadeBloom,{slowHit:true,bounce:2,color:'#83ffe0'});
+ if(m.novaJaw&&n%3===0)for(const k of [-1,0,1])shoot(a+k*.17,1.7*m.novaJaw,{r:12,pierce:4,ignite:true,color:'#ff535e'});
  if(h.role==='pioneer'&&n%6===0){
    const origin=h.lastRift||h;
    for(const u of [origin,h])shoot(a,1.25,{x:u.x,y:u.y,r:8,color:'#9affe9',pierce:3});

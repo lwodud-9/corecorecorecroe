@@ -1,5 +1,5 @@
 import {monarchs,crownBoss} from './frontier.js';
-import {winterKit,winterAction,winterOpen,koreaDay,flock,pixelPet,recruit} from './wing.js';
+import {benchInfo,outfit,questBoard,errands,shopPacks,winterKit,winterAction,winterOpen,koreaDay,flock,pixelPet,recruit} from './wing.js';
 import {decodeMotion} from './stream.js';
 import {variant,summary} from './study.js';
 import {tentArt,skyline} from './art.js';
@@ -12,7 +12,7 @@ const field=$('field'),ctx=field.getContext('2d'),mini=$('mini').getContext('2d'
 const guestKey='goa-frontier-v1';
 let saveKey=guestKey,account=null,revision=0,loadingCloud=false,uploading=false,pendingSlot=null;
 const emptyProfile=()=>({cores:0,clears:0,role:'hero',skin:'plain',owned:['hero','plain']});
-try{account=JSON.parse(sessionStorage.getItem('frontier-account'));}catch{}
+try{account=JSON.parse(sessionStorage.getItem('frontier-account')||localStorage.getItem('frontier-account'));}catch{}
 if(account)saveKey=guestKey+'-'+account.name;
 function applySlot(file){
  profile=file?.profile||emptyProfile();modeUI();
@@ -138,11 +138,11 @@ function modeUI(){
   for(const id of ['standard','beginner'])$(id).setAttribute('aria-pressed',String((id==='beginner')===easyMode));
   $('modeHint').textContent=easyMode?'초보 전용 · 45초 준비 · 공세 감소 · 본진과 벽 강화 · 변이만 별도 집계':'기본 난이도 · 협동은 방장이 모드를 선택합니다';
   for(const id of ['ultra','superHard']){
-    $(id).disabled=easyMode;
-    if(easyMode)$(id).checked=false;
+    $(id).disabled=easyMode||pickLevel(false)<3;
+    if($(id).disabled)$(id).checked=false;
   }
   if(!easyMode&&$('ultra').checked)$('modeHint').textContent='울트라 슈퍼 하드 · 다크룸 10차 방어 필수';
-  else if(!easyMode&&$('superHard').checked)$('modeHint').textContent='슈퍼 하드 · 적응형 AI';
+  else if(!easyMode&&$('superHard').checked)$('modeHint').textContent='슈퍼 하드 · 추가 천면인마와 다크룸 10차 필수';
   $('hardNotice').hidden=easyMode;
   if($('headline').textContent==='고아지키기')$('intro').textContent=easyMode?'45초 안에 본진을 지으세요. 시작 광물 500 · 본진과 방벽 체력 +50% · 공세 병력 약 35% 감소':'25초 안에 본진을 지으세요. 미니맵의 주황색 전초기지를 점령하고 가장 먼 붉은 본진을 파괴하세요.';
   $('aiMode').textContent=easyMode?'김준혁용 모드':$('ultra').checked?'울트라 슈퍼 하드 · 다크룸 필수':$('superHard').checked?'방 생성 시 슈퍼 하드 적용':'일반 작전';
@@ -165,9 +165,12 @@ $('deploy').onclick=()=>{$('brief').close();begin(null,{...variant($('condition'
 $('abort').onclick=()=>$('brief').close();
 $('tutorial').onclick=toggleGuide;
 function begin(state,trial,lab=false){
+  if(!trial&&!lab&&(state?(state.rules?.ultra||state.rules?.superHard):$('ultra').checked||$('superHard').checked)&&(state?.rules?.clears??pickLevel(false))<3){
+    $('intro').textContent='슈퍼 하드와 울트라는 노말 변이 4단계부터 참가할 수 있습니다.';return;
+  }
   markedPing='';
   cancelTouch();
-  const rules={abyss:profile.owned.includes('pioneer'),relaxed:$('relaxed').checked,role:profile.role,pet:profile.pet,winter:profile.winterOwned?.includes(profile.winter)?profile.winter:null,skin:profile.skin,clears:pickLevel(false)};
+  const rules={abyss:profile.owned.includes('pioneer'),relaxed:$('relaxed').checked,role:profile.role,...outfit(profile),pet:profile.pet,winter:profile.winterOwned?.includes(profile.winter)?profile.winter:null,skin:profile.skin,clears:pickLevel(false)};
   for(const name of challenges)rules[name]=$(name).checked;
   if(easyMode)Object.assign(rules,{beginner:true,clears:pickLevel(true),relaxed:true,superHard:false,ultra:false});
   if(lab)Object.assign(rules,{lab:true,superHard:false,ultra:false});
@@ -197,6 +200,7 @@ $('resume').onclick=()=>{if(saved)begin(saved);};
 $('menu').onclick=()=>{
   leaveRoom();
   cancelTouch();
+  if(active)countErrands(battle.state);
   save();active=false;paused=false;keys.clear();
   ui.place=null;ui.drag=null;ui.wallStart=null;
   $('overlay').hidden=false;
@@ -659,7 +663,7 @@ let lastInspect='';
 function update(){
   const s=battle.state;
   $('labControl').hidden=!active||!s.rules.lab;
-  if(active&&!s.rules.lab)rememberRun(s);
+  if(active&&!s.rules.lab){rememberRun(s);if(s.built&&s.time>=(s.questCheck||0)){countErrands(s);s.questCheck=s.time+.4;}}
   $('overlay').inert=active;
   document.body.classList.toggle('running',active);
   $('fab').hidden=$('odds').hidden=!!s.rules.trial;
@@ -765,7 +769,12 @@ function update(){
     button.disabled=!active||(type==='core'?s.built:!s.built)||(buildings[type].unique&&s.buildings.some(v=>v.type===type));
     button.classList.toggle('active',ui.place===type);
   }
-  if(s.throne){
+  if(s.afterMask&&s.dark==null){
+    $('wave').textContent='최후의 추격';
+    $('objective').textContent='추가 보스 천면인마를 쓰러뜨리고 다크룸으로 진입하세요.';
+    banner.hidden=false;banner.textContent='슈퍼 하드 · 천면인마 출현';
+    $('summon').hidden=$('defer').hidden=true;
+  }else if(s.throne){
     const a=s.throne,stage=a.step;
     const objective=stage==='seal'?'붉은샛 함락 · 맵 중앙의 마법진을 밟으세요':stage==='rising'?'봉인 해제 · 대식의 황제가 깨어납니다':stage==='defeated'?'남은 보스를 처치하세요':a.second?'Ⅱ · 끝없는 허기 · 황제의 머리를 파괴하세요':'Ⅰ · 양손을 파괴하고 머리 체력을 50%까지 낮추세요';
     $('objective').textContent=objective;
@@ -874,7 +883,7 @@ function finish(){
     update();return;
   }
   if(s.rules.lab){$('menu').click();return;}
-  rememberRun(s);
+  countErrands(s);rememberRun(s);
   const wonRun=s.status==='won';
   const progress=s.wave-(s.dark==null?s.unresolved.length:0);
   const bonus=challenges.filter(key=>s.rules[key]).length;
@@ -882,6 +891,7 @@ function finish(){
   profile.cores+=payout;
   const nextRank=wonRun&&progressWin(s.rules);
   showBreach(s);
+  if(active)countErrands(battle.state);
   save();active=false;keys.clear();ui.place=null;ui.drag=null;ui.wallStart=null;
   submitRun(battle.state);
   const won=battle.state.status==='won';
@@ -1028,7 +1038,7 @@ async function api(path,payload={}){
   const response=await fetch(API_ORIGIN+'/'+path,{method:'POST',headers,body:JSON.stringify(payload),signal:AbortSignal.timeout(85000)});
   const result=await response.json().catch(()=>{throw Error('서버가 응답하지 않습니다. 잠시 후 다시 시도하세요.');});
   if(response.status===401&&owner&&owner===account){
-    try{sessionStorage.removeItem('frontier-account');}catch{}
+    try{sessionStorage.removeItem('frontier-account');localStorage.removeItem('frontier-account');}catch{}
     loadingCloud=true;
     account.expired=true;
     statusCloud('세션 만료 · 기기에 저장 중 · 다시 로그인하세요');
@@ -1038,6 +1048,7 @@ async function api(path,payload={}){
   return result;
 }
 function accountUI(){
+  $('laboratory').hidden=!account?.admin||account.expired;
 
   $('manage').hidden=!account?.admin||account.expired;
   if($('manage').hidden){$('moderation').close();$('people').replaceChildren();}
@@ -1131,8 +1142,9 @@ $('auth').onsubmit=async event=>{
   for(const button of form.querySelectorAll('button'))button.disabled=true;
   form.dataset.busy='yes';$('result').textContent='계정 확인 중… 서버가 처음 깨어나는 데 시간이 걸릴 수 있어요.';
   try{
-    account=await api(event.submitter?.value||'login',{name,password});
-    try{sessionStorage.setItem('frontier-account',JSON.stringify(account));}catch{}
+    account=await api(event.submitter?.value||'login',{name,password,remember:$('keepLogin').checked});
+    try{sessionStorage.removeItem('frontier-account');localStorage.removeItem('frontier-account');
+    ($('keepLogin').checked?localStorage:sessionStorage).setItem('frontier-account',JSON.stringify(account));}catch{}
     saveKey=guestKey+'-'+account.name;pendingSlot=null;revision=0;
     $('secret').value='';await loadCloud();accountUI();
     if(loadingCloud&&!account.expired)$('result').textContent='로그인 완료 · 저장 동기화가 중단됐습니다. 다시 로그인하세요.';
@@ -1150,7 +1162,7 @@ $('logout').onclick=async()=>{
   account=null;saveKey=guestKey;pendingSlot=null;revision=0;loadingCloud=false;
   for(const id of ['start','camp','coop'])$(id).disabled=false;
   applySlot(JSON.parse(localStorage.getItem(guestKey)));statusCloud('손님 · 기기 저장');
-  try{sessionStorage.removeItem('frontier-account');}catch{}
+  try{sessionStorage.removeItem('frontier-account');localStorage.removeItem('frontier-account');}catch{}
   accountUI();
   try{await pending;}catch{$('result').textContent='이 기기에서 로그아웃했습니다. 서버 세션 만료 대기 중';}
 };
@@ -1386,7 +1398,7 @@ function receive(m){
  updateRevive();
  battle.shots=m.shots;battle.effects=m.effects;
  if(m.state.status!=='playing'){
-   rememberRun(battle.state);closeForge();$('comms').close();
+   countErrands(battle.state);rememberRun(battle.state);closeForge();$('comms').close();
    $('menu').click();
    const win=m.state.status==='won',bonus=hardReward(battle.state)+(win?100:0)+4*(m.state.wave-(m.state.dark==null?m.state.unresolved.length:0))+Math.floor(m.state.kills/10);
    const nextRank=win?progressWin(battle.state.rules):1+(battle.state.rules.beginner?profile.easyClears||0:profile.clears);
@@ -1403,7 +1415,7 @@ async function joinRoom(code){
  try{
    await api('wake').catch(()=>api('rank'));if(socket!==attempt)return;
    const ws=socket=new WebSocket(API_ORIGIN.replace(/^http/,'ws')+'/coop');
-   ws.onopen=()=>{if(socket===ws)transmit('join',{beginner:easyMode,easyClears:pickLevel(true),abyss:profile.owned.includes('pioneer'),compact:1,stream:2,ultra:$('ultra').checked,superHard:$('superHard').checked,pet:profile.pet,winter:profile.winterOwned?.includes(profile.winter)?profile.winter:null,code,clears:pickLevel(false),role:$('role').value,token:account?.expired?undefined:account?.session});};
+   ws.onopen=()=>{if(socket===ws)transmit('join',{beginner:easyMode,easyClears:pickLevel(true),abyss:profile.owned.includes('pioneer'),compact:1,stream:2,ultra:$('ultra').checked,superHard:$('superHard').checked,...outfit(profile),pet:profile.pet,winter:profile.winterOwned?.includes(profile.winter)?profile.winter:null,code,clears:pickLevel(false),role:$('role').value,token:account?.expired?undefined:account?.session});};
    ws.onmessage=e=>{if(socket===ws)receive(JSON.parse(e.data));};
    ws.onclose=()=>{if(socket===ws)failure('연결이 끊겼습니다. 방을 다시 열어 주세요.');};
    setTimeout(()=>{if(ws===socket&&$('waiting').hidden&&!online)failure('연결 시간 초과 · 다시 시도하세요.');},20000);
@@ -1558,7 +1570,7 @@ $('shelves').onclick=event=>{
 function companions(){
  const deck=$('pets');deck.replaceChildren();
  const owned=profile.pets||[];
- $('petQty').textContent=owned.length+' / 22 · '+(flock[profile.pet]?.name||'동행 없음');
+ $('petQty').textContent=owned.length+' / 23 · '+(flock[profile.pet]?.name||'동행 없음');
  $('tenPets').disabled=profile.cores<3000;
  $('petRoll').disabled=profile.cores<300;
  for(const p of flock){
@@ -1567,7 +1579,7 @@ function companions(){
    el.append(icon,'★'.repeat(p.stars)+' '+p.name,document.createElement('br'),p.skill);
    el.disabled=!owned.includes(p.id);
    el.setAttribute('aria-pressed',String(profile.pet===p.id));
-   el.onclick=()=>{profile.pet=profile.pet===p.id?null:p.id;persist();companions()};
+   el.onclick=()=>{if(profile.strong)delete profile.strong.pet;profile.pet=profile.pet===p.id?null:p.id;persist();companions()};
    deck.append(el);
  }
 }
@@ -1899,9 +1911,9 @@ function expeditionUI(s){
    if(!$('gateDialog').open){
      closeForge();keys.clear();
      for(const id of ['contract','market','comms','settings','guide'])$(id).close();
-     const required=!!s.rules.ultra,gate=$('gateDialog');
-     gate.querySelector('small').textContent=required?'울트라 슈퍼 하드　/　최종 관문':'본편 승리　/　숨겨진 경로 발견';
-     gate.querySelectorAll('p')[1].textContent=required?'10차까지 방어하면 +20,000 코어. 여기서 패배하면 작전 실패입니다.':(s.rules.beginner?'김준혁용 · 진엔딩 없이 일반 결말로 진행합니다. ':'')+'실패해도 본편 승리는 유지됩니다.';
+     const required=!!(s.rules.ultra||s.rules.superHard),gate=$('gateDialog');
+     gate.querySelector('small').textContent=required?(s.rules.ultra?'울트라 슈퍼 하드':'슈퍼 하드')+'　/　최종 관문':'본편 승리　/　숨겨진 경로 발견';
+     gate.querySelectorAll('p')[1].textContent=required?'10차까지 방어하면 +'+(s.rules.ultra?'20,000':'10,000')+' 코어. 여기서 패배하면 작전 실패입니다.':(s.rules.beginner?'김준혁용 · 진엔딩 없이 일반 결말로 진행합니다. ':'')+'실패해도 본편 승리는 유지됩니다.';
      $('homeward').hidden=required;
      $('gateWait').textContent=required?'방장이 균열 진입을 준비하고 있습니다':'방장이 진입 여부를 결정합니다';
      $('gateButtons').hidden=online&&!host;$('gateWait').hidden=!online||host;
@@ -1926,7 +1938,7 @@ function expeditionUI(s){
  screen.showModal();
 }
 function gateChoice(enter){
- if(!enter&&battle.state.rules.ultra)return;
+ if(!enter&&(battle.state.rules.ultra||battle.state.rules.superHard))return;
  if(online)return transmit('gate',{enter});
  battle.chooseGate(enter);$('gateDialog').close();
  if(enter){save();update();}else finish();
@@ -2096,6 +2108,7 @@ function drawKit(g,kit,x,y){
  '0180 0990 0ff0 7ffe 1ff8 0ff0 1998 0180 0300 0600 0c00 1800 3000 6000',
  '8001 c003 e007 f00f f99f 7ffe 3ffc 1ff8 7ffe 3ffc 1ff8 0ff0 0660 0240'
  ];
+ symbols.push('0180 03c0 8991 c993 ffff 7ffe 399c 3ffc 3ffc 1818 0810','8001 c003 e187 f3cf fbdf 7ffe 3ffc 1998 0ff0 03c0 0180');
  const mask=kit.id<7?masks[kit.id]:symbols[kit.id-7].split(' '),color=['#ee765e','#ffd45a','#76ddec','#b894ff','#9be4c1'][kit.id%5];
  g.save();g.translate(Math.round(x)-8,Math.round(y)-7);
  for(let i=0;i<mask.length;i++)for(let j=0;j<16;j++)if(parseInt(mask[i],16)&(32768>>j)){
@@ -2123,7 +2136,7 @@ function winterUI(){
  $('winterClose').disabled=winterBusy;
  $('kitOne').disabled=winterBusy||!live||profile.cores<300;
  $('kitTen').disabled=winterBusy||!live||profile.cores<3000;
- $('wearing').textContent=(live?'':'픽업 종료 · ')+owned.length+'/22　장착 중 · '+(winterKit[profile.winter]?.name||'없음')+'　|　한 개 선택 · 다음 새 작전부터 적용';
+ $('wearing').textContent=(live?'':'픽업 종료 · ')+owned.length+'/24　장착 중 · '+(winterKit[profile.winter]?.name||'없음')+'　|　한 개 선택 · 다음 새 작전부터 적용';
  $('wardrobe').replaceChildren();
  for(const g of winterKit){
    const el=document.createElement('button'),pic=document.createElement('canvas'),skill=document.createElement('small');
@@ -2134,7 +2147,7 @@ function winterUI(){
    el.append(pic,'★'.repeat(g.stars)+' '+g.name,skill,el.disabled?'미보유':profile.winter===g.id?'해제':'장착');
    el.onclick=()=>{
      if(account&&loadingCloud)return;
-     profile.winter=profile.winter===g.id?null:g.id;
+     if(profile.strong)delete profile.strong.gear;profile.winter=profile.winter===g.id?null:g.id;
      persist();winterUI();
    };
    $('wardrobe').append(el);
@@ -2331,7 +2344,9 @@ function journalView(foes=false){
 $('journal').onclick=()=>journalView();
 $('laboratory').onclick=async()=>{
  try{
-   if(active||online)return;
+   if(active||online||!account?.admin||account.expired)return;
+   const owner=account,reply=await api('lab');
+   if(owner!==account||!reply.allowed||active||online)return;
    begin(null,null,true);const b=battle,spot=b.planSpot('core');
    if(spot)b.build('core',spot.x,spot.y);
    b.state.ore=b.state.wood=b.state.metal=90000;b.state.next=1e8;
@@ -2339,7 +2354,7 @@ $('laboratory').onclick=async()=>{
  }catch(e){$('intro').textContent=e.message}
 };
 $('labControl').onclick=()=>{
- if(!active||online||!battle.state.rules.lab)return;
+ if(!active||online||!battle.state.rules.lab||!account?.admin||account.expired)return;
  keys.clear();const d=openDesk('실험실 · 저장과 보상 없음');
  for(const [label,list] of [['모듈',allGear],['보스',monarchs]]){
    const line=deskNode(d,'p'),sel=deskNode(line,'select');
@@ -2418,13 +2433,14 @@ async function tradeDesk(action='list',args={}){
      for(const i of [...(ids||[])].sort((a,b)=>b-a)){
        const token=kind+'-'+i,v=(kind==='pet'?flock:winterKit)[i];
        if(!v)continue;
-       if(i!==wear)sel.add(new Option(stock(kind,i),token));
+       const bound=v.exclusive||profile.smith?.[token];
+       if(i!==wear&&!bound)sel.add(new Option(stock(kind,i),token));
        const card=deskNode(inventory,'button',null,()=>{sel.value=token;sel.onchange()});
-       card.dataset.token=token;card.dataset.rarity=v.stars;card.disabled=i===wear;card.title=v.skill;
+       card.dataset.token=token;card.dataset.rarity=v.stars;card.disabled=i===wear||!!bound;card.title=v.skill;
        const pic=deskNode(card,'canvas');pic.width=36;pic.height=34;
        if(kind==='pet')pixelPet(pic.getContext('2d'),i,18,18,0);else drawKit(pic.getContext('2d'),v,18,17);
        deskNode(card,'b','★'.repeat(v.stars));deskNode(card,'span',v.name);
-       deskNode(card,'small',i===wear?'장착 중':kind==='pet'?'펫':'장비');
+       deskNode(card,'small',i===wear?'장착 중':bound?'귀속':kind==='pet'?'펫':'장비');
      }
    }
    if(!inventory.children.length)deskNode(inventory,'span','보관함이 비어 있습니다.');
@@ -2439,12 +2455,145 @@ async function tradeDesk(action='list',args={}){
    deskNode(d,'h3','거래 목록');
    if(!res.rows.length)deskNode(d,'p','아직 등록된 물건이 없습니다.');
    for(const row of res.rows){
-     const mine=row.seller===owner.name,line=deskNode(d,'div');line.className='saleRow';
+     const mine=row.seller===owner.name,line=deskNode(d,'div');line.className='listing';
+     const item=(row.kind==='pet'?flock:winterKit)[row.item];
+     line.dataset.rarity=item.stars;relicImage(line,item);
      const title=stock(row.kind,row.item)+' · '+row.price.toLocaleString()+' 코어';
-     deskNode(line,'span',title+'　'+row.seller);
+     const box=deskNode(line,'div');
+     deskNode(box,'b',stock(row.kind,row.item));deskNode(box,'small',item.skill);
+     deskNode(box,'small',row.seller+(mine?' · 내 매물':''));
+     deskNode(line,'strong','◆ '+row.price.toLocaleString());
      const label=mine?row.sold?'정산':'등록 취소':'구매';
      deskNode(line,'button',label,()=>{if(confirm(title+' · '+label+'할까요?'))tradeDesk(mine?'take':'buy',{id:row.id});});
    }
  }catch(e){status.textContent=e.message;deskNode(d,'button','목록 다시 확인',()=>tradeDesk());}
  finally{marketBusy=$('deskClose').disabled=false;}
+}
+
+// Lobby panels share one account transaction at a time.
+function countErrands(s){
+ if(s.rules.trial||s.rules.lab||!s.built)return;
+ const q=questBoard(profile,koreaDay(winterNow()));
+ for(const i of q.ids){
+   const [stat,goal]=errands[i];
+   if(q.best[stat]>=goal)continue;
+   const value=stat==='army'?s.friends.length:['mine','wall','gun'].includes(stat)?
+     s.buildings.filter(b=>b.hp>0&&(stat==='gun'?b.type!=='core'&&buildings[b.type]?.gun:b.type===stat)).length:s[stat];
+   q.best[stat]=Math.max(q.best[stat]||0,Math.min(goal,Math.floor(value||0)));
+ }
+}
+function relicImage(node,item){
+ const art=deskNode(node,'canvas');art.width=38;art.height=36;
+ if(item.kit)drawKit(art.getContext('2d'),item,19,19);
+ else pixelPet(art.getContext('2d'),item.id,19,18,0);
+ return art;
+}
+function atelierDesk(title){
+ const d=openDesk(title);
+ const head=deskNode(d,'div','◆ '+profile.cores.toLocaleString()+' 코어');head.className='workHead';
+ return d;
+}
+async function commitDesk(op,render){
+ if(marketBusy||winterBusy||active)return;
+ const root=$('deskBody');marketBusy=$('deskClose').disabled=root.inert=true;
+ try{
+   const result=await winterRun(op);
+   if(!result){deskNode(root,'p',$('winterStatus').textContent);return;}
+   render();
+   const message=result.power?(op.perfect?'정밀 타격':'강화 완료')+' · ×'+(result.power/100).toFixed(2):result.reward?'의뢰 완료 · +'+result.reward+' 코어':'구매 완료 · 대장간에서 장착하세요';
+   root.querySelector('.workHead').textContent=message+'　◆ '+profile.cores.toLocaleString();
+ }finally{marketBusy=$('deskClose').disabled=root.inert=false}
+}
+function questPanel(){
+ const d=atelierDesk('일일 의뢰'),q=questBoard(profile,koreaDay(winterNow()));
+ deskNode(d,'p','한국 시간 자정 갱신 · 오늘 한 판에서 달성한 최고 기록 · 협동은 팀 기준');
+ for(const id of q.ids){
+   const [stat,goal,name,amount]=errands[id],n=q.best[stat]||0,done=q.taken.includes(id);
+   const card=deskNode(d,'section');card.className='taskCard';
+   deskNode(card,'strong',name+'　'+n+' / '+goal);
+   const bar=deskNode(card,'progress');bar.max=goal;bar.value=n;
+   deskNode(card,'button',done?'수령 완료':'◆ '+amount+' 수령',()=>commitDesk({action:'claimTask',day:q.day,id},questPanel)).disabled=done||n<goal;
+ }
+}
+function debutShop(){
+ const d=atelierDesk('3.0 기념 상점');
+ deskNode(d,'p','확정 지급 · 각 1회 구매 · 계정 귀속 · 장비 한 칸, 펫 한 칸');
+ for(const kind of ['pet','gear']){
+   const card=deskNode(d,'section');card.className='offerCard';
+   deskNode(card,'b',kind==='pet'?'SSR　월식룡의 귀환':'SSR　황혼과 새벽 장비팩');
+   const ids=shopPacks[kind];
+   for(const id of ids){
+     const g=(kind==='pet'?flock:winterKit)[id],row=deskNode(card,'div');
+     relicImage(row,g);deskNode(row,'span',g.name+'　·　'+g.skill);
+   }
+   const sold=ids.some(id=>(kind==='pet'?profile.pets:profile.winterOwned)?.includes(id));
+   deskNode(card,'button',sold?'구매 완료':'◆ 15,990　구매',()=>{
+     if(confirm((kind==='pet'?'월식룡':'장비 2종')+' · 15,990 코어로 구매할까요?'))commitDesk({action:'buyPack',kind},debutShop);
+   }).disabled=sold||profile.cores<15990;
+ }
+ deskNode(d,'button','대장간으로',()=>benchPanel());
+}
+function benchPanel(kind='pet',id,enhanced=false){
+ const d=atelierDesk('보관함 · 대장간');
+ const tabs=deskNode(d,'div');tabs.className='benchTabs';
+ for(const k of ['pet','gear'])deskNode(tabs,'button',k==='pet'?'펫':'장비',()=>benchPanel(k)).setAttribute('aria-pressed',String(k===kind));
+ const ids=kind==='pet'?profile.pets:profile.winterOwned;
+ if(!ids?.length){deskNode(d,'p','보관 중인 '+(kind==='pet'?'펫':'장비')+'이 없습니다.');return;}
+ id??=ids[0];
+ const entry=benchInfo(profile,kind,id);if(!entry)return;
+ const {key,slot,item,level,power,cost}=entry;
+ const grid=deskNode(d,'div');grid.className='cargo';
+ for(const n of ids){
+   const it=benchInfo(profile,kind,n);if(!it)continue;
+   for(const plus of it.level?[false,true]:[false]){
+     const card=deskNode(grid,'button',null,()=>benchPanel(kind,n,plus));
+     card.dataset.rarity=it.item.stars;card.setAttribute('aria-pressed',String(id===n&&enhanced===plus));
+     relicImage(card,it.item);deskNode(card,'span',it.item.name);
+     const using=profile[slot]===n&&(profile.strong?.[kind]===it.key)===plus;
+     deskNode(card,'b',(plus?'+'+it.level:'원본')+(using?' · 장착':''));
+   }
+ }
+ const using=profile[slot]===id&&(profile.strong?.[kind]===key)===enhanced;
+ const stage=deskNode(d,'section');stage.className='smithStage';
+ deskNode(stage,'strong','★'.repeat(item.stars)+' '+item.name+'　×'+(enhanced?power/100:1).toFixed(2));
+ deskNode(stage,'p',item.skill);
+ deskNode(stage,'button',using?'장착 해제':'장착',()=>{
+   profile[slot]=using?null:id;(profile.strong??={})[kind]=enhanced&&!using?key:null;
+   persist();benchPanel(kind,id,enhanced);
+ });
+ if(!enhanced&&level){deskNode(stage,'button','강화본 +'+level+' 보기',()=>benchPanel(kind,id,true));return;}
+ if(level>=4){deskNode(stage,'b','　최대 강화 +4');return;}
+ deskNode(stage,'p','+'+level+' → +'+(level+1)+'　확정 +20%p · 금색 구간 +25%p　|　최대 ×2.00');
+ deskNode(stage,'small','원본 유지 · 강화본 자동 장착 · 강화한 종류는 거래 불가');
+ const line=deskNode(stage,'div');line.className='strikeBox';
+ const hammer=deskNode(line,'i');hammer.className='hammer';
+ const track=deskNode(line,'div');track.className='heat';const pointer=deskNode(track,'i');
+ const sweep=pointer.animate([{left:'0%'},{left:'98%'}],{duration:1100,iterations:Infinity,direction:'alternate'});
+ const hit=deskNode(line,'button','망치질　◆ '+cost.toLocaleString(),async()=>{
+   if(hit.disabled||marketBusy||winterBusy)return;
+   sweep.pause();const x=pointer.getBoundingClientRect(),bounds=track.getBoundingClientRect();
+   const perfect=Math.abs(x.left+x.width/2-bounds.left-bounds.width/2)<=bounds.width*.085;
+   marketBusy=$('deskClose').disabled=d.inert=hit.disabled=true;
+   hammer.animate([{transform:'rotate(-48deg)'},{transform:'rotate(24deg) translateY(8px)',offset:.45},{transform:'rotate(0deg)'}],420);
+   setTimeout(()=>{navigator.vibrate?.(40);for(let i=0;i<12;i++){
+     const spark=deskNode(line,'em');spark.animate([{opacity:1},{transform:'translate('+(i-6)*14+'px,'+(-20-i%5*10)+'px)',opacity:0}],340).onfinish=()=>spark.remove();
+   }},175);
+   await new Promise(f=>setTimeout(f,490));marketBusy=$('deskClose').disabled=d.inert=false;
+   await commitDesk({action:'strike',kind,id,level,perfect},()=>benchPanel(kind,id,true));
+   if(hit.isConnected){hit.disabled=false;sweep.play();}
+ });
+ hit.disabled=profile.cores<cost;
+}
+$('workshop').onclick=()=>benchPanel();
+$('quests').onclick=()=>questPanel();
+$('launchShop').onclick=()=>debutShop();
+for(const [id,pixels] of Object.entries({
+ daily:'427effa581917e',kitOpen:'245a7eff187e7e',tale:'0066ffdbdbff66',workshop:'3c7efe1c183060',
+ quests:'183c7e5a667e3c',launchShop:'24995a3c7e3c18',laboratory:'3c181824427e3c',
+ start:'40607078706040',camp:'183c7edb18183c',tutorial:'3c420c18180018',resume:'66666666666666',
+ scores:'187e7e7edbdbdb',coop:'24662400fefe66',rank:'183c3c187e7eff'
+})){
+ const btn=$(id);if(!btn)continue;
+ const url='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 7" shape-rendering="crispEdges"><path fill="'+(id==='launchShop'||id==='start'?'#ae4b27':'#80e6d9')+'" d="'+Array.from({length:56},(_,i)=>parseInt(pixels.slice((i>>3)*2,(i>>3)*2+2),16)&(128>>(i%8))?'M'+i%8+' '+(i>>3)+'h1v1h-1Z':'').join('')+'"/></svg>');
+ btn.classList.add('badgeIcon');btn.style.setProperty('--badge','url("'+url+'")');
 }

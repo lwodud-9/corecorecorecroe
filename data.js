@@ -489,5 +489,22 @@ export const creditsAllowed=s=>!!s.trueEnd&&!s.rules.beginner&&(s.rules.clears||
 export function hardReward(s){
  if(s.status!=='won'||s.rules.trial||s.rules.beginner)return 0;
  if(s.rules.ultra)return s.darkCleared&&s.dark===10?20000:0;
- return s.rules.superHard?10000:0;
+ return s.rules.superHard&&s.darkCleared&&s.dark===10&&s.afterMask?10000:0;
+}
+
+for(const [key,tier,name,desc,icon] of [
+ ['rustSeed','D','녹슨 씨앗','세 발마다 작게 튕기는 탄환 한 발','083c7e3c181c08'],
+ ['tailFin','D','꼬리 지느러미','이동하면서 두 번 쏠 때마다 후방으로 냉각탄','42665a3c180818'],
+ ['bitCrush','D','점멸 핀','5회마다 전방으로 가느다란 관통 광선','040c1e3c783010'],
+ ['mintFuse','C','박하 도화선','4회마다 양옆에서 중앙을 향해 화염탄 사격','4281245a241818'],
+ ['sunLoop','C','태양 고리','6회마다 여섯 방향으로 도탄 발사','183c42db423c18'],
+ ['amberJaw','C','호박 송곳니','정지 사격 3회 주기로 거대 관통탄','81c3e766243c18'],
+ ['ghostRail','B','유령 철로','4회마다 좌우 평행 광선 발사','66663cff3c6666'],
+ ['polarFan','B','북풍 부채','5회마다 부채꼴로 냉각 관통탄 7발','5492aa7c381008'],
+ ['meteorVeil','B','홍련의 장막','7회마다 전방에 일렬로 화염탄 9발','18247eff665a24'],
+ ['coronaArc','A','개기일식','4회마다 회전하는 8방향 광선','5a24c399c3245a'],
+ ['jadeBloom','A','비취 개화','5회마다 16방향 냉각 도탄','18995aff5a9918'],
+ ['novaJaw','A','초신성 파쇄기','3회마다 불타는 대형 관통탄 세 발','42a5db7e3c6618']
+]){
+ arsenal[key]=expansion[key]=[tier,name,desc,icon];modules[key]={tier,name,desc};
 }

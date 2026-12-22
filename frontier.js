@@ -184,7 +184,7 @@ export function invasion(b){
 // intact so survival scores and mutation progress cannot be counted twice.
 const nightOrder=['ram','eye','wasp','abyss','dawn','heart','flux','eclipse','umbra','omega'];
 export function crossGate(b,enter){
- const s=b.state;if(!s.portal||s.rules.ultra&&!enter)return;
+ const s=b.state;if(!s.portal||(s.rules.ultra||s.rules.superHard)&&!enter)return;
  s.portal=false;
  if(!enter){s.status='won';return;}
  s.throne=null;s.dark=0;s.march=false;s.bases=[];s.unresolved=[];s.pending=[];s.enemies=[];s.bolts=[];

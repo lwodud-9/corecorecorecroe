@@ -12,7 +12,8 @@ Battle.prototype.tick=function(...args){
  if(s.time>.7&&transferred&&!rescued&&!s.hero.rescues){
    s.others[0].hp=0;s.others[0].x=s.hero.x;s.others[0].y=s.hero.y;
  }
- if(rescued&&pinged&&!entered&&s.dark==null){this.random=()=>.3;s.bases=[];}
+ if(rescued&&pinged&&!entered&&s.dark==null){this.random=()=>.3;s.bases=[];
+    if(s.afterMask){const mask=s.enemies.find(e=>e.boss==='flux');if(mask)mask.hp=0;}}
  if(s.dark!=null){
    entered=true;
    if(s.vote?.locked)s.next=0;
@@ -49,7 +50,7 @@ server.listen(0,'127.0.0.1',()=>{
      if(!code&&s.portal)send('gate',{enter:true});
      if(code&&s.dark!=null&&s.vote&&!s.vote.locked)send('summon',{wave:s.vote.wave,accept:true});
      if(s.status==='won'){
-       assert(s.trueEnd&&s.dark===10);
+       assert(s.afterMask&&s.trueEnd&&s.dark===10);
        if(++wins===2){clearTimeout(timeout);clients.forEach(c=>c.close());server.close();console.log('2 clients · transfer, rescue, ping, ten ballots + ending OK');}
      }
    });

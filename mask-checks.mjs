@@ -19,7 +19,7 @@ for(const players of [1,2,3,4]){
  hostile(b,f,h,wind/bossTempo(players)-.01);assert(f.wind);
  hostile(b,f,h,.02);assert(!f.wind);assert.equal(s.bolts.length,24);
  assert.equal(hardReward({...s,status:'won'}),0);s.rules.superHard=true;
- assert.equal(hardReward({...s,status:'won'}),10000);assert.equal(hardReward({...s,status:'lost'}),0);
+ assert.equal(hardReward({...s,status:'won'}),0);assert.equal(hardReward({...s,status:'won',afterMask:true,darkCleared:true,dark:10}),10000);assert.equal(hardReward({...s,status:'lost'}),0);
 }
 for(const phase of [1,2]){
  const {b,s,f,h}=fixture();f.stage=phase;

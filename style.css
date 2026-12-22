@@ -663,3 +663,25 @@ body #desk header{display:flex;justify-content:space-between;align-items:center;
  #overlay .dialog{max-height:calc(100dvh - 106px)}
  #chatBody{max-height:50dvh;overflow:auto}
 }
+#lobbyExtras{grid-template-columns:repeat(3,1fr)}
+#lobbyExtras #launchShop{background:linear-gradient(105deg,#ffb957,#ffe0a8);border-color:#ffe887;color:#371738}
+.badgeIcon:before{content:'';display:inline-block;width:1.05em;height:1em;background:var(--badge) center/contain no-repeat;vertical-align:-.12em;margin-right:.38em;filter:drop-shadow(0 2px #09091866)}
+#deskBody .workHead{font-size:17px;color:#ffe69b;margin:10px 0}
+.offerCard,.taskCard,.listing,.smithStage{padding:14px;background:linear-gradient(110deg,#1d3341,#14192b);margin:10px 0;border:1px solid #426178;border-left:4px solid #81dcca}
+.offerCard{background:radial-gradient(ellipse at 15% 100%,#59314d,transparent 65%),linear-gradient(130deg,#342143,#141625);border:2px solid #ce995b}
+.offerCard b,.offerCard button,.listing strong{color:#ffda84}
+.offerCard>div,.listing,.benchTabs,.taskCard{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.offerCard>div span,.listing>div{flex:1;min-width:125px;overflow-wrap:anywhere}
+.listing canvas,.offerCard canvas{width:65px;image-rendering:pixelated;filter:drop-shadow(0 0 8px #f3be7244)}
+.listing[data-rarity="3"]{background:linear-gradient(110deg,#493122,#1e202c);border-color:#ffc85a}
+.listing[data-rarity="2"]{border-color:#bd95fa;background:linear-gradient(120deg,#3d2e57,#151c29)}
+.listing small,.smithStage small{display:block;color:#afd0dc;margin-top:5px}
+.taskCard progress{flex:1;min-width:80px;max-width:100%;accent-color:#7bf9ce}
+.strikeBox{position:relative;display:grid;gap:10px;justify-items:center;padding-top:12px}
+.hammer{position:relative;width:7px;height:36px;background:#ca8050;box-shadow:inset 3px 0 #f7c580,0 0 0 2px #0a1020;transform-origin:bottom}
+.hammer:before{content:'';position:absolute;left:-15px;top:0;width:38px;height:18px;background:linear-gradient(#fff9d4 20%,#a7b8d5 20% 75%,#656b86 75%);box-shadow:0 0 0 3px #111528}
+.strikeBox em{position:absolute;left:50%;top:52px;width:5px;height:5px;background:#ffde60}
+.heat{width:90%;height:14px;position:relative;background:linear-gradient(90deg,#874959,#dd7a3b 41.5%,#ffe156 41.5% 58.5%,#dd7a3b 58.5%,#874959);border:2px solid #0b1621}
+.heat i{position:absolute;width:2%;height:20px;top:-5px;background:white;box-shadow:0 0 4px black}
+#auth #keepLogin{width:auto}
+@media(max-width:550px){.modal-actions button.badgeIcon{padding:7px 4px;font-size:13px}.listing canvas{width:49px}.listing>div{min-width:110px}.listing strong{font-size:14px}.taskCard progress{width:100%;flex:auto}}

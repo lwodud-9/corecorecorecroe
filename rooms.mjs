@@ -45,14 +45,14 @@ export function launch(r){
  const [host,...guests]=r.players;
  const clears=Math.min(...r.players.map(p=>p.clears||0));
  const b=r.game=new Battle(null,{coop:true,beginner:!!host.beginner,relaxed:!!host.beginner,expedition:true,abyss:!!host.abyss,ultra:!!host.ultra&&!host.beginner,superHard:!!host.superHard&&!host.beginner&&!host.ultra,wide:true,players:r.players.length,clears,role:host.role,winter:host.winter}),s=b.state;
- s.hero.tag=host.name;s.hero.pet=host.pet;host.hero=s.hero;s.others=[];
+ s.hero.gearBoost=host.gearBoost;s.hero.petBoost=host.petBoost;s.hero.tag=host.name;s.hero.pet=host.pet;host.hero=s.hero;s.others=[];
  s.freeMill=r.players.some(p=>p.role==='hero');
  const spot=b.planSpot('core');
  b.build('core',spot.x,spot.y);
  s.ore+=80*guests.length;
  for(const p of guests){
    const role=p.role,hp=role==='warden'?150:100;
-   const h=p.hero={...host.hero,abyss:!!p.abyss,pet:p.pet,winter:p.winter,role,hp,maxHp:hp,id:1000000+p.index,tag:p.name,revive:role==='warden'?1:0};
+   const h=p.hero={...host.hero,gearBoost:p.gearBoost,petBoost:p.petBoost,abyss:!!p.abyss,pet:p.pet,winter:p.winter,role,hp,maxHp:hp,id:1000000+p.index,tag:p.name,revive:role==='warden'?1:0};
    for(const [dx,dy] of [[-1,0],[1,0],[0,1],[0,-1],[2,0]]){
      if(b.passable(9+dx,16+dy)&&!s.others.some(v=>v.x===304+32*dx&&v.y===528+32*dy)){h.x+=32*dx;h.y+=32*dy;break;}
    }
@@ -361,6 +361,12 @@ export function rooms(server,allowed,lookup,scoreRun){
        const room=rooms.get(code);
        if(!room||room.game||room.players.length>=4||user&&room.players.some(v=>v.name===user.name))return send(p,{bye:'코드, 정원, 중복 접속 또는 진행 여부를 확인하세요.'});
        p.compact=m.compact===1;p.stream=p.compact&&m.stream===2;p.logged=!!user;p.clears=Number.isSafeInteger(m.clears)?Math.max(0,Math.min(m.clears,999)):0;
+       const leader=room.players[0]||m;
+       if(!leader.beginner&&(leader.superHard||leader.ultra)&&p.clears<3){
+         if(!room.players.length)rooms.delete(code);
+         return send(p,{bye:'노말 변이 4단계 이상을 선택해야 참가할 수 있습니다.'});
+       }
+       for(const k of ['petBoost','gearBoost'])if(Number.isInteger(m[k])&&m[k]>=120&&m[k]<=200&&m[k]%5===0)p[k]=m[k];
        if(Number.isInteger(m.winter)&&winterKit[m.winter])p.winter=m.winter;
        if(Number.isInteger(m.pet)&&flock[m.pet])p.pet=m.pet;
        p.beginner=room.players.length?room.players[0].beginner:m.beginner===true;

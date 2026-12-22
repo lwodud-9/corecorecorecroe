@@ -6,7 +6,7 @@ import {launch,ballot} from './rooms.mjs';
 import assert from 'node:assert/strict';
 const tick=b=>b.tick(1/30,new Set());
 function init(clears=0){
- const b=new Battle(null,{clears,expedition:true,superHard:true});
+ const b=new Battle(null,{clears,expedition:true});
  b.map.fill(0);assert(!b.build('core',9,15));return b;
 }
 for(const clears of [0,1,2,3,4,5,9]){
@@ -58,7 +58,7 @@ for(const id of Object.keys(curses)){
  assert(b.shots.length&&b.shots.every(v=>Number.isFinite(v.power)));
 }
 for(const [kind,expected] of [['','runner'],['wall','siegebot'],['turret','sniperBot'],['army','gyro']]){
- const b=init(),s=b.state;if(kind==='army')b.spawn(s.hero,'friends','guard');else if(kind)s.buildings.push({type:kind,x:300,y:490,level:1});
+ const b=init(),s=b.state;s.rules.superHard=true;if(kind==='army')b.spawn(s.hero,'friends','guard');else if(kind)s.buildings.push({type:kind,x:300,y:490,level:1});
  s.next=0;b.rush();assert.equal(s.counter.type,expected);assert(s.pending.some(o=>o.type===expected));
 }
 for(const roll of [.00499,.005]){

@@ -112,7 +112,7 @@ const server=createServer(async(req,res)=>{
       const access=remote?await record('access',name):{};
       if(access.blocked)return fail('관리자가 이용을 정지한 계정입니다.');
       const session=token();
-      db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(digest(session),name,now+86400000);
+      db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(digest(session),name,now+(data.remember===true?30:1)*86400000);
       return send({name,session,admin:access.admin===true});
     }
     const auth=digest((req.headers.authorization||'').replace(/^Bearer /,''));
@@ -125,6 +125,10 @@ const server=createServer(async(req,res)=>{
     if(req.url==='/exchange'){
       if(!remote)return fail('온라인 전용 기능입니다');
       if(!['list','sell','buy','take'].includes(data.action)||!Number.isSafeInteger(data.rev))return fail('거래 요청 오류');
+      if(data.action==='sell'){
+        const entry=await record('load',user.name);
+        if(data.item>=22||entry.slot?.profile?.smith?.[data.kind+'-'+data.item])return fail('귀속 물품은 등록할 수 없습니다.');
+      }
       const result=await record('exchange',user.name,data);
       if(result.error)return fail(result.error);
       return send(result);

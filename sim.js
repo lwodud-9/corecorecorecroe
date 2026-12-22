@@ -1,5 +1,5 @@
 import {winterKit,assistWing} from './wing.js';
-import {throneStep,weather,siege,invasion,crossGate,nightSiege,bossStages} from './frontier.js';
+import {crownBoss,throneStep,weather,siege,invasion,crossGate,nightSiege,bossStages} from './frontier.js';
 import {localTargets,inflict,slowFactor,shards,advance,manualWeapons,volley,hostile,enemyFire} from './combat.js';
 import {nextStep} from './routes.js';
 import {marchWave,citadelTiles,pactStats,curses,relics,loadouts,equipped,expansion,training,frontCount,arsenal,size,width,height,index,inMap,terrainAt,generateMap,buildings,tiles,modules,resources,combos,troops,dimensions,wildMap} from './data.js';
@@ -155,7 +155,7 @@ export class Battle {
       }
       for(let i=0;i<this.map.length;i++)if(!visited.has(i)&&[0,4,5].includes(this.map[i]))this.map[i]=2;
       this.specialist({role:options.role},s.items);
-      s.hero.skin=options.skin;s.hero.pet=options.pet;s.hero.winter=options.winter;
+      s.hero.skin=options.skin;s.hero.pet=options.pet;s.hero.winter=options.winter;s.hero.gearBoost=options.gearBoost;s.hero.petBoost=options.petBoost;
       s.hero.abyss=!!options.abyss;
       s.hero.role=options.role||'hero';
       if(options.role==='chemist')s.pocket.push('알약');
@@ -413,7 +413,7 @@ export class Battle {
   reward(reason){
     const s=this.state;
     const roll=this.random();
-    const tier=roll<.05?'A':roll<.22?'B':roll<.6?'C':'D';
+    const tier=roll<.05?'A':roll<.13?'B':roll<.42?'C':'D';
     const pool=this.pool(true).filter(id=>modules[id].tier===tier);
     const id=pool[Math.floor(this.random()*pool.length)];
     const origin=s.buildings.find(b=>b.type==='core')??s.hero;
@@ -478,7 +478,7 @@ export class Battle {
       range:(m.riftEye?.75:1)*(m.shortSun?.6:1)*(210+(this.state.hero.reachPlus||0)+40*(m.needle||0)+(this.state.hero.role==='tracker'?90:0)+75*(m.lens||0)),velocity:320*(1+.25*(m.needle||0)+.3*(m.feather||0))
     });
     const kit=winterKit[this.state.hero.winter];
-    if(kit&&!this.state.rules.trial)for(const k in kit.mods)stats[k]*=1+kit.mods[k]/100;
+    if(kit&&!this.state.rules.trial)for(const k in kit.mods)stats[k]*=1+kit.mods[k]*(this.state.hero.gearBoost||100)/10000;
     return stats;
   }
   reach(b){
@@ -624,7 +624,7 @@ export class Battle {
   fabricate(){
     const s=this.state;
     if(s.status!=='playing'||s.rules.trial||s.hero.hp<=0||s.ore<10000)return '광물 10,000과 생존한 개척자가 필요합니다';
-    const r=this.random(),tier=r<.60?'D':r<.90?'C':r<.97?'B':'A';
+    const r=this.random(),tier=r<.58?'D':r<.87?'C':r<.95?'B':'A';
     const pool=this.pool().filter(id=>modules[id].tier===tier);
     s.ore-=10000;s.metrics.spent+=10000;
     return this.takeItem({id:pool[Math.floor(this.random()*pool.length)],reason:'모듈 조립'});
@@ -739,7 +739,7 @@ export class Battle {
     if(!s.rules.trial&&s.wave>0&&s.wave%5===0)this.offerCurse();
     if(!s.wave||s.wave%3)return;
     const roll=s.rules.trial?((s.wave*77+13)%101)/101:this.random();
-    const tier=roll<.04?'A':roll<.2?'B':roll<.58?'C':'D';
+    const tier=roll<.05?'A':roll<.13?'B':roll<.42?'C':'D';
     const all=this.pool();
     const candidates=all.filter(k=>modules[k].tier===tier);
     const fresh=candidates.filter(k=>!s.items[k]);
@@ -762,6 +762,7 @@ export class Battle {
     if(side==='enemies'&&!s.rules.trial){
       unit.hp=unit.maxHp=Math.ceil(unit.hp*1.3);
       if(s.rules.ultra)unit.hp=unit.maxHp=Math.round(unit.hp*1.5);
+      if(s.rules.superHard){unit.hp=unit.maxHp=Math.round(unit.hp*1.18);unit.speed*=1.08;unit.power*=1.12;}
       unit.power*=1.22;unit.speed*=1.08;
     }
     if(side==='friends'&&base.rally)unit.order={...base.rally};
@@ -1204,6 +1205,7 @@ export class Battle {
     for(const u of [...s.enemies,...s.buildings,...s.bases].filter(u=>u.hp<=0)){
       this.effects.push({kind:'debris',x:u.x,y:u.y,life:.75});
       this.effects.push({kind:'ring',x:u.x,y:u.y,life:.5});
+      if(u.finalForm&&s.dark==null)s.finalSite={x:u.x,y:u.y};
       if(u.boss&&u.id>0&&(!u.part||u.part==='head')){this.reward(u.title+' 격파');s.ore+=this.share(150);}
       if(['rotRush','rotSpit'].includes(u.type)&&(!u.guardBase||s.bases.some(v=>v.id===u.guardBase&&v.hp>0))){
         u.original=u.type;u.type='remains';u.fullHealth=u.maxHp;u.hp=u.maxHp=Math.ceil(u.fullHealth*.22);u.riseAt=s.time+4;u.wind=null;u.dash=0;
@@ -1260,12 +1262,19 @@ export class Battle {
       if(s.dark===10&&!s.unresolved.length){s.darkCleared=true;s.trueEnd=!s.rules.beginner;s.status='won';}
     }
     else if((s.rules.trial&&s.time>=300)||((!s.throne||s.throne.step==='defeated')&&!s.bases.some(u=>u.type==='enemycore')&&!s.enemies.some(v=>v.boss&&(v.wave===30||v.wave===35||v.march)))){
-      if(s.rules.ultra&&(!core||core.hp<=0))s.status='lost';
-      else if(core&&core.hp>0&&!s.rules.trial&&(s.rules.ultra||s.rules.beginner||s.rules.expedition&&this.random()<.6)){
+      if((s.rules.ultra||s.rules.superHard)&&(!core||core.hp<=0))s.status='lost';
+      else if(s.rules.superHard&&!s.afterMask){
+        const origin=s.finalSite||s.throne||hero;
+        const mask={id:s.id++,x:origin.x,y:origin.y,type:'heavy',speed:94,march:true,order:null};
+        crownBoss(s,mask,true,'flux');mask.zone='최후의 추격';mask.cool=2;
+        s.enemies.push(mask);s.afterMask=true;s.march=true;s.bolts=[];s.vote=null;s.pending=[];
+        this.floatText(mask,'천면인마 · 마지막 추격','#ff8af5');
+      }
+      else if(core&&core.hp>0&&!s.rules.trial&&(s.rules.ultra||s.rules.superHard||s.rules.beginner||s.rules.expedition&&this.random()<.6)){
         s.portal=true;s.vote=null;s.unresolved=[];s.pending=[];s.market=null;
       }else s.status='won';
     }
-    if(s.status==='lost'&&s.dark!=null){s.darkLost=true;if(!s.rules.ultra)s.status='won';}
+    if(s.status==='lost'&&s.dark!=null){s.darkLost=true;if(!s.rules.ultra&&!s.rules.superHard)s.status='won';}
     for(const e of this.effects)e.life-=dt;
     this.effects=this.effects.filter(e=>e.life>0);
     this.reveal();

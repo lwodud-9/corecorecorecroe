@@ -15,7 +15,7 @@ assert(!winterOpen(date-1));assert(winterOpen(date));assert(!winterOpen(date+10*
 assert(winterAction(p,'ten',date).error);
 p.cores=3000;
 assert.equal(winterAction(p,'ten',date,()=>.999).lot.length,10);assert.equal(p.cores,900);assert.deepEqual(p.winterOwned,[21]);
-assert.equal(winterKit.length,22);
+assert.equal(winterKit.length,24);
 const b=new Battle(),s=b.state,base=b.stats();
 for(const g of winterKit){
  s.hero.winter=g.id;

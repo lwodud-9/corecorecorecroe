@@ -23,7 +23,7 @@ try {
    assert.equal(normal.state.enemies.length,3);
    const b=start(n,{superHard:true}),s=b.state;
    assert(s.rules.superHard&&!s.rules.beginner);
-   assert.equal(hardReward({...s,status:'won'}),10000);
+   assert.equal(hardReward({...s,status:'won'}),0);assert.equal(hardReward({...s,status:'won',afterMask:true,darkCleared:true,dark:10}),10000);
    s.next=0;b.rush();
    assert.equal(s.enemies.length,5);
    assert.equal(s.lastCount,({1:28,2:42,4:68})[n]);

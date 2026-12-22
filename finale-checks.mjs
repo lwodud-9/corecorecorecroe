@@ -5,7 +5,7 @@ import {hostile,volley} from './combat.js';
 import {flock,recruit,assistWing} from './wing.js';
 import {modules} from './data.js';
 import {siege} from './frontier.js';
-assert.deepEqual([1,2,3].map(i=>flock.filter(p=>p.stars===i).length),[7,10,5]);
+assert.deepEqual([1,2,3].map(i=>flock.filter(p=>!p.exclusive&&p.stars===i).length),[7,10,5]);
 for(const [n,stars] of [[0,1],[.74999,1],[.75,2],[.98999,2],[.99,3],[.99999,3]]){
  const p={cores:600};
  assert.equal(recruit(p,()=>n).pet.stars,stars);
@@ -17,7 +17,7 @@ for(const p of flock){
  const b=new Battle(null,{pet:p.id}),s=b.state;
  b.map.fill(0);b.spawn(s.hero,'enemies','heavy');assistWing(b);assert(s.hero.dealt>0,p.name);
 }
-for(const [n,tier] of [[.59,'D'],[.6,'C'],[.90,'B'],[.97,'A']]){
+for(const [n,tier] of [[.579,'D'],[.58,'C'],[.87,'B'],[.95,'A']]){
  const b=new Battle(),s=b.state;b.random=()=>n;s.ore=10000;b.fabricate();b.fabricate();
  assert.equal(s.ore,0);assert.equal(s.rewards.length,1);assert.equal(modules[s.rewards[0].id].tier,tier);
 }
