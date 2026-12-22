@@ -41,7 +41,7 @@ function ray(b,u,a,len,r,color,power,hostile=false,origin=u){
  }
  for(const v of candidates){
    const x=v.x-origin.x,y=v.y-origin.y,t=x*dx+y*dy;
-   if(v.hp>0&&t>=0&&t<=len&&Math.abs(x*dy-y*dx)<=r+9)b.damage(u,v,power,!hostile,'impact');
+   if(v.hp>0&&t>=0&&t<=len&&Math.abs(x*dy-y*dx)<=r+(v.part?(v.side?21:35):9))b.damage(u,v,power,!hostile,'impact');
  }
  b.effects.push({kind:'beam',x:origin.x,y:origin.y,tx:origin.x+dx*len,ty:origin.y+dy*len,color,r,life:.18});
 }
@@ -333,7 +333,7 @@ export function advance(b,dt,extra=false){
    }
    const travel=Math.min(speed*dt*(p.slow||1),p.left),steps=Math.ceil(travel/6);
    // A shot can only reach targets inside this swept square, even after bouncing.
-   const limit=travel+p.r+12,pool=candidates(p,limit);
+   const limit=travel+p.r+(s.throne?36:12),pool=candidates(p,limit);
    let nearby=pool;
    if(steps>1&&pool.length>40){
      nearby=[];
@@ -351,7 +351,8 @@ export function advance(b,dt,extra=false){
      p.x=x;p.y=y;p.travel+=travel/steps;
      if(p.returning&&dist(h,p)<9){p.dead=true;break;}
      for(const t of nearby){
-       if(t.hp<=0||Math.abs(t.x-x)>p.r+12||dist(t,p)>p.r+10||p.hits.includes(t.id))continue;
+       const radius=p.r+(t.part?(t.side?21:35):10);
+       if(t.hp<=0||Math.abs(t.x-x)>radius||dist(t,p)>radius||p.hits.includes(t.id))continue;
        if(p.warhead){p.dead=true;break;}
        const power=p.power*(1+(p.travel<85?.45*(m.pin||0):0))*(1+(t.chill>0?.6*(m.icepick||0)*(m.frost?2:1):0))*(1+(p.travel>=(m.needle?60:120)?.8*(m.sniper||0):0))*
          (1+.3*(m.drillbit||0)*p.hits.length)*(1+(t.hp/t.maxHp<=.35?.8*(m.finish||0):0));
@@ -497,6 +498,38 @@ function resolveFace(b,u,w){
  return true;
 }
 
+// The head and both gauntlets own separate wind-ups. Each warning locks
+// its world position on cast so stepping aside remains effective.
+export function imperialCast(u,t){
+ const phase=u.stage===2;
+ const script=u.side<0?['crush','fan','rake','fork']:u.side>0?['beam','brand','ring','crush']:
+  phase?['maw','eclipseRain','tide','prison','spiral','swarm','judgment','collapse','crownFire','seekers']:
+  ['ring','maw','fan','spiral','brand','echo','swarm'];
+ const kind=script[u.cycle++%script.length],angle=u.aim;
+ const tell=(type,time,more={})=>u.wind={type,time,left:time,len:470,cast:kind,...more};
+ const point=(x,y)=>[Math.round(x),Math.round(y)];
+ if(kind==='crush')return tell('stomp',1.1,{r:52,points:[point(t.x,t.y)]});
+ if(kind==='rake'||kind==='brand'||kind==='eclipseRain'){
+   const points=[point(t.x,t.y)],count=kind==='rake'?2:kind==='brand'?4:8;
+   for(let i=0;i<count;i++){
+     const a=angle+i*tau/count,d=count===8?115:85;
+     points.push(point(t.x+d*Math.cos(a),t.y+d*Math.sin(a)));
+   }
+   return tell(kind==='brand'?'minefield':'pillars',1.32,{points,r:count===8?35:31});
+ }
+ if(kind==='collapse'){
+   const points=Array.from({length:16},(_,j)=>point(t.x+180*Math.cos(j*tau/16),t.y+180*Math.sin(j*tau/16)));
+   return tell(kind,1.1,{points,x:t.x,y:t.y});
+ }
+ if(['maw','prison','judgment'].includes(kind)){
+   const rays=kind==='prison'?Array.from({length:10},(_,i)=>i*tau/10):
+     kind==='maw'?[-.52,0,.52]:[-1,-.75,-.5,-.25,.25,.5,.75,1];
+   return tell('beam',1.42,{rays});
+ }
+ if(kind==='crownFire')return tell('pinwheel',1.15);
+ return tell(kind,kind==='swarm'||kind==='tide'?1.58:kind==='beam'?1.3:.95);
+}
+
 export function hostile(b,u,target,dt){
  const tempo=u.finalForm?bossTempo(b.state.rules.players):1;
  // Cooldown is decremented by tick. Scale telegraphs and recovery, not projectile counts.
@@ -517,6 +550,10 @@ export function hostile(b,u,target,dt){
    w.left-=dt*tempo;
    if(w.left>0)return true;
    u.wind=null;u.cool=u.boss?(u.stage===2||u.hp<u.maxHp*.45?.42:.82)/tempo:w.type==='beam'?2.2:1.45;
+   if(u.part){
+     if(u.side)u.cool=2.25;
+     if(resolveFace(b,u,w))return true;
+   }
    if(u.repeatMove)u.cool=.08;
    if(u.boss==='flux'&&resolveFace(b,u,w))return true;
    if(w.type==='dash'){u.dash=w.len/350;return true;}
@@ -575,6 +612,7 @@ export function hostile(b,u,target,dt){
  if(!target)return false;
  if(u.cool>0)return false;
  u.aim=Math.atan2(target.y-u.y,target.x-u.x);
+ if(u.part){imperialCast(u,target);return true;}
  if(u.boss){
    const phase=u.stage===2||u.hp/u.maxHp<.45,seq=u.pattern;
    let type=seq[u.cycle++%seq.length];

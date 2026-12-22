@@ -35,12 +35,65 @@ function crownBoss(s,t,final,forced){
    if(kind==='riders')t.hp=t.maxHp=Math.round(t.hp*1.65);
    s.red=true;t.zone='붉은샛';}
 }
+// Only a destroyed, unawakened fourth-mutation citadel opens the seal.
+// Old saves already fighting a mobile emperor retain that encounter.
+function openThrone(b){
+ const s=b.state,cx=s.cols/2,cy=s.cols/3;
+ const occupied=[...s.buildings,...s.bases].filter(u=>u.hp>0);
+ let best=Infinity,spot;
+ for(let dy=-6;dy<=6;dy++)for(let dx=-6;dx<=6;dx++){
+   const x=(cx+dx+.5)*32,y=(cy+dy+.5)*32;
+   const cost=dx*dx+dy*dy+occupied.reduce((n,v)=>n+(skyNear(v,{x,y},42)?500:skyNear(v,{x,y},154)?3:0),0);
+   if(cost<best){spot={x,y};best=cost;}
+ }
+ s.throne={...spot,step:'seal',enraged:s.wave>=40,opened:s.time};
+ // Clear the central floor and connect it to the map's ten-tile road grid.
+ const col=spot.x>>5,row=spot.y>>5;
+ for(let y=row-7;y<=row+7;y++)for(let x=col-8;x<=col+8;x++){
+   if(!b.ground(x,y))b.map[y*s.cols+x]=0;
+ }
+ s.landRev=(s.landRev||0)+1;b.grid();
+ s.vote=null;s.market=null;s.restUntil=0;s.sky=null;s.strikes=[];
+ s.pending=s.pending.filter(o=>o.base!==-2);
+ b.floatText(s.hero,'붉은샛 함락 · 중앙 봉인이 열렸다','#ffe495');
+}
+export function throneStep(b){
+ const s=b.state,a=s.throne;
+ if(!a)return;
+ if(a.step==='seal'){
+   if(![s.hero,...(s.others||[])].some(h=>h.hp>0&&skyNear(h,a,39)))return;
+   a.step='rising';a.start=s.time;
+   b.effects.push({kind:'burst',x:a.x,y:a.y,r:122,life:.25,color:'#ffdc87'});
+   return;
+ }
+ if(a.step!=='rising'||s.time<a.start+2.4)return;
+ a.step='fight';
+ const head={id:s.id++,x:a.x,y:a.y-102,type:'heavy',speed:0,part:'head',order:null};
+ crownBoss(s,head,true,'eclipse');
+ if(a.enraged){head.maxHp*=2;head.hp=head.maxHp;head.power*=2;}
+ Object.assign(head,{zone:'황제의 옥좌',title:'대식의 황제 · 머리',cool:1.45,locked:true});
+ a.head=head.id;
+ s.enemies.push(head);
+ for(const side of [-1,1]){
+   const hp=Math.round(head.maxHp*.18);
+   s.enemies.push({id:s.id++,type:'heavy',part:side<0?'left':'right',side,master:head.id,
+     x:a.x+side*119,y:a.y-12,boss:'gauntlet',zone:'황제의 옥좌',title:side<0?'왼손':'오른손',
+     tint:side<0?'#ffa24e':'#c697ff',hp,maxHp:hp,power:head.power*.8,range:375,speed:0,
+     cool:side<0?.6:2.1,cycle:0,order:null});
+ }
+ for(const v of s.enemies)if(v.part)b.effects.push({kind:'burst',x:v.x,y:v.y,r:76,life:.25,color:v.tint});
+}
+
 export function siege(b){
  const s=b.state;
  if(s.rules.trial)return;
  const citadel=s.bases.find(t=>t.id===-2);
  if(!citadel)return;
- if(!citadel.boss&&(citadel.hp<=0||citadel.hp<citadel.maxHp||[s.hero,...(s.others||[]),...s.friends].some(v=>v.hp>0&&skyNear(v,citadel,size*citadelTiles+.001)))){
+ if(s.rules.clears===3&&!citadel.boss&&citadel.hp<=0){
+   if(!s.throne)openThrone(b);
+   return;
+ }
+ if(s.rules.clears!==3&&!citadel.boss&&(citadel.hp<=0||citadel.hp<citadel.maxHp||[s.hero,...(s.others||[]),...s.friends].some(v=>v.hp>0&&skyNear(v,citadel,size*citadelTiles+.001)))){
    citadel.home={x:citadel.x,y:citadel.y};
    crownBoss(s,citadel,true);
    b.grid();
@@ -105,6 +158,12 @@ export function invasion(b){
  if(s.wave<40||s.march||s.rules.trial)return;
  const base=s.bases.find(v=>v.id===-2);
  if(!base)return;
+ if(s.rules.clears===3&&!base.boss){
+   s.march=true;
+   for(const u of s.enemies)if(!u.boss&&!u.enraged){u.enraged=true;u.hp*=2;u.maxHp*=2;u.power*=2;}
+   b.floatText(s.hero,'황제 격노 · 붉은샛을 파괴하세요','#ff9367');
+   return;
+ }
  s.bases=s.bases.filter(u=>u!==base);b.grid();
  if(!base.finalForm)crownBoss(s,base,true);
  for(const v of s.enemies)if(v.master===base.id){v.master=s.id;v.march=true;}
@@ -126,7 +185,7 @@ export function crossGate(b,enter){
  const s=b.state;if(!s.portal)return;
  s.portal=false;
  if(!enter){s.status='won';return;}
- s.dark=0;s.march=false;s.bases=[];s.unresolved=[];s.pending=[];s.enemies=[];s.bolts=[];
+ s.throne=null;s.dark=0;s.march=false;s.bases=[];s.unresolved=[];s.pending=[];s.enemies=[];s.bolts=[];
  s.sky=null;s.skyEnd=0;s.strikes=[];s.counter=null;b.shots=[];b.clearTeamShots?.();s.market=null;s.vote=null;s.delayed=false;
  s.restUntil=s.next=s.time+30;b.grid();
  const core=s.buildings.find(u=>u.type==='core');
@@ -186,12 +245,17 @@ export function bossStages(b){
        }
      }
    }
+   if(u.part==='head')u.locked=s.enemies.some(v=>v.master===u.id&&v.part&&v.hp>0);
    if(u.boss==='riders')u.locked=u.stage===1&&u.hp<=u.maxHp*.5&&s.enemies.some(v=>v.master===u.id&&v.hp>0);
    if(u.stage===2||u.hp>u.maxHp*.5)continue;
    if(u.locked)continue;
    u.stage=2;u.wind=null;u.repeatMove=null;u.mask=null;u.deckIndex=0;u.dash=0;u.cool=1.1;u.cycle=0;
    u.title=({flux:'천면인마 · 잔상의 무도',eclipse:'대식의 황제 · 검은 만찬',riders:'침묵의 해일',umbra:'적월 산양 · 핏빛 성흔',omega:'오메가 사탄 · 종언의 왕좌'})[u.boss];
    u.tint=({riders:'#59e2ff',flux:'#cf9dff',eclipse:'#ff9a47',omega:'#ffcc52',umbra:'#ff284f'})[u.boss];
+   if(u.part==='head'){
+     u.title='대식의 황제 · 끝없는 허기';u.cool=1.6;s.bolts.length=0;
+     s.throne.second=s.time;
+   }
    b.effects.push({kind:'burst',x:u.x,y:u.y,r:120,life:.25,color:u.tint});
    b.floatText(u,'Ⅱ · '+u.title,u.tint);
  }

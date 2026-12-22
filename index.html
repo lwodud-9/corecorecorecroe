@@ -563,11 +563,16 @@ aside section[hidden]{display:none!important}
  #commands #cancel{grid-area:cancel}
  aside,.bar{bottom:max(154px,calc(20dvh + 28px));max-height:calc(100% - max(154px,20dvh + 28px))}
 }
+
+#bossBars.imperial{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 2px}
+#bossBars.imperial div{grid-column:1/-1;padding:2px 0 7px;margin-top:2px;background:#190c20cc}
+#bossBars.imperial .palm{grid-column:auto}
+@media(max-height:520px) and (orientation:landscape){#hazards:has(.imperial){width:min(37%,218px)}}
 </style></head>
 <body>
 <header><div class="brand"><i>▰</i><div><small>ASHLAND • 01</small><h1>고아지키기</h1></div></div><div class="resources"><div><small><i id="res-ore"></i>광물</small><strong id="ore">0</strong><em id="income"></em></div><div><small><i id="res-wood"></i>목재</small><strong id="wood"></strong><em id="woodRate"></em></div><div><small><i id="res-metal"></i>합금</small><strong id="metal"></strong><em id="metalRate"></em></div><div><small>개척자</small><strong id="health">5 / 5</strong></div><div><small>웨이브</small><strong id="wave">대기 중</strong></div></div><div class="actions"><button id="speed">1×</button><button id="pause">일시정지</button><button id="help">조작법 · H</button><button id="menu">메뉴</button></div></header>
 <main><section class="map"><canvas id="field" width="768" height="512" aria-label="전장"></canvas><button id="revive" type="button" hidden></button><div id="radio" hidden><div id="teamToast"></div><div id="liveGraph" hidden></div><button id="damageToggle">딜량</button><button id="talk">팀 채팅</button><button id="ping">내 위치</button></div><button id="summon" hidden>공세 수락</button><div id="hazards"><div id="climate"></div><div id="bossBars"></div></div><div id="stats"></div><div class="map-top"><span>01 / 잿빛 변경</span><span id="alert" hidden></span><span id="clock">00:00</span></div><button id="trader" hidden>떠돌이 상인 · M</button><div id="planner"><button id="quick">추천 설치</button><button id="defer">공세 +30초</button></div><div id="tips"></div><div class="viewTools"><button id="zoom">1.0× 보기</button><button id="screen">전체화면</button><button id="consume">Q 사용</button><button id="pads">조작 설정</button></div>
-<progress id="rushBar" max="1" value="0"></progress><div id="item-preview" class="item-card" hidden></div><div id="toast" role="status"></div><div class="modal" id="overlay"><canvas id="sunset" width="480" height="270"></canvas><div class="dialog"><small>ASHLAND　 /　 잿빛 변경　 v2.3.1</small><h2 id="headline">고아지키기</h2><div id="hardNotice">슈퍼 하드 클리어　<b>+10,000 코어</b><small>캠프에서 선택 · 협동은 각자 지급</small></div><p id="intro">25초 안에 본진을 세우세요. 늦으면 추격대가 몰려옵니다. 전초기지를 점령해 보호막을 약화하고 동쪽 적 본진을 파괴하세요.</p><p id="sync">손님 · 기기 저장</p><div class="modal-actions"><button id="start">새 작전</button><button id="trial">동아리 · 5분 방어전</button><button id="resume">이어하기</button><button id="tutorial">조작법</button><button id="camp">캠프</button><button id="coop" hidden>친구와 협동 ↗</button><button id="scores" hidden>온라인 순위</button><button id="rank" hidden>로그인 · 회원가입</button></div></div></div></section>
+<progress id="rushBar" max="1" value="0"></progress><div id="item-preview" class="item-card" hidden></div><div id="toast" role="status"></div><div class="modal" id="overlay"><canvas id="sunset" width="480" height="270"></canvas><div class="dialog"><small>ASHLAND　 /　 잿빛 변경　 v2.4</small><h2 id="headline">고아지키기</h2><div id="hardNotice">슈퍼 하드 클리어　<b>+10,000 코어</b><small>캠프에서 선택 · 협동은 각자 지급</small></div><p id="intro">25초 안에 본진을 세우세요. 늦으면 추격대가 몰려옵니다. 전초기지를 점령해 보호막을 약화하고 동쪽 적 본진을 파괴하세요.</p><p id="sync">손님 · 기기 저장</p><div class="modal-actions"><button id="start">새 작전</button><button id="trial">동아리 · 5분 방어전</button><button id="resume">이어하기</button><button id="tutorial">조작법</button><button id="camp">캠프</button><button id="coop" hidden>친구와 협동 ↗</button><button id="scores" hidden>온라인 순위</button><button id="rank" hidden>로그인 · 회원가입</button></div></div></div></section>
 <aside><section><div class="section-title">전술 지도</div><canvas id="mini" width="192" height="128" aria-label="미니맵"></canvas></section><section><div class="section-title">현재 목표</div><p id="objective"></p></section><section><div class="section-title">선택 정보</div><div id="inspect">건물이나 병력을 선택하세요.</div></section><section><div class="section-title">획득 모듈</div><button id="fab">모듈 조립 · 광물 10,000</button><small id="odds">D 60% · C 30% · B 7% · A 3%</small><div id="links"></div><div id="loot"></div><div id="item-detail" class="item-card" hidden></div></section></aside>
 <section class="bar"><div class="section-title">건설 <span id="build-info"></span></div><div id="filters"></div><div id="build"></div><div class="controls">Space 정지 · T 추천 설치 · G 전군 · H 도움말</div></section><div id="touch"><button id="radar" aria-label="미니맵 확대 또는 축소" aria-pressed="false"><canvas id="miniTouch" width="192" height="128"></canvas></button>
   <div class="stick" id="walkPad"><span>이동</span><i></i></div>
@@ -1323,7 +1328,7 @@ function ray(b,u,a,len,r,color,power,hostile=false,origin=u){
  }
  for(const v of candidates){
    const x=v.x-origin.x,y=v.y-origin.y,t=x*dx+y*dy;
-   if(v.hp>0&&t>=0&&t<=len&&Math.abs(x*dy-y*dx)<=r+9)b.damage(u,v,power,!hostile,'impact');
+   if(v.hp>0&&t>=0&&t<=len&&Math.abs(x*dy-y*dx)<=r+(v.part?(v.side?21:35):9))b.damage(u,v,power,!hostile,'impact');
  }
  b.effects.push({kind:'beam',x:origin.x,y:origin.y,tx:origin.x+dx*len,ty:origin.y+dy*len,color,r,life:.18});
 }
@@ -1615,7 +1620,7 @@ function advance(b,dt,extra=false){
    }
    const travel=Math.min(speed*dt*(p.slow||1),p.left),steps=Math.ceil(travel/6);
    // A shot can only reach targets inside this swept square, even after bouncing.
-   const limit=travel+p.r+12,pool=candidates(p,limit);
+   const limit=travel+p.r+(s.throne?36:12),pool=candidates(p,limit);
    let nearby=pool;
    if(steps>1&&pool.length>40){
      nearby=[];
@@ -1633,7 +1638,8 @@ function advance(b,dt,extra=false){
      p.x=x;p.y=y;p.travel+=travel/steps;
      if(p.returning&&dist(h,p)<9){p.dead=true;break;}
      for(const t of nearby){
-       if(t.hp<=0||Math.abs(t.x-x)>p.r+12||dist(t,p)>p.r+10||p.hits.includes(t.id))continue;
+       const radius=p.r+(t.part?(t.side?21:35):10);
+       if(t.hp<=0||Math.abs(t.x-x)>radius||dist(t,p)>radius||p.hits.includes(t.id))continue;
        if(p.warhead){p.dead=true;break;}
        const power=p.power*(1+(p.travel<85?.45*(m.pin||0):0))*(1+(t.chill>0?.6*(m.icepick||0)*(m.frost?2:1):0))*(1+(p.travel>=(m.needle?60:120)?.8*(m.sniper||0):0))*
          (1+.3*(m.drillbit||0)*p.hits.length)*(1+(t.hp/t.maxHp<=.35?.8*(m.finish||0):0));
@@ -1779,6 +1785,38 @@ function resolveFace(b,u,w){
  return true;
 }
 
+// The head and both gauntlets own separate wind-ups. Each warning locks
+// its world position on cast so stepping aside remains effective.
+function imperialCast(u,t){
+ const phase=u.stage===2;
+ const script=u.side<0?['crush','fan','rake','fork']:u.side>0?['beam','brand','ring','crush']:
+  phase?['maw','eclipseRain','tide','prison','spiral','swarm','judgment','collapse','crownFire','seekers']:
+  ['ring','maw','fan','spiral','brand','echo','swarm'];
+ const kind=script[u.cycle++%script.length],angle=u.aim;
+ const tell=(type,time,more={})=>u.wind={type,time,left:time,len:470,cast:kind,...more};
+ const point=(x,y)=>[Math.round(x),Math.round(y)];
+ if(kind==='crush')return tell('stomp',1.1,{r:52,points:[point(t.x,t.y)]});
+ if(kind==='rake'||kind==='brand'||kind==='eclipseRain'){
+   const points=[point(t.x,t.y)],count=kind==='rake'?2:kind==='brand'?4:8;
+   for(let i=0;i<count;i++){
+     const a=angle+i*tau/count,d=count===8?115:85;
+     points.push(point(t.x+d*Math.cos(a),t.y+d*Math.sin(a)));
+   }
+   return tell(kind==='brand'?'minefield':'pillars',1.32,{points,r:count===8?35:31});
+ }
+ if(kind==='collapse'){
+   const points=Array.from({length:16},(_,j)=>point(t.x+180*Math.cos(j*tau/16),t.y+180*Math.sin(j*tau/16)));
+   return tell(kind,1.1,{points,x:t.x,y:t.y});
+ }
+ if(['maw','prison','judgment'].includes(kind)){
+   const rays=kind==='prison'?Array.from({length:10},(_,i)=>i*tau/10):
+     kind==='maw'?[-.52,0,.52]:[-1,-.75,-.5,-.25,.25,.5,.75,1];
+   return tell('beam',1.42,{rays});
+ }
+ if(kind==='crownFire')return tell('pinwheel',1.15);
+ return tell(kind,kind==='swarm'||kind==='tide'?1.58:kind==='beam'?1.3:.95);
+}
+
 function hostile(b,u,target,dt){
  const tempo=u.finalForm?bossTempo(b.state.rules.players):1;
  // Cooldown is decremented by tick. Scale telegraphs and recovery, not projectile counts.
@@ -1799,6 +1837,10 @@ function hostile(b,u,target,dt){
    w.left-=dt*tempo;
    if(w.left>0)return true;
    u.wind=null;u.cool=u.boss?(u.stage===2||u.hp<u.maxHp*.45?.42:.82)/tempo:w.type==='beam'?2.2:1.45;
+   if(u.part){
+     if(u.side)u.cool=2.25;
+     if(resolveFace(b,u,w))return true;
+   }
    if(u.repeatMove)u.cool=.08;
    if(u.boss==='flux'&&resolveFace(b,u,w))return true;
    if(w.type==='dash'){u.dash=w.len/350;return true;}
@@ -1857,6 +1899,7 @@ function hostile(b,u,target,dt){
  if(!target)return false;
  if(u.cool>0)return false;
  u.aim=Math.atan2(target.y-u.y,target.x-u.x);
+ if(u.part){imperialCast(u,target);return true;}
  if(u.boss){
    const phase=u.stage===2||u.hp/u.maxHp<.45,seq=u.pattern;
    let type=seq[u.cycle++%seq.length];
@@ -2036,12 +2079,65 @@ function crownBoss(s,t,final,forced){
    if(kind==='riders')t.hp=t.maxHp=Math.round(t.hp*1.65);
    s.red=true;t.zone='붉은샛';}
 }
+// Only a destroyed, unawakened fourth-mutation citadel opens the seal.
+// Old saves already fighting a mobile emperor retain that encounter.
+function openThrone(b){
+ const s=b.state,cx=s.cols/2,cy=s.cols/3;
+ const occupied=[...s.buildings,...s.bases].filter(u=>u.hp>0);
+ let best=Infinity,spot;
+ for(let dy=-6;dy<=6;dy++)for(let dx=-6;dx<=6;dx++){
+   const x=(cx+dx+.5)*32,y=(cy+dy+.5)*32;
+   const cost=dx*dx+dy*dy+occupied.reduce((n,v)=>n+(skyNear(v,{x,y},42)?500:skyNear(v,{x,y},154)?3:0),0);
+   if(cost<best){spot={x,y};best=cost;}
+ }
+ s.throne={...spot,step:'seal',enraged:s.wave>=40,opened:s.time};
+ // Clear the central floor and connect it to the map's ten-tile road grid.
+ const col=spot.x>>5,row=spot.y>>5;
+ for(let y=row-7;y<=row+7;y++)for(let x=col-8;x<=col+8;x++){
+   if(!b.ground(x,y))b.map[y*s.cols+x]=0;
+ }
+ s.landRev=(s.landRev||0)+1;b.grid();
+ s.vote=null;s.market=null;s.restUntil=0;s.sky=null;s.strikes=[];
+ s.pending=s.pending.filter(o=>o.base!==-2);
+ b.floatText(s.hero,'붉은샛 함락 · 중앙 봉인이 열렸다','#ffe495');
+}
+function throneStep(b){
+ const s=b.state,a=s.throne;
+ if(!a)return;
+ if(a.step==='seal'){
+   if(![s.hero,...(s.others||[])].some(h=>h.hp>0&&skyNear(h,a,39)))return;
+   a.step='rising';a.start=s.time;
+   b.effects.push({kind:'burst',x:a.x,y:a.y,r:122,life:.25,color:'#ffdc87'});
+   return;
+ }
+ if(a.step!=='rising'||s.time<a.start+2.4)return;
+ a.step='fight';
+ const head={id:s.id++,x:a.x,y:a.y-102,type:'heavy',speed:0,part:'head',order:null};
+ crownBoss(s,head,true,'eclipse');
+ if(a.enraged){head.maxHp*=2;head.hp=head.maxHp;head.power*=2;}
+ Object.assign(head,{zone:'황제의 옥좌',title:'대식의 황제 · 머리',cool:1.45,locked:true});
+ a.head=head.id;
+ s.enemies.push(head);
+ for(const side of [-1,1]){
+   const hp=Math.round(head.maxHp*.18);
+   s.enemies.push({id:s.id++,type:'heavy',part:side<0?'left':'right',side,master:head.id,
+     x:a.x+side*119,y:a.y-12,boss:'gauntlet',zone:'황제의 옥좌',title:side<0?'왼손':'오른손',
+     tint:side<0?'#ffa24e':'#c697ff',hp,maxHp:hp,power:head.power*.8,range:375,speed:0,
+     cool:side<0?.6:2.1,cycle:0,order:null});
+ }
+ for(const v of s.enemies)if(v.part)b.effects.push({kind:'burst',x:v.x,y:v.y,r:76,life:.25,color:v.tint});
+}
+
 function siege(b){
  const s=b.state;
  if(s.rules.trial)return;
  const citadel=s.bases.find(t=>t.id===-2);
  if(!citadel)return;
- if(!citadel.boss&&(citadel.hp<=0||citadel.hp<citadel.maxHp||[s.hero,...(s.others||[]),...s.friends].some(v=>v.hp>0&&skyNear(v,citadel,size*citadelTiles+.001)))){
+ if(s.rules.clears===3&&!citadel.boss&&citadel.hp<=0){
+   if(!s.throne)openThrone(b);
+   return;
+ }
+ if(s.rules.clears!==3&&!citadel.boss&&(citadel.hp<=0||citadel.hp<citadel.maxHp||[s.hero,...(s.others||[]),...s.friends].some(v=>v.hp>0&&skyNear(v,citadel,size*citadelTiles+.001)))){
    citadel.home={x:citadel.x,y:citadel.y};
    crownBoss(s,citadel,true);
    b.grid();
@@ -2106,6 +2202,12 @@ function invasion(b){
  if(s.wave<40||s.march||s.rules.trial)return;
  const base=s.bases.find(v=>v.id===-2);
  if(!base)return;
+ if(s.rules.clears===3&&!base.boss){
+   s.march=true;
+   for(const u of s.enemies)if(!u.boss&&!u.enraged){u.enraged=true;u.hp*=2;u.maxHp*=2;u.power*=2;}
+   b.floatText(s.hero,'황제 격노 · 붉은샛을 파괴하세요','#ff9367');
+   return;
+ }
  s.bases=s.bases.filter(u=>u!==base);b.grid();
  if(!base.finalForm)crownBoss(s,base,true);
  for(const v of s.enemies)if(v.master===base.id){v.master=s.id;v.march=true;}
@@ -2127,7 +2229,7 @@ function crossGate(b,enter){
  const s=b.state;if(!s.portal)return;
  s.portal=false;
  if(!enter){s.status='won';return;}
- s.dark=0;s.march=false;s.bases=[];s.unresolved=[];s.pending=[];s.enemies=[];s.bolts=[];
+ s.throne=null;s.dark=0;s.march=false;s.bases=[];s.unresolved=[];s.pending=[];s.enemies=[];s.bolts=[];
  s.sky=null;s.skyEnd=0;s.strikes=[];s.counter=null;b.shots=[];b.clearTeamShots?.();s.market=null;s.vote=null;s.delayed=false;
  s.restUntil=s.next=s.time+30;b.grid();
  const core=s.buildings.find(u=>u.type==='core');
@@ -2187,12 +2289,17 @@ function bossStages(b){
        }
      }
    }
+   if(u.part==='head')u.locked=s.enemies.some(v=>v.master===u.id&&v.part&&v.hp>0);
    if(u.boss==='riders')u.locked=u.stage===1&&u.hp<=u.maxHp*.5&&s.enemies.some(v=>v.master===u.id&&v.hp>0);
    if(u.stage===2||u.hp>u.maxHp*.5)continue;
    if(u.locked)continue;
    u.stage=2;u.wind=null;u.repeatMove=null;u.mask=null;u.deckIndex=0;u.dash=0;u.cool=1.1;u.cycle=0;
    u.title=({flux:'천면인마 · 잔상의 무도',eclipse:'대식의 황제 · 검은 만찬',riders:'침묵의 해일',umbra:'적월 산양 · 핏빛 성흔',omega:'오메가 사탄 · 종언의 왕좌'})[u.boss];
    u.tint=({riders:'#59e2ff',flux:'#cf9dff',eclipse:'#ff9a47',omega:'#ffcc52',umbra:'#ff284f'})[u.boss];
+   if(u.part==='head'){
+     u.title='대식의 황제 · 끝없는 허기';u.cool=1.6;s.bolts.length=0;
+     s.throne.second=s.time;
+   }
    b.effects.push({kind:'burst',x:u.x,y:u.y,r:120,life:.25,color:u.tint});
    b.floatText(u,'Ⅱ · '+u.title,u.tint);
  }
@@ -2366,6 +2473,8 @@ class Battle {
   }
   restricted(type,x,y){
     if(this.state.rules.trial||buildings[type]?.tool)return false;
+    const arena=this.state.throne;
+    if(arena&&distance(arena,{x:center(x),y:center(y)})<(buildings[type]?.gun?320:162))return true;
     const p={x:center(x),y:center(y)},gun=type==='core'||buildings[type]?.gun;
     return this.state.bases.some(v=>{
       const home=v.home||v,r=size*(gun?(v.id===-2?citadelTiles:9):(v.id===-2?10:3));
@@ -3085,6 +3194,7 @@ class Battle {
       for(const b of s.buildings)light(b,this.staticSight);
     }
     visible.set(this.staticSight);
+    if(s.throne)light({...s.throne,type:'hero'},visible);
     light(s.hero,visible);
     if(s.others)for(const h of s.others)light(h,visible);
     for(const u of s.friends)light(u,visible);
@@ -3140,7 +3250,8 @@ class Battle {
         }
       }
     }
-    if(s.dark!=null)nightSiege(this,core);
+    if(s.throne)throneStep(this);
+    else if(s.dark!=null)nightSiege(this,core);
     else{this.rush();invasion(this);weather(this,dt);siege(this);}
     bossStages(this);
     for(const base of s.bases){
@@ -3177,7 +3288,7 @@ class Battle {
       }
       hostile(this,base,target,dt);
     }
-    const armyTargets=s.enemies.concat(s.bases),inReach=localTargets(armyTargets,192,s.friends.length);
+    const armyTargets=s.enemies.concat(s.bases).filter(u=>!(u.part==='head'&&u.locked&&u.hp<=u.maxHp/2)),inReach=localTargets(armyTargets,192,s.friends.length);
     for(const unit of s.friends){
       unit.hp=Math.min(unit.maxHp,unit.hp+2*dt*(s.items.medic||0)*(s.items.twin?2:1));
       if(unit.type==='doctor')this.doctor(unit,core,dt);
@@ -3208,6 +3319,10 @@ class Battle {
     const adjacent=this.byCell.get(index(cell(hero.x),cell(hero.y)));
     for(const foe of s.enemies){
       if(foe.hp<=0)continue;
+      if(foe.part){
+        const prey=this.nearest(foe,heroes,455)||this.nearest(foe,s.friends,370);
+        hostile(this,foe,prey,dt);continue;
+      }
       if(foe.guardBase&&!s.bases.some(v=>v.id===foe.guardBase&&v.hp>0)){foe.hp=0;continue;}
       const pace=foe.speed*(s.sky==='질풍'?1.2:1)*slowFactor(foe);
       if(!foe.boss){
@@ -3250,7 +3365,7 @@ class Battle {
     for(const u of [...s.enemies,...s.buildings,...s.bases].filter(u=>u.hp<=0)){
       this.effects.push({kind:'debris',x:u.x,y:u.y,life:.75});
       this.effects.push({kind:'ring',x:u.x,y:u.y,life:.5});
-      if(u.boss&&u.id>0){this.reward(u.title+' 격파');s.ore+=this.share(150);}
+      if(u.boss&&u.id>0&&(!u.part||u.part==='head')){this.reward(u.title+' 격파');s.ore+=this.share(150);}
       if(u.type==='outpost'){s.ore+=this.share(105);this.reward('전초기지 점령');}
       if(u.id>0&&s.enemies.includes(u)&&(!u.guardBase||s.bases.some(v=>v.id===u.guardBase&&v.hp>0))){
         if(this.random()<.07)s.drops.push({x:u.x,y:u.y,part:this.random()<.5?'알약':'기어'});
@@ -3277,6 +3392,7 @@ class Battle {
       }
       return false;
     });
+    if(s.throne?.step==='fight'&&!s.enemies.some(e=>e.id===s.throne.head))s.throne.step='defeated';
     s.friends=s.friends.filter(u=>u.hp>0);
     if(hero.hp<=0&&core?.hp>0&&(hero.revive||s.items.reviveKit)){
       const full=!!hero.revive;
@@ -3295,7 +3411,7 @@ class Battle {
     else if(s.dark!=null){
       if(s.dark===10&&!s.unresolved.length){s.trueEnd=true;s.status='won';}
     }
-    else if((s.rules.trial&&s.time>=300)||(!s.bases.some(u=>u.type==='enemycore')&&!s.enemies.some(v=>v.boss&&(v.wave===30||v.wave===35||v.march)))){
+    else if((s.rules.trial&&s.time>=300)||((!s.throne||s.throne.step==='defeated')&&!s.bases.some(u=>u.type==='enemycore')&&!s.enemies.some(v=>v.boss&&(v.wave===30||v.wave===35||v.march)))){
       if(core&&core.hp>0&&!s.rules.trial&&s.rules.expedition&&this.random()<.6){
         s.portal=true;s.vote=null;s.unresolved=[];s.pending=[];s.market=null;
       }else s.status='won';
@@ -3776,6 +3892,7 @@ function draw(ctx,mini,terrain,battle,cam,ui){
     }
     ctx.restore();
   }
+  if(s.throne&&s.throne.step!=='defeated'&&inView(s.throne,230))throneFloor(ctx,s.throne,s.time);
   const hostileSet=new Set(s.enemies);
   const objs=[];
   for(const group of [s.drops,s.buildings,s.bases,s.friends,s.enemies])
@@ -3805,7 +3922,7 @@ function draw(ctx,mini,terrain,battle,cam,ui){
       block(ctx,'#371f26',o.x-12,o.y-24,24,5);
       block(ctx,phase?'#ffad76':'#f06157',o.x-11,o.y-23,22,3);
     }
-    if(o.part){
+    if(o.part&&!o.boss){
       const y=o.y+Math.round(Math.sin(s.time*4)*2);
       block(ctx,'#111929',o.x-8,y-6,16,12);
       block(ctx,o.part==='기어'?'#ffd876':'#fe799b',o.x-6,y-4,12,8);
@@ -4031,6 +4148,11 @@ function draw(ctx,mini,terrain,battle,cam,ui){
     const i=index(x,y);
     if(!battle.visible[i])block(ctx,s.seen[i]?'#10182187':'#10161de9',x*size,y*size,32,32);
   }
+  if(s.throne&&s.throne.step==='seal'){
+    const a=s.throne,d=Math.atan2(a.y-s.hero.y,a.x-s.hero.x);
+    ctx.save();ctx.translate(s.hero.x,s.hero.y);ctx.rotate(d);
+    ctx.fillStyle='#ffcf61';ctx.beginPath();ctx.moveTo(51,0);ctx.lineTo(33,-9);ctx.lineTo(38,0);ctx.lineTo(33,9);ctx.fill();ctx.restore();
+  }
   if(ui.place){
     const sites=battle.sites();
     for(let y=startY;y<=Math.min(height-1,startY+Math.ceil(cam.h/32));y++)
@@ -4129,6 +4251,9 @@ function draw(ctx,mini,terrain,battle,cam,ui){
     block(mini,base.id===-2?'#ff6057':'#ffa271',x-3,y-3,7,7);
     block(mini,'#421f29',x-1,y-1,3,3);
   }
+  if(s.throne&&s.throne.step!=='defeated'){
+    mini.strokeStyle='#ffe97a';mini.lineWidth=5;mini.beginPath();mini.arc(s.throne.x/8,s.throne.y/8,11,0,Math.PI*2);mini.stroke();
+  }
   if(s.rift)block(mini,'#ff67db',s.rift.x/8-4,s.rift.y/8-4,8,8);
   if(s.ping?.until>s.time)block(mini,'#ffff50',s.ping.x/8-3,s.ping.y/8-3,6,6);
   mini.strokeStyle='#9ca8af';mini.strokeRect(cam.x/8+.5,cam.y/8+.5,cam.w/8-1,cam.h/8-1);mini.restore();
@@ -4188,6 +4313,7 @@ function skyline(canvas){
  actor(c,{type:'hero',heading:-.35,x:0,y:0});c.restore();
 }
 function monarchArt(ctx,u,t){
+ if(u.part)return emperorArt(ctx,u,t);
  if(u.wind?.type==='vanish')return;
  if(u.mask)u={...u,boss:u.mask,tint:({ram:'#dd9850',eye:'#a786ff',wasp:'#a6ef71'})[u.mask]};
  const wings=['dawn','wasp','flux'].includes(u.boss);
@@ -4304,6 +4430,83 @@ function ironHeel(ctx,x,y){
    block(ctx,'#ffeb9e',j*19-5,22,10,8);
  }
  ctx.restore();
+}
+
+// A brass reliquary split into three independently targetable silhouettes.
+function emperorArt(c,u,time){
+ const dark='#150d20',red='#822138',gold='#ffa849',bone='#fff1b1',hot=u.stage===2?'#ff3627':'#ff567b';
+ c.save();c.translate(Math.round(u.x),Math.round(u.y+Math.sin(time*3+(u.side||0))*3));
+ const p=(color,x,y,w,h)=>block(c,color,x*3,y*3,w*3,h*3);
+ if(u.side){
+   c.scale(u.side,1);
+   p(dark,-7,-6,15,14);p(red,-6,-6,13,13);
+   p(gold,-6,5,13,3);p(bone,-4,5,9,1);
+   for(let i=0;i<4;i++){
+     const x=-7+i*4,y=-10+Math.abs(i-1);
+     p(dark,x,y,4,9);p('#ba4a42',x+1,y+1,3,7);
+     p(gold,x+1,y+1,3,2);p(bone,x+1,y+1,1,1);
+     p(red,x+1,y+4,3,1);
+   }
+   p(dark,-10,-4,6,7);p(gold,-9,-3,4,5);p(bone,-9,-3,1,3);
+   p(dark,-5,-3,11,6);p(u.tint,-4,-2,9,4);p(dark,-1,-2,3,4);p(bone,0,-1,1,2);
+   p(gold,-2,7,5,2);p(u.tint,-1,8,3,2);
+ }else{
+   const open=u.stage===2;
+   for(let j=0;j<18;j++){
+     const a=j*Math.PI/9+time*.34;
+     p(j%3?hot:bone,Math.round(Math.cos(a)*19),Math.round(Math.sin(a)*18),1,1);
+   }
+   p(dark,-13,-9,27,18);p(dark,-9,6,19,7);p(red,-12,-8,25,15);
+   for(const side of [-1,1]){
+     c.save();c.scale(side,1);
+     for(let j=0;j<6;j++){
+       p(dark,10+j,-6-j*2,5,7);p(gold,11+j,-5-j*2,3,5);p(bone,13+j,-5-j*2,1,3);
+     }
+     for(let j=0;j<4;j++)p(open?'#c74733':'#e58a3f',8-j,3+j*2,5,2);
+     p(dark,2,-5,10,5);p(hot,3,-4,8,3);p(bone,4,-4,5,2);p(dark,6,-4,1,3);
+     p(gold,1,-6,6,2);p(gold,7,-8,5,3);
+     if(open){p(hot,10,-3,1,6);p(bone,11,2,2,4);}
+     c.restore();
+   }
+   p(dark,-10,-12,21,5);p(gold,-10,-11,21,3);
+   for(let j=-2;j<=2;j++){
+     const y=-18+Math.abs(j)*2;
+     p(dark,4*j-2,y,5,-11-y);p(gold,4*j-1,y+1,3,-11-y);p(bone,4*j,y,1,4);
+   }
+   p(dark,-2,-12,5,6);p(hot,-1,-11,3,4);p(bone,0,-11,1,2);
+   const jaw=open?14:9;
+   p(dark,-8,1,17,jaw);p(red,-6,4,13,jaw-5);p(dark,-5,5,11,jaw-7);
+   for(let j=-3;j<=3;j++){
+     p(bone,2*j,1,1,2+Math.abs(j)%3);p(gold,2*j,jaw-2,1,2);
+   }
+   p(gold,-6,jaw,13,1);
+   if(open){p(hot,-4,6,9,4);p(bone,-2,7,5,2);}
+ }
+ c.restore();
+}
+function throneFloor(c,a,t){
+ const rising=a.step==='rising',age=rising?t-a.start:0,active=a.step==='fight';
+ const radius=active?182:52+age*42,col=active?'#ff6547':'#ffcf71';
+ c.save();c.translate(a.x,a.y);
+ c.fillStyle=active?'#310c22a8':'#351137db';
+ c.beginPath();c.arc(0,0,radius,0,Math.PI*2);c.fill();
+ c.strokeStyle=col;c.lineWidth=2;
+ for(const r of [radius,radius-7,active?138:39]){
+   c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.stroke();
+ }
+ c.save();c.rotate(t*(rising?1.9:.24));
+ for(let j=0;j<12;j++){
+   c.rotate(Math.PI/6);block(c,col,-2,radius-14,4,9);block(c,'#fff1c4',-4,radius-13,8,2);
+   if(j%2===0){c.beginPath();c.moveTo(0,radius-16);c.lineTo((radius-16)*.866,-(radius-16)/2);c.stroke();}
+ }
+ c.restore();
+ if(rising){
+   for(let i=-5;i<=5;i++)block(c,'#ffab5344',i*17,-365,8,365);
+   c.globalAlpha=Math.min(1,age/1.6);
+   emperorArt(c,{x:0,y:-102-120*Math.max(0,1-age/2.4)},t);
+   c.fillStyle='#fff0bf';c.font='bold 22px Ash, monospace';c.textAlign='center';c.fillText('대 식 의  황 제',0,56);
+ }
+ c.restore();
 }
 
 // In-memory rotation only. No participants or measurements persisted.
@@ -4962,10 +5165,16 @@ function update(){
   const region=s.sky&&({'폭우':'낙뢰 예고','질풍':'적 이속 +20%','폭염':'병력 이속 −15%','지진':'본진 외 시설 일부 붕괴','자기 폭풍':'적 주기적 둔화','유성우':'적에게 운석 낙하'})[s.sky];
   $('climate').textContent=s.sky?s.sky+' · '+region+' '+Math.ceil(s.skyEnd-s.time)+'초':'';
   const bars=$('bossBars');
+  bars.classList.toggle('imperial',s.throne?.step==='fight');
   bars.replaceChildren();
-  if(active)for(const u of [...s.enemies,...s.bases].filter(t=>t.boss&&t.hp>0).sort((a,b)=>(b.stage||0)-(a.stage||0)).slice(0,4)){
+  if(active)for(const u of [...s.enemies,...s.bases].filter(t=>t.boss&&t.hp>0).sort((a,b)=>Number(!!b.part)-Number(!!a.part)||(b.stage||0)-(a.stage||0)).slice(0,4)){
     const el=document.createElement('div');
-    el.textContent=(u.stage?'P'+u.stage+' ':'')+(u.zone==='다크룸'?'심연':u.march?'침공 ×2':u.returning&&!u.march?'복귀 중':u.zone||u.wave+'차')+' · '+u.title+(u.mask?' · '+({ram:'철갑 산군',eye:'흑요 감시자',wasp:'독침 여왕'})[u.mask]:'')+(u.wind?.type==='stomp'?' · 거인의 발자국':'')+(u.locked?' [기사 처치]':'')+(u.regen?' ↑':'')+'   '+Math.ceil(u.hp)+' / '+u.maxHp;
+    el.textContent=(u.stage?'P'+u.stage+' ':'')+(u.zone==='다크룸'?'심연':u.march?'침공 ×2':u.returning&&!u.march?'복귀 중':u.zone||u.wave+'차')+' · '+u.title+(u.mask?' · '+({ram:'철갑 산군',eye:'흑요 감시자',wasp:'독침 여왕'})[u.mask]:'')+(u.wind?.type==='stomp'?' · 거인의 발자국':'')+(u.locked?(u.part?' [양손 파괴]':' [기사 처치]'):'')+(u.regen?' ↑':'')+'   '+Math.ceil(u.hp)+' / '+u.maxHp;
+    if(u.part){
+      const head=u.part==='head';
+      el.classList.toggle('palm',!head);
+      el.textContent=(head?'P'+u.stage+' 대식의 황제'+(u.locked?' · 손 먼저':''):u.title)+' '+Math.ceil(100*u.hp/u.maxHp)+'%';
+    }
     el.style.setProperty('--hp',(100*u.hp/u.maxHp)+'%');el.style.setProperty('--tint',u.tint);
     bars.append(el);
   }
@@ -5026,7 +5235,17 @@ function update(){
     button.disabled=!active||(type==='core'?s.built:!s.built)||(buildings[type].unique&&s.buildings.some(v=>v.type===type));
     button.classList.toggle('active',ui.place===type);
   }
-  if(s.march)$('objective').textContent='결전 · 진격하는 군주를 격파하세요. 적 체력·공격력 ×2';
+  if(s.throne){
+    const a=s.throne,stage=a.step;
+    const objective=stage==='seal'?'붉은샛 함락 · 맵 중앙의 마법진을 밟으세요':stage==='rising'?'봉인 해제 · 대식의 황제가 깨어납니다':stage==='defeated'?'남은 보스를 처치하세요':a.second?'Ⅱ · 끝없는 허기 · 황제의 머리를 파괴하세요':'Ⅰ · 양손을 파괴하고 머리 체력을 50%까지 낮추세요';
+    $('objective').textContent=objective;
+    $('wave').textContent=stage==='seal'?'중앙 집결':stage==='rising'?'강림':a.second?'황제 Ⅱ':'황제 Ⅰ';
+    banner.hidden=false;banner.textContent=objective;
+    $('summon').hidden=$('defer').hidden=true;
+  }else if(s.rules.clears===3&&s.dark==null&&!s.rules.trial){
+    $('objective').textContent='변이 4 · 붉은샛 파괴 후 중앙 마법진으로 이동';
+    if(s.march)banner.textContent='적 전력 ×2 · 붉은샛을 파괴하세요';
+  }else if(s.march)$('objective').textContent='결전 · 진격하는 군주를 격파하세요. 적 체력·공격력 ×2';
   renderStats();
   if(ui.place)$('objective').textContent=buildings[ui.place].hint+(!s.rules.trial&&buildings[ui.place].gun?' · 적 본진 20칸 / 전초기지 9칸 내 설치 금지':'');
   $('build-info').title=ui.place?buildings[ui.place].hint:'';
@@ -5212,7 +5431,9 @@ function frame(now){
     const metrics=battle.state.metrics;
     metrics.frames++;metrics.elapsed+=(now-previous)/1000;
     acc+=Math.min(.1,(now-previous)/1000)*speed;
+    const mapRev=battle.state.landRev;
     while(acc>=1/30){battle.tick(1/30,keys);acc-=1/30;}
+    if(mapRev!==battle.state.landRev)terrain=terrainArt(battle.map);
     camera=cameraFor(battle.state.hero,zoom,field.width,field.height);
     if(battle.state.time-saveMark>=5){saveMark=battle.state.time;save();}
     if(battle.state.status!=='playing'){flashHit(battle.state);finish();}

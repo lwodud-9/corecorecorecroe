@@ -219,7 +219,7 @@ const point=v=>v&&Number.isFinite(v.x)&&Number.isFinite(v.y)&&inMap(Math.floor(v
 export function ballot(r,p,m){
  const s=r.game.state;
  if(s.portal)return false;
- if(s.march||(s.dark==null&&s.wave>=40)||s.unresolved.length||s.status!=='playing'){
+ if(s.throne||s.march||(s.dark==null&&s.wave>=40)||s.unresolved.length||s.status!=='playing'){
    s.vote=null;return true;
  }
  const wave=s.dark!=null?101+s.dark:s.wave+1;

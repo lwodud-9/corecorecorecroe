@@ -11,7 +11,9 @@ function init(clears=0){
 }
 for(const clears of [0,1,2,3,4,5,9]){
  const b=init(clears),s=b.state,f=s.bases.find(v=>v.id===-2);
- s.hero.x=f.x-100;s.hero.y=f.y;siege(b);bossStages(b);
+ s.hero.x=f.x-100;s.hero.y=f.y;siege(b);
+ if(clears===3){assert(!f.boss);continue;} // Full seal progression in throne-checks.
+ bossStages(b);
  assert.equal(f.boss,['flux','flux','eclipse','eclipse','riders','umbra'][Math.min(clears,5)]);
  assert.equal(f.stage,1);
  b.damage(s.hero,f,1e8,true,'impact');assert.equal(f.hp,f.maxHp/2);bossStages(b);

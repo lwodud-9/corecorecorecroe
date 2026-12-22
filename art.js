@@ -446,6 +446,7 @@ export function draw(ctx,mini,terrain,battle,cam,ui){
     }
     ctx.restore();
   }
+  if(s.throne&&s.throne.step!=='defeated'&&inView(s.throne,230))throneFloor(ctx,s.throne,s.time);
   const hostileSet=new Set(s.enemies);
   const objs=[];
   for(const group of [s.drops,s.buildings,s.bases,s.friends,s.enemies])
@@ -475,7 +476,7 @@ export function draw(ctx,mini,terrain,battle,cam,ui){
       block(ctx,'#371f26',o.x-12,o.y-24,24,5);
       block(ctx,phase?'#ffad76':'#f06157',o.x-11,o.y-23,22,3);
     }
-    if(o.part){
+    if(o.part&&!o.boss){
       const y=o.y+Math.round(Math.sin(s.time*4)*2);
       block(ctx,'#111929',o.x-8,y-6,16,12);
       block(ctx,o.part==='기어'?'#ffd876':'#fe799b',o.x-6,y-4,12,8);
@@ -701,6 +702,11 @@ export function draw(ctx,mini,terrain,battle,cam,ui){
     const i=index(x,y);
     if(!battle.visible[i])block(ctx,s.seen[i]?'#10182187':'#10161de9',x*size,y*size,32,32);
   }
+  if(s.throne&&s.throne.step==='seal'){
+    const a=s.throne,d=Math.atan2(a.y-s.hero.y,a.x-s.hero.x);
+    ctx.save();ctx.translate(s.hero.x,s.hero.y);ctx.rotate(d);
+    ctx.fillStyle='#ffcf61';ctx.beginPath();ctx.moveTo(51,0);ctx.lineTo(33,-9);ctx.lineTo(38,0);ctx.lineTo(33,9);ctx.fill();ctx.restore();
+  }
   if(ui.place){
     const sites=battle.sites();
     for(let y=startY;y<=Math.min(height-1,startY+Math.ceil(cam.h/32));y++)
@@ -799,6 +805,9 @@ export function draw(ctx,mini,terrain,battle,cam,ui){
     block(mini,base.id===-2?'#ff6057':'#ffa271',x-3,y-3,7,7);
     block(mini,'#421f29',x-1,y-1,3,3);
   }
+  if(s.throne&&s.throne.step!=='defeated'){
+    mini.strokeStyle='#ffe97a';mini.lineWidth=5;mini.beginPath();mini.arc(s.throne.x/8,s.throne.y/8,11,0,Math.PI*2);mini.stroke();
+  }
   if(s.rift)block(mini,'#ff67db',s.rift.x/8-4,s.rift.y/8-4,8,8);
   if(s.ping?.until>s.time)block(mini,'#ffff50',s.ping.x/8-3,s.ping.y/8-3,6,6);
   mini.strokeStyle='#9ca8af';mini.strokeRect(cam.x/8+.5,cam.y/8+.5,cam.w/8-1,cam.h/8-1);mini.restore();
@@ -858,6 +867,7 @@ export function skyline(canvas){
  actor(c,{type:'hero',heading:-.35,x:0,y:0});c.restore();
 }
 function monarchArt(ctx,u,t){
+ if(u.part)return emperorArt(ctx,u,t);
  if(u.wind?.type==='vanish')return;
  if(u.mask)u={...u,boss:u.mask,tint:({ram:'#dd9850',eye:'#a786ff',wasp:'#a6ef71'})[u.mask]};
  const wings=['dawn','wasp','flux'].includes(u.boss);
@@ -974,4 +984,81 @@ function ironHeel(ctx,x,y){
    block(ctx,'#ffeb9e',j*19-5,22,10,8);
  }
  ctx.restore();
+}
+
+// A brass reliquary split into three independently targetable silhouettes.
+function emperorArt(c,u,time){
+ const dark='#150d20',red='#822138',gold='#ffa849',bone='#fff1b1',hot=u.stage===2?'#ff3627':'#ff567b';
+ c.save();c.translate(Math.round(u.x),Math.round(u.y+Math.sin(time*3+(u.side||0))*3));
+ const p=(color,x,y,w,h)=>block(c,color,x*3,y*3,w*3,h*3);
+ if(u.side){
+   c.scale(u.side,1);
+   p(dark,-7,-6,15,14);p(red,-6,-6,13,13);
+   p(gold,-6,5,13,3);p(bone,-4,5,9,1);
+   for(let i=0;i<4;i++){
+     const x=-7+i*4,y=-10+Math.abs(i-1);
+     p(dark,x,y,4,9);p('#ba4a42',x+1,y+1,3,7);
+     p(gold,x+1,y+1,3,2);p(bone,x+1,y+1,1,1);
+     p(red,x+1,y+4,3,1);
+   }
+   p(dark,-10,-4,6,7);p(gold,-9,-3,4,5);p(bone,-9,-3,1,3);
+   p(dark,-5,-3,11,6);p(u.tint,-4,-2,9,4);p(dark,-1,-2,3,4);p(bone,0,-1,1,2);
+   p(gold,-2,7,5,2);p(u.tint,-1,8,3,2);
+ }else{
+   const open=u.stage===2;
+   for(let j=0;j<18;j++){
+     const a=j*Math.PI/9+time*.34;
+     p(j%3?hot:bone,Math.round(Math.cos(a)*19),Math.round(Math.sin(a)*18),1,1);
+   }
+   p(dark,-13,-9,27,18);p(dark,-9,6,19,7);p(red,-12,-8,25,15);
+   for(const side of [-1,1]){
+     c.save();c.scale(side,1);
+     for(let j=0;j<6;j++){
+       p(dark,10+j,-6-j*2,5,7);p(gold,11+j,-5-j*2,3,5);p(bone,13+j,-5-j*2,1,3);
+     }
+     for(let j=0;j<4;j++)p(open?'#c74733':'#e58a3f',8-j,3+j*2,5,2);
+     p(dark,2,-5,10,5);p(hot,3,-4,8,3);p(bone,4,-4,5,2);p(dark,6,-4,1,3);
+     p(gold,1,-6,6,2);p(gold,7,-8,5,3);
+     if(open){p(hot,10,-3,1,6);p(bone,11,2,2,4);}
+     c.restore();
+   }
+   p(dark,-10,-12,21,5);p(gold,-10,-11,21,3);
+   for(let j=-2;j<=2;j++){
+     const y=-18+Math.abs(j)*2;
+     p(dark,4*j-2,y,5,-11-y);p(gold,4*j-1,y+1,3,-11-y);p(bone,4*j,y,1,4);
+   }
+   p(dark,-2,-12,5,6);p(hot,-1,-11,3,4);p(bone,0,-11,1,2);
+   const jaw=open?14:9;
+   p(dark,-8,1,17,jaw);p(red,-6,4,13,jaw-5);p(dark,-5,5,11,jaw-7);
+   for(let j=-3;j<=3;j++){
+     p(bone,2*j,1,1,2+Math.abs(j)%3);p(gold,2*j,jaw-2,1,2);
+   }
+   p(gold,-6,jaw,13,1);
+   if(open){p(hot,-4,6,9,4);p(bone,-2,7,5,2);}
+ }
+ c.restore();
+}
+function throneFloor(c,a,t){
+ const rising=a.step==='rising',age=rising?t-a.start:0,active=a.step==='fight';
+ const radius=active?182:52+age*42,col=active?'#ff6547':'#ffcf71';
+ c.save();c.translate(a.x,a.y);
+ c.fillStyle=active?'#310c22a8':'#351137db';
+ c.beginPath();c.arc(0,0,radius,0,Math.PI*2);c.fill();
+ c.strokeStyle=col;c.lineWidth=2;
+ for(const r of [radius,radius-7,active?138:39]){
+   c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.stroke();
+ }
+ c.save();c.rotate(t*(rising?1.9:.24));
+ for(let j=0;j<12;j++){
+   c.rotate(Math.PI/6);block(c,col,-2,radius-14,4,9);block(c,'#fff1c4',-4,radius-13,8,2);
+   if(j%2===0){c.beginPath();c.moveTo(0,radius-16);c.lineTo((radius-16)*.866,-(radius-16)/2);c.stroke();}
+ }
+ c.restore();
+ if(rising){
+   for(let i=-5;i<=5;i++)block(c,'#ffab5344',i*17,-365,8,365);
+   c.globalAlpha=Math.min(1,age/1.6);
+   emperorArt(c,{x:0,y:-102-120*Math.max(0,1-age/2.4)},t);
+   c.fillStyle='#fff0bf';c.font='bold 22px Ash, monospace';c.textAlign='center';c.fillText('대 식 의  황 제',0,56);
+ }
+ c.restore();
 }
