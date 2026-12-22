@@ -13,8 +13,11 @@ for(let n=2;n<=4;n++){
  s.items.reviveKit=1;s.hero.hp=0;b.tick(1/30,new Set());
  assert(s.hero.hp>0);assert(!s.items.reviveKit);
  s.hero.hp=0;
+ // Isolate the respawn timer from three overlapped waves on a random map.
+ s.pending=[];s.enemies=[];s.bolts=[];s.next=1e6;
+ r.players[1].hero.safe=s.time+13;
  for(let i=0;i<370;i++)b.tick(1/30,new Set());
- assert.equal(s.hero.hp,0);assert(s.time>12);
+ assert.equal(s.hero.hp,0);assert(s.time>12);assert.equal(s.status,'playing');
  for(const [wave,cost] of [[50,1000],[51,5000]]){
    const p=wave===50?r.players[0]:r.players[1];
    s.wave=wave;p.hero.hp=0;s.ore=cost-1;

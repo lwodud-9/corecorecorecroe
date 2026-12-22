@@ -38,7 +38,7 @@ const {b,s,f,h}=fixture();f.cycle=2;f.faceOrder=['blink','trample'];f.deckIndex=
 for(let j=0;j<3;j++){
  f.cool=0;hostile(b,f,h,.01);assert.equal(f.wind.type,'stomp');
  const hp=h.hp;h.safe=0;if(!j)h.x+=80;
- hostile(b,f,h,2);assert.equal(h.hp,hp-(j?10:0));
+ hostile(b,f,h,2);assert.equal(h.hp,hp-(j?20:0));
 }
 assert(!f.repeatMove);f.stage=2;f.hp=f.maxHp*.1;bossStages(b);assert.equal(f.wind.type,'vanish');
 b.damage(h,f,1e8,true,'impact');assert(f.hp>0);hostile(b,f,h,2);assert.equal(s.bolts.length,48);

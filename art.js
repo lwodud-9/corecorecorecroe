@@ -566,6 +566,21 @@ export function draw(ctx,mini,terrain,battle,cam,ui){
     if(!w)continue;
     const red=w.type==='dash'?'#ffa63d':'#ff4160';
     const progress=1-w.left/w.time;
+    if(w.cast==='harvest'){
+      for(let j=0;j<18;j++){
+        const d=j*Math.PI/9+s.time*4,r=105*(1-progress)+12;
+        orb(u.x+r*Math.cos(d),u.y+r*Math.sin(d),4,'#ff3951');
+      }
+      orb(u.x,u.y,5+progress*16,'#ff1644');
+    }
+    if(w.cast==='lattice'){
+      for(let j=-5;j<=5;j++){
+        const off=j*w.gap;
+        line(w.x-310,w.y+off,w.x+310,w.y+off,'#ff4d7788',2);
+        line(w.x+off,w.y-310,w.x+off,w.y+310,'#ffbc5988',2);
+      }
+      continue;
+    }
     if(w.points){
       for(const [x,y] of w.points){
         if(w.type==='doubles'){
@@ -622,7 +637,7 @@ export function draw(ctx,mini,terrain,battle,cam,ui){
       const rays=u.boss?18:10;for(let j=0;j<rays;j++)block(ctx,red,u.x+Math.cos(u.aim+j*Math.PI*2/rays)*(13+progress*12),u.y+Math.sin(u.aim+j*Math.PI*2/rays)*(13+progress*12),4,4);
     }else for(const d of w.rays?w.rays:u.boss&&w.type==='beam'?[-.36,0,.36]:w.type==='fan'?(u.boss?[-.96,-.64,-.32,0,.32,.64,.96]:[-.32,0,.32]):[0]){
       const x=u.x+w.len*Math.cos(u.aim+d),y=u.y+w.len*Math.sin(u.aim+d);
-      line(u.x,u.y,x,y,red+'42',w.type==='dash'?26:w.type==='beam'?14:5);
+      line(u.x,u.y,x,y,red+'42',w.width?w.width*2:w.type==='dash'?26:w.type==='beam'?14:5);
       ctx.setLineDash([6,4]);line(u.x,u.y,x,y,progress>.75?'#fff1bc':red,2);ctx.setLineDash([]);
     }
     block(ctx,'#300e25',u.x-10,u.y-24,21,5);block(ctx,red,u.x-9,u.y-23,19*progress,3);
@@ -1008,6 +1023,7 @@ function ironHeel(ctx,x,y){
 function emperorArt(c,u,time){
  const dark='#150d20',red='#822138',gold='#ffa849',bone='#fff1b1',hot=u.stage===2?'#ff3627':'#ff567b';
  c.save();c.translate(Math.round(u.x),Math.round(u.y+Math.sin(time*3+(u.side||0))*3));
+ if(u.retreat>time)c.globalAlpha=.65;
  const p=(color,x,y,w,h)=>block(c,color,x*3,y*3,w*3,h*3);
  if(u.side){
    c.scale(u.side,1);
@@ -1028,7 +1044,7 @@ function emperorArt(c,u,time){
      const a=j*Math.PI/9+time*.34;
      p(j%3?hot:bone,Math.round(Math.cos(a)*19),Math.round(Math.sin(a)*18),1,1);
    }
-   p(dark,-13,-9,27,18);p(dark,-9,6,19,7);p(red,-12,-8,25,15);
+   p(dark,-13,-9,27,18);p(dark,-9,6,19,7);p(open?'#deb67c':red,-12,-8,25,15);
    for(const side of [-1,1]){
      c.save();c.scale(side,1);
      for(let j=0;j<6;j++){
@@ -1052,7 +1068,14 @@ function emperorArt(c,u,time){
      p(bone,2*j,1,1,2+Math.abs(j)%3);p(gold,2*j,jaw-2,1,2);
    }
    p(gold,-6,jaw,13,1);
-   if(open){p(hot,-4,6,9,4);p(bone,-2,7,5,2);}
+   if(open){
+     p(hot,-4,6,9,4);p(bone,-2,7,5,2);
+     for(const side of [-1,1]){
+       p(dark,side*7-4,-5,8,5);p(hot,side*7-2,-4,4,3);p(bone,side*7,-4,1,2);
+       for(let k=0;k<3;k++)p(bone,side*(8+k),1+k,2,4-k);
+     }
+     p(dark,-1,-2,3,2);
+   }
  }
  c.restore();
 }

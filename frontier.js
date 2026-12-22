@@ -29,9 +29,10 @@ export function crownBoss(s,t,final,forced){
  const lv=s.rules.clears||0,kind=forced||bossKind(lv,s.wave,final,bossInterval(s.rules));
  const [title,tint,pattern]=monarchs[kind];
  const hp=Math.round((final?23500:s.wave===35?37000:s.wave===30?23000:1150+s.wave*175)*(1+.27*lv)*bossHealth(s.rules));
- Object.assign(t,{boss:kind,title,tint,pattern:pattern.split(' '),maxHp:hp,hp,cool:.35,wind:null,cycle:0,power:final?30+lv*4:s.wave===30?48+4*lv:17+s.wave*.44+lv*2,range:275});
+ Object.assign(t,{boss:kind,title,tint,pattern:pattern.split(' '),maxHp:hp,hp,cool:.35,wind:null,cycle:0,power:final?Math.round((30+lv*4)*1.3):s.wave===30?48+4*lv:17+s.wave*.44+lv*2,range:275});
  if(final){
    t.stage=1;t.finalForm=true;
+   if(kind==="umbra")t.hp=t.maxHp=Math.round(t.hp*2.1);
    if(kind==='riders')t.hp=t.maxHp=Math.round(t.hp*1.65);
    s.red=true;t.zone='붉은샛';}
 }
@@ -221,7 +222,7 @@ export function nightSiege(b,core){
  crownBoss(s,boss,n>=7,kind);
  boss.wave=wave;boss.march=true;boss.speed=65;boss.zone='다크룸';
  boss.maxHp=boss.hp=Math.round((n===10?72000:n>=7?19000+(n-7)*4000:3500+n*1250)*(1+.18*(s.rules.clears||0))*bossHealth(s.rules));
- boss.power=20+n*2;
+ boss.power=Math.round((20+n*2)*(n>=7?1.3:1));
  s.dark=n;s.rift=null;s.delayed=false;s.unresolved=[wave];s.lastWave=s.time;
  const flanks=[gate,rift(b,core,n+1),rift(b,core,n+2)];
  for(let i=0;i<10+3*n;i++)if(b.spawn(flanks[i%3],'enemies',['runner','heavy','gyro','caster','echoBot'][i%5],i)){
@@ -250,12 +251,13 @@ export function bossStages(b){
    if(u.boss==='riders')u.locked=u.stage===1&&u.hp<=u.maxHp*.5&&s.enemies.some(v=>v.master===u.id&&v.hp>0);
    if(u.stage===2||u.hp>u.maxHp*.5)continue;
    if(u.locked)continue;
-   u.stage=2;u.wind=null;u.repeatMove=null;u.mask=null;u.deckIndex=0;u.dash=0;u.cool=1.1;u.cycle=0;
+   u.stage=2;u.retreat=0;u.sweep=0;u.wind=null;u.repeatMove=null;u.mask=null;u.deckIndex=0;u.dash=0;u.cool=1.1;u.cycle=0;
    u.title=({flux:'천면인마 · 잔상의 무도',eclipse:'대식의 황제 · 검은 만찬',riders:'침묵의 해일',umbra:'적월 산양 · 핏빛 성흔',omega:'오메가 사탄 · 종언의 왕좌'})[u.boss];
    u.tint=({riders:'#59e2ff',flux:'#cf9dff',eclipse:'#ff9a47',omega:'#ffcc52',umbra:'#ff284f'})[u.boss];
    if(u.part==='head'){
      u.title='대식의 황제 · 끝없는 허기';u.cool=1.6;s.bolts.length=0;
      s.throne.second=s.time;
+     for(const v of s.enemies)if(v.retainer===u.id)v.hp=0;
    }
    b.effects.push({kind:'burst',x:u.x,y:u.y,r:120,life:.25,color:u.tint});
    b.floatText(u,'Ⅱ · '+u.title,u.tint);

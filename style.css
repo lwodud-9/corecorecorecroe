@@ -630,3 +630,36 @@ body #desk header{display:flex;justify-content:space-between;align-items:center;
 .pagesGrid article p{font-size:14px;margin:5px 0}
 .saleRow{display:flex;align-items:center;gap:5px;justify-content:space-between;margin:6px 0;flex-wrap:wrap}
 #leaders li,#weekName{overflow-wrap:anywhere;white-space:normal;height:auto}
+#deskNav,#lobby{position:fixed;right:5vw;z-index:3}
+#deskNav{top:3vh;display:flex;gap:7px}
+#deskNav button,#foldChat{display:flex;align-items:center;gap:9px;background:#111b2aed;border:1px solid #587082;box-shadow:0 3px #090f1a;font:16px Ash,monospace;padding:10px 14px}
+#deskNav svg{width:22px;shape-rendering:crispEdges}
+#lobby{bottom:3vh;width:min(35vw,368px);background:#0c1725f5;border:1px solid #476370;box-shadow:0 4px #080d14}
+#foldChat{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#94e2d4;width:100%;text-align:left;font-size:14px}
+#chatBody{padding:8px;text-align:left}
+#chatBody label{font:12px Ash,monospace;color:#a6bec8;display:flex;align-items:center;gap:5px}
+#chatBody #photo{width:70%;font-size:11px;margin:4px 0}
+#chatBody #messages{height:clamp(68px,16vh,164px);font-size:14px}
+#chatBody #say{display:flex;gap:4px;margin:0}
+#say #message{width:0;flex:1;min-width:0}
+#chatError{color:#ffac8b}
+#lobbyExtras{grid-template-columns:repeat(4,1fr)}
+#guide dl{display:grid;grid-template-columns:1fr 1.2fr;gap:10px;text-align:left}
+#guide dd{margin:0}
+#guide kbd{font:14px Ash,monospace;color:#9feadc}
+.cargo{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:7px;max-height:36vh;overflow:auto;padding:4px}
+#desk .cargo button{--accent:#93d6ca;display:grid;place-items:center;gap:4px;min-width:0;background:linear-gradient(155deg,#25394b,#101522 78%);border:1px solid var(--accent);box-shadow:inset 0 -4px #090d18;font-size:13px;padding:8px 2px}
+#desk .cargo [data-rarity="2"]{--accent:#c9a0ff;background:linear-gradient(155deg,#493c65,#151726)}
+#desk .cargo [data-rarity="3"]{--accent:#ffcd63;background:linear-gradient(155deg,#70502e,#201927)}
+#desk .cargo [aria-pressed=true]{outline:2px solid #fafff1;outline-offset:1px}
+.cargo canvas{width:54px;image-rendering:pixelated}
+.cargo b{color:var(--accent);letter-spacing:2px}
+.cargo small{color:#a2bbc9}
+@media(min-width:761px){#weekly{top:17vh;max-height:34vh;overflow:auto;padding:12px;gap:5px}}
+@media(max-width:760px),(max-height:540px){
+ #deskNav{right:10px;top:8px}#deskNav button{font-size:13px;padding:6px 10px}
+ #lobby{right:10px;bottom:8px;width:min(90vw,315px)}
+ #overlay:not([hidden]){padding-top:52px;padding-bottom:54px}
+ #overlay .dialog{max-height:calc(100dvh - 106px)}
+ #chatBody{max-height:50dvh;overflow:auto}
+}

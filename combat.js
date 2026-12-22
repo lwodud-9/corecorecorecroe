@@ -522,47 +522,100 @@ function resolveFace(b,u,w){
  return true;
 }
 
-// The head and both gauntlets own separate wind-ups. Each warning locks
-// its world position on cast so stepping aside remains effective.
+// No queued hits. Each volley travels from its own visible origin.
 export function imperialCast(u,t){
- const phase=u.stage===2;
- const script=u.side<0?['crush','fan','rake','fork']:u.side>0?['beam','brand','ring','crush']:
-  phase?['maw','eclipseRain','tide','prison','spiral','swarm','judgment','collapse','crownFire','seekers']:
-  ['ring','maw','fan','spiral','brand','echo','swarm'];
- const kind=script[u.cycle++%script.length],angle=u.aim;
- const tell=(type,time,more={})=>u.wind={type,time,left:time,len:470,cast:kind,...more};
- const point=(x,y)=>[Math.round(x),Math.round(y)];
- if(kind==='crush')return tell('stomp',1.1,{r:52,points:[point(t.x,t.y)]});
- if(kind==='rake'||kind==='brand'||kind==='eclipseRain'){
-   const points=[point(t.x,t.y)],count=kind==='rake'?2:kind==='brand'?4:8;
-   for(let i=0;i<count;i++){
-     const a=angle+i*tau/count,d=count===8?115:85;
-     points.push(point(t.x+d*Math.cos(a),t.y+d*Math.sin(a)));
-   }
-   return tell(kind==='brand'?'minefield':'pillars',1.32,{points,r:count===8?35:31});
- }
- if(kind==='collapse'){
-   const points=Array.from({length:16},(_,j)=>point(t.x+180*Math.cos(j*tau/16),t.y+180*Math.sin(j*tau/16)));
-   return tell(kind,1.1,{points,x:t.x,y:t.y});
- }
- if(['maw','prison','judgment'].includes(kind)){
-   const rays=kind==='prison'?Array.from({length:10},(_,i)=>i*tau/10):
-     kind==='maw'?[-.52,0,.52]:[-1,-.75,-.5,-.25,.25,.5,.75,1];
-   return tell('beam',1.42,{rays});
- }
- if(kind==='crownFire')return tell('pinwheel',1.15);
- return tell(kind,kind==='swarm'||kind==='tide'?1.58:kind==='beam'?1.3:.95);
+ const late=u.stage===2;
+ const script=u.side<0?'fan fork spiral ring':u.side>0?'beam ring fan fork':
+   u.boss==='umbra'?(late?'mill lattice harvest rose mill harvest lattice braid':'harvest mill lattice rose braid'):
+   late?'maw zigzag petals braid prism vortex weave lattice rose scissors':
+   'maw petals court braid prism vortex scissors';
+ const cards=script.split(' '),cast=cards[u.cycle++%cards.length];
+ const time=cast==='maw'?1.42:cast==='mill'?1.16:cast==='harvest'?1.08:cast==='lattice'?1:late?.74:.98;
+ const w=u.wind={type:cast,time,left:time,cast,len:540};
+ if(cast==='maw'||cast==='mill'){
+   w.type='beam';w.rays=cast==='maw'?[0]:[0,tau/4,tau/2,tau*.75];w.width=cast==='maw'?39:12;
+ }else if(cast==='lattice'){
+   w.x=Math.round(t.x);w.y=Math.round(t.y);w.gap=late?60:72;
+ }else if(cast==='harvest')w.distance=Math.min(265,Math.max(68,Math.hypot(t.x-u.x,t.y-u.y)*.78));
+ return w;
 }
-
+function royalVolley(b,u,w){
+ const s=b.state,late=u.stage===2,a=u.aim,v=late?176:143;
+ const fire=(d,speed,more={})=>{
+   if(s.bolts.length<400)s.bolts.push({x:u.x,y:u.y,dx:Math.cos(d),dy:Math.sin(d),speed,left:545,power:u.power*.64,color:u.tint,...more});
+ };
+ switch(w.cast){
+ case 'maw':
+   ray(b,u,a,w.len,w.width,'#ff103a',u.power*2.4,true);
+   b.effects.push({kind:'burst',x:u.x,y:u.y,r:90,life:.25,color:'#ff2453'});
+   break;
+ case 'mill':
+   u.sweep=late?2.6:2.12;u.spin=u.cycle%2?-1:1;u.cool=u.sweep+.38;
+   for(const d of w.rays)ray(b,u,a+d,w.len,w.width,'#ff1249',u.power*.52,true);
+   u.pulseAt=s.time+.075;break;
+ case 'lattice':
+   for(let i=-5;i<=5;i++){
+     const offset=i*w.gap,sign=i%2?1:-1;
+     fire(sign===1?0:Math.PI,v,{x:w.x-sign*310,y:w.y+offset,left:625,color:'#ff4d77'});
+     fire(sign*tau/4,v,{x:w.x+offset,y:w.y-sign*310,left:625,color:'#ffbc59'});
+   }break;
+ case 'harvest':
+   fire(a,215,{r:20,split:w.distance,children:late?32:22,color:'#ff1644',power:u.power*1.5});break;
+ case 'prism':
+   for(let i=-3;i<=3;i++)fire(a+i*.37,v,{r:10,split:132,children:6,color:'#ffa362'});break;
+ case 'court':
+   if(u.part==='head'){
+     u.retreat=s.time+6;
+     b.floatText(u,'옥좌 수호대','#ffc47b');
+   }
+   for(let i=0;i<4&&s.enemies.length<210;i++)if(b.spawn({x:u.x,y:u.y},'enemies',['heavy','caster','gyro','runner'][i],i)){
+     const guard=s.enemies.at(-1);guard.wave=u.wave;guard.hp=guard.maxHp=Math.round(u.maxHp*.016);guard.retainer=u.id;
+   }
+   break;
+ case 'petals':case 'braid':case 'zigzag':case 'vortex':case 'weave':case 'rose':case 'scissors':{
+   const [arms,n,step,bend]={
+     petals:[7,9,.055,.42],braid:[4,16,.103,.63],zigzag:[6,14,.094,0],
+     vortex:[5,16,.135,.87],weave:[8,10,.07,.7],rose:[10,7,.052,.24],scissors:[2,28,.094,.52]
+   }[w.cast];
+   for(let i=0;i<arms;i++)for(let j=0;j<n;j++){
+     const side=(i%2&&w.cast!=='vortex')?-1:1;
+     const theta=a+i*tau/arms+side*step*(j-n/2);
+     fire(theta,v*(.64+.68*j/n),{turnRate:bend*side*(w.cast==='weave'&&j%2?-1:1),
+       zig:w.cast==='zigzag'?side:0,color:side<0?'#ff9e52':'#ff315f'});
+   }break;
+ }
+ default:return false;
+ }
+ return true;
+}
 export function hostile(b,u,target,dt){
+ const from=b.state.bolts.length;
+ const action=castHostile(b,u,target,dt);
+ if(u.finalForm||u.part)for(let i=from;i<b.state.bolts.length;i++){
+   const p=b.state.bolts[i];p.royal=true;
+   if(u.boss!=='flux')p.delay=0;
+ }
+ return action;
+}
+function castHostile(b,u,target,dt){
  const pace=u.boss&&b.state.rules.ultra?1.3:1;
  const tempo=(u.finalForm?bossTempo(b.state.rules.players):1)*pace;
  // Cooldown is decremented by tick. Scale telegraphs and recovery, not projectile counts.
 
  const s=b.state;
  if(u.type==='boneBlade')return false;
+
  if(u.sweep>0){
-   u.sweep-=dt;u.aim+=dt*2.9;
+   u.sweep-=dt;
+   if(u.boss==='umbra'){
+     u.aim+=dt*u.spin*(u.stage===2?1.58:1.22);
+     if(u.pulseAt<=s.time){
+       for(let i=0;i<4;i++)ray(b,u,u.aim+i*tau/4,540,12,'#ff1249',u.power*.52,true);
+       u.pulseAt=s.time+.075;
+     }
+     return true;
+   }
+   u.aim+=dt*2.9;
    if((u.pulseAt||0)<=s.time){
      ray(b,u,u.aim,455,17,'#ff244b',u.power*.36,true);u.pulseAt=s.time+.09;
    }
@@ -583,6 +636,7 @@ export function hostile(b,u,target,dt){
    w.left-=dt*tempo;
    if(w.left>0)return true;
    u.wind=null;u.cool=u.boss?(u.stage===2||u.hp<u.maxHp*.45?.42:.82)/tempo:w.type==='beam'?2.2:1.45;
+   if(w.cast&&royalVolley(b,u,w))return true;
    if(w.rotate){u.sweep=2;u.cool=2.7;return true;}
    if(w.ritual)return resolveFace(b,u,w);
    if(u.part){
@@ -647,11 +701,11 @@ export function hostile(b,u,target,dt){
  if(!target)return false;
  if(u.cool>0)return false;
  u.aim=Math.atan2(target.y-u.y,target.x-u.x);
- if(u.part){imperialCast(u,target);return true;}
+ if(u.part||u.boss==="eclipse"||u.boss==="umbra"){imperialCast(u,target);return true;}
  if(u.boss){
    const phase=u.stage===2||u.hp/u.maxHp<.45,seq=u.pattern;
    let type=seq[u.cycle++%seq.length];
-   if(u.cycle%4===2&&u.boss!=='flux'){
+   if(u.cycle%4===2&&!u.finalForm&&u.boss!=='flux'){
      const x=target.x,y=target.y;
      if(u.boss==='abyss'){u.wind={type:'beam',rotate:true,left:.88,time:.88,len:455};return true;}
      const light=['dawn','eye','sentinel','rimeKnight'].includes(u.boss);
@@ -662,16 +716,14 @@ export function hostile(b,u,target,dt){
        const a=i*tau/n+u.cycle*.6;
        points.push([x+101*Math.cos(a),y+101*Math.sin(a)]);
      }
-     u.wind={ritual:true,type:light?'pillars':u.cycle%8===2?'stomp':'minefield',points,r:light?31:46,left:time,time};return true;
+     u.wind={ritual:true,type:light?'pillars':'minefield',points,r:light?31:46,left:time,time};return true;
    }
    if(u.boss==='flux'){
      type=nextFace(b,u);
      if(fluxTell(b,u,target,type,phase))return true;
-   }else if(u.cycle%3===0)type=['spiral','fork','echo'][Math.floor(u.cycle/3)%3];
+   }else if(!u.finalForm&&u.cycle%3===0)type=['spiral','fork','echo'][Math.floor(u.cycle/3)%3];
    const deck={
-     umbra:phase?'cross beam cage cross spiral cage':'beam fan cross ring',
      omega:phase?'cage tide blink swarm cross tide spiral':'beam ring swarm spiral cross',
-     eclipse:phase?'swarm blink tide beam spiral':'fan ring beam spiral swarm',
      flux:type==='cross'||type==='cage'?type:null,
      riders:phase?'swarm tide spiral tide':null
    }[u.boss];
@@ -701,7 +753,7 @@ export function hostile(b,u,target,dt){
 export function enemyFire(b,dt){
  const s=b.state;
  if(!s.bolts.length)return;
- const targets=localTargets(s.buildings.concat(s.friends,s.hero,s.others||[]),13,s.bolts.length);
+ const targets=localTargets(s.buildings.concat(s.friends,s.hero,s.others||[]),28,s.bolts.length);
  for(const p of s.bolts){
    if(p.delay>0){p.delay-=dt;continue;}
    if(p.homeTime>0){
@@ -709,13 +761,25 @@ export function enemyFire(b,dt){
      const mark=b.nearest(p,[s.hero,...(s.others||[])],400);
      if(mark)turn(p,Math.atan2(mark.y-p.y,mark.x-p.x),dt*1.18);
    }
+   if(p.zig){
+     const angle=p.zig*Math.sin(p.left*.037)*3.8*dt,c=Math.cos(angle),d=Math.sin(angle);
+     [p.dx,p.dy]=[p.dx*c-p.dy*d,p.dy*c+p.dx*d];
+   }
    if(p.turnRate){
      const a=p.turnRate*dt,c=Math.cos(a),d=Math.sin(a);
      [p.dx,p.dy]=[p.dx*c-p.dy*d,p.dy*c+p.dx*d];
    }
    p.x+=p.dx*dt*p.speed;p.y+=p.dy*dt*p.speed;p.left-=dt*p.speed;
    if(!b.ground(Math.floor(p.x/32),Math.floor(p.y/32))){p.left=0;continue;}
-   const v=b.nearest(p,targets(p,13),13);
+   const radius=Math.max(13,(p.r||0)+8);
+   const v=b.nearest(p,targets(p,radius),radius);
+   if(p.children&&((p.split-=dt*p.speed)<=0||v)){
+     for(let j=0;j<p.children&&s.bolts.length<400;j++){
+       const a=j*tau/p.children+Math.atan2(p.dy,p.dx);
+       s.bolts.push({x:p.x,y:p.y,dx:Math.cos(a),dy:Math.sin(a),left:355,speed:j%2?179:132,royal:true,power:p.power*.64,color:j%2?'#ff4769':'#ffab59'});
+     }
+     b.effects.push({kind:'burst',x:p.x,y:p.y,r:57,life:.25,color:p.color});p.left=0;
+   }
    if(v){
      const before=v.hitAt;b.damage(p,v,p.power,false,'impact');
      if(v.type==='hero'&&v.hitAt!==before&&!s.rules.trial&&b.random()<.005)v.scare=s.time;

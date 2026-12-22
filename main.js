@@ -132,7 +132,7 @@ let easyMode=false;
 const pickLevel=(easy=easyMode)=>Math.max(0,Math.min(profile[easy?'easyPick':'normalPick']??Infinity,profile[easy?'easyClears':'clears']||0));
 function modeUI(){
   $('stagePick').textContent='변이 '+(pickLevel()+1)+'단계 변경 ▾';
-  $('laboratory').hidden=!account?.admin||!!account.expired;
+
   $('standard').textContent='노말 · 변이 '+(pickLevel(false)+1);
   $('beginner').textContent='김준혁용 모드 · 변이 '+(pickLevel(true)+1);
   for(const id of ['standard','beginner'])$(id).setAttribute('aria-pressed',String((id==='beginner')===easyMode));
@@ -312,6 +312,7 @@ function orderFriends(order){
   });
 }
 window.addEventListener('keydown',event=>{
+  if(event.target.closest?.('#lobby'))return;
   if($('desk').open||$('storybook').open||$('winterBox').open||$('contract').open||$('gateDialog').open||$('forge').open||$('moderation').open)return;
   if($('market').open){if(event.code==='KeyM'&&!event.repeat)$('market').close();return;}
   if($('comms').open||$('room').open)return;
@@ -1037,7 +1038,7 @@ async function api(path,payload={}){
   return result;
 }
 function accountUI(){
-  $('laboratory').hidden=!account?.admin||!!account.expired;
+
   $('manage').hidden=!account?.admin||account.expired;
   if($('manage').hidden){$('moderation').close();$('people').replaceChildren();}
   if(account?.expired&&!active){
@@ -1045,7 +1046,7 @@ function accountUI(){
     $('rank').textContent='다시 로그인';$('nick').value=account.name;
     $('result').textContent='세션 만료 · 같은 아이디로 다시 로그인하세요.';return;
   }
-  $('rank').textContent=account?'내 계정 · 대기실':'로그인 · 회원가입';
+  $('rank').textContent=account?'내 계정':'로그인 · 회원가입';
   $('auth').hidden=!!account||!API_ORIGIN;
   $('logout').hidden=!account;
   $('lobby').hidden=!account;
@@ -1144,6 +1145,8 @@ $('auth').onsubmit=async event=>{
 };
 $('logout').onclick=async()=>{
   const pending=api('logout');
+  $('messages').replaceChildren();delete $('messages').dataset.last;
+  $('photo').value=$('message').value=$('chatError').textContent='';chatLayout(!$('chatBody').hidden);
   account=null;saveKey=guestKey;pendingSlot=null;revision=0;loadingCloud=false;
   for(const id of ['start','camp','coop'])$(id).disabled=false;
   applySlot(JSON.parse(localStorage.getItem(guestKey)));statusCloud('손님 · 기기 저장');
@@ -1212,14 +1215,23 @@ $('camp').onclick=()=>{$('petResult').textContent='';camp();$('basecamp').showMo
 $('back').onclick=()=>$('basecamp').close();
 
 let reading=false;
+function chatLayout(open){
+ $('chatBody').hidden=!open;
+ $('foldChat').setAttribute('aria-expanded',String(open));
+ $('foldChat').textContent=open?'로비 채팅　−':'로비 채팅　＋';
+ if(open)$('messages').scrollTop=$('messages').scrollHeight;
+}
+chatLayout(innerWidth>760&&innerHeight>540);
+$('foldChat').onclick=()=>chatLayout($('chatBody').hidden);
 async function readChat(){
-  if(!account||account.expired||!$('board').open||reading)return;
+  if(!account||account.expired||active||document.hidden||reading)return;
   reading=true;
   const session=account.session;
   try{
     const view=$('messages');
     const rows=await api('messages',{after:Number(view.dataset.last||0)});
     if(!rows.length)return;
+    $('chatError').textContent="";
     if(session!==account?.session)return;
     if(view.dataset.last===String(rows.at(-1)?.id))return;
     view.dataset.last=String(rows.at(-1)?.id);
@@ -1232,7 +1244,8 @@ async function readChat(){
       view.append(line);if(view.children.length>40)view.firstChild.remove();
     }
     view.scrollTop=view.scrollHeight;
-  }catch(error){$('result').textContent=error.message;}
+    if($('chatBody').hidden)$('foldChat').textContent='＋ '+rows.at(-1).name+' › '+(rows.at(-1).body||'사진');
+  }catch(error){$('chatError').textContent=error.message;}
   finally{reading=false;}
 }
 $('say').onsubmit=async event=>{
@@ -1257,9 +1270,9 @@ $('say').onsubmit=async event=>{
     await api('send',{body,image});$('photo').value='';
     $('message').value='';
     await readChat();
-  }catch(error){$('result').textContent=error.message;}
+  }catch(error){$('chatError').textContent=error.message;}
 };
-setInterval(readChat,3000);
+setInterval(readChat,3000);accountUI();
 
 function transmit(action,data={}){
   if(socket?.readyState===1)socket.send(JSON.stringify({action,...data}));
@@ -2265,6 +2278,8 @@ const moveNames={dash:'돌진',beam:'광선',ring:'원형탄',fan:'산탄',spira
 for(const [id,[name,,pattern]] of Object.entries(monarchs)){
  foesBook[id]=name+'|'+[...new Set(pattern.split(' '))].map(k=>moveNames[k]||k).join(' · ')+({abyss:' · 2초 회전 광선',dawn:' · 속광 기둥',flux:' · 변신과 연속 짓밟기',eclipse:' · 광역 낙인'}[id]||'');
 }
+foesBook.eclipse='대식의 황제|거대 혈사포 · 근위대 소환 · 분열탄 · 교차 나선';
+foesBook.umbra='적월 산양|사방 회전 혈사포 · 응축 분열탄 · 격자 사격';
 function rememberRun(s){
  const journal=profile.journal??={};
  for(const id in s.items)if(allGear[id])journal[id]=true;
@@ -2287,16 +2302,6 @@ $('stagePick').onclick=()=>{
    const b=deskNode(d,'button',(i+1)+'단계'+(i>=4?' · 저주 2':i>=2?' · 저주 1':''),()=>{
      profile[easyMode?'easyPick':'normalPick']=i;modeUI();persist();$('desk').close();
    });b.setAttribute('aria-pressed',String(pickLevel()===i));
- }
-};
-$('raidHelp').onclick=()=>{
- const d=openDesk('공세 수첩');
- for(const [title,hint] of [
- ['15–18차　청소부의 밤','12초마다 자동 진행됩니다. 청소부가 채굴기·제재소·제련소를 파괴하면 광물, 목재, 합금이 각각 1% 줄어듭니다.'],
- ['20차　무덤에서 돌아온 자들','일부 폐허가 내구도 35%로 재건됩니다. 좀비는 시체를 4초 안에 파괴하세요.'],
- ['변이 저주','3단계부터 1개, 5단계부터 2개가 적용됩니다. 공세 +35%, 정비 시간 절반, 미니맵 봉인, 체력 숨김, 전초기지 +2 중 무작위입니다.'],
- ['생존 수칙','적과 닿으면 하트가 줄어듭니다. 직접 수리는 대원당 1초 간격입니다. 개간 키트는 광물 500개, 다크룸 부활·구조(자동 포함)는 광물 5,000개입니다.']]){
-   deskNode(d,'strong',title);deskNode(d,'p',hint);
  }
 };
 function journalView(foes=false){
@@ -2326,8 +2331,7 @@ function journalView(foes=false){
 $('journal').onclick=()=>journalView();
 $('laboratory').onclick=async()=>{
  try{
-   const owner=account,reply=await api('lab');
-   if(owner!==account||!reply.allowed||active)return;
+   if(active||online)return;
    begin(null,null,true);const b=battle,spot=b.planSpot('core');
    if(spot)b.build('core',spot.x,spot.y);
    b.state.ore=b.state.wood=b.state.metal=90000;b.state.next=1e8;
@@ -2335,7 +2339,7 @@ $('laboratory').onclick=async()=>{
  }catch(e){$('intro').textContent=e.message}
 };
 $('labControl').onclick=()=>{
- if(!active||online||!battle.state.rules.lab||!account?.admin)return;
+ if(!active||online||!battle.state.rules.lab)return;
  keys.clear();const d=openDesk('실험실 · 저장과 보상 없음');
  for(const [label,list] of [['모듈',allGear],['보스',monarchs]]){
    const line=deskNode(d,'p'),sel=deskNode(line,'select');
@@ -2406,11 +2410,25 @@ async function tradeDesk(action='list',args={}){
    status.textContent='◆ '+profile.cores.toLocaleString()+' 코어　·　'+(action==='list'?'최근 150건 이내':'거래 반영 완료');
    deskNode(d,'button','새로고침',()=>tradeDesk());
    const stock=(kind,i)=>{const v=(kind==='pet'?flock:winterKit)[i];return (kind==='pet'?'펫 ':'장비 ')+'★'.repeat(v.stars)+' '+v.name};
+   deskNode(d,'h3','내 보관함');
+   const inventory=deskNode(d,'div');inventory.className='cargo';
    const form=deskNode(d,'div');form.className='saleRow';
    const sel=deskNode(form,'select');
    for(const [kind,ids,wear] of [['pet',profile.pets,profile.pet],['gear',profile.winterOwned,profile.winter]]){
-     for(const i of ids||[])if(i!==wear)sel.add(new Option(stock(kind,i),kind+'-'+i));
+     for(const i of [...(ids||[])].sort((a,b)=>b-a)){
+       const token=kind+'-'+i,v=(kind==='pet'?flock:winterKit)[i];
+       if(!v)continue;
+       if(i!==wear)sel.add(new Option(stock(kind,i),token));
+       const card=deskNode(inventory,'button',null,()=>{sel.value=token;sel.onchange()});
+       card.dataset.token=token;card.dataset.rarity=v.stars;card.disabled=i===wear;card.title=v.skill;
+       const pic=deskNode(card,'canvas');pic.width=36;pic.height=34;
+       if(kind==='pet')pixelPet(pic.getContext('2d'),i,18,18,0);else drawKit(pic.getContext('2d'),v,18,17);
+       deskNode(card,'b','★'.repeat(v.stars));deskNode(card,'span',v.name);
+       deskNode(card,'small',i===wear?'장착 중':kind==='pet'?'펫':'장비');
+     }
    }
+   if(!inventory.children.length)deskNode(inventory,'span','보관함이 비어 있습니다.');
+   sel.onchange=()=>{for(const card of inventory.querySelectorAll('button'))card.setAttribute('aria-pressed',String(card.dataset.token===sel.value))};sel.onchange();
    const price=deskNode(form,'input');price.type='number';price.min=1;price.max=1000000;price.placeholder='가격 · 코어';
    deskNode(form,'button','판매 등록',()=>{
      const [kind,num]=sel.value.split('-'),amount=Number(price.value);
@@ -2418,6 +2436,7 @@ async function tradeDesk(action='list',args={}){
      if(confirm(stock(kind,+num)+' 판매 등록 · '+amount+' 코어로 등록할까요?'))tradeDesk('sell',{kind,item:+num,price:amount});
    }).disabled=!sel.length;
    deskNode(d,'p','장착 해제한 펫·장비만 판매할 수 있습니다. 등록 시 거래소가 보관하며 판매 후 정산을 눌러 코어를 받습니다. 취소 시 이미 같은 물건이 있으면 1/2/3성 순으로 30/75/150코어를 받습니다.');
+   deskNode(d,'h3','거래 목록');
    if(!res.rows.length)deskNode(d,'p','아직 등록된 물건이 없습니다.');
    for(const row of res.rows){
      const mine=row.seller===owner.name,line=deskNode(d,'div');line.className='saleRow';

@@ -602,17 +602,17 @@ export class Battle {
     h.hp=Math.min(h.maxHp,h.hp+gain);
     h.recovery=h.hp===h.maxHp?0:Math.max(0,total-gain);
   }
-  hurtHero(h){
+  hurtHero(h,royal=false){
     const s=this.state;
     if(h.hp<=0||h.safe>s.time)return false;
     const owner=h===s.hero?s.items:this.teamGear?.(h);
-    const loss=(s.wave>=50?20:10)*(owner?.redOath?2:1);
+    const loss=(royal||s.wave>=50?20:10)*(owner?.redOath?2:1);
     const shield=Math.min(h.machine||0,loss);
     h.machine=(h.machine||0)-shield;
     h.hp=Math.max(0,h.hp-loss+shield);
     h.hitAt=s.time;if(!h.hp){h.recovery=0;h.diedAt=s.time;}
     h.safe=s.time+.5;
-    this.floatText(h,loss===20?'−1칸':'−½칸',shield?'#73eaff':'#ff827e');
+    this.floatText(h,loss===40?'−2칸':loss===20?'−1칸':'−½칸',shield?'#73eaff':'#ff827e');
     return true;
   }
   credit(source,amount){
@@ -631,7 +631,7 @@ export class Battle {
   }
   damage(source,target,damage,allied,impact){
     const mods=this.state.items;
-    if(target.type==='hero'&&!this.hurtHero(target))return;
+    if(target.type==='hero'&&!this.hurtHero(target,source.finalForm||source.part||source.royal))return;
     if(!allied&&target.level)damage*=target.type==='wall'?.75**(mods.bark||0):.8**(mods.plating||0);
     if(!allied&&target.type==='wall'&&target.level)damage*=1-.30*openingAid(this.state);
     if(allied&&target.id<0){
@@ -1070,7 +1070,7 @@ export class Battle {
     for(const base of s.bases){
       if(base.hp<=0)continue;
       base.cool=(base.cool??0)-dt;
-      if(base.boss)for(const h of [hero,...(s.others||[])])if(distance(h,base)<25)this.hurtHero(h);
+      if(base.boss)for(const h of [hero,...(s.others||[])])if(distance(h,base)<25)this.hurtHero(h,base.finalForm);
       if(base.boss){
         const home=base.home,away=distance(base,home);
         const local=[hero,...(s.others||[]),...s.friends].filter(v=>v.hp>0&&distance(v,home)<=size*citadelTiles);
@@ -1080,11 +1080,11 @@ export class Battle {
         if(away<16&&mark)base.returning=false;
         this.bossRecovery(base,dt);
         if(base.returning){
-          base.wind=null;base.dash=0;base.repeatMove=null;base.mask=null;
+          base.sweep=0;base.wind=null;base.dash=0;base.repeatMove=null;base.mask=null;
           if(away>10)this.walk(base,home,dt,155,true);
           continue;
         }
-        if(!mark&&(base.wind||base.dash>0)){hostile(this,base,null,dt);continue;}
+        if(!mark&&(base.wind||base.sweep>0||base.dash>0)){hostile(this,base,null,dt);continue;}
         if(!mark){this.walk(base,base.track,dt,117,true);continue;}
         const close=this.nearest(base,s.buildings,39);
         if(!hostile(this,base,close||(distance(base,mark)<285?mark:null),dt)&&distance(base,mark)>72&&away<size*18)
@@ -1141,9 +1141,18 @@ export class Battle {
         }
         continue;
       }
-      for(const h of heroes)if(distance(foe,h)<(foe.boss?25:17))this.hurtHero(h);
+      for(const h of heroes)if(distance(foe,h)<(foe.boss?25:17))this.hurtHero(h,foe.finalForm||foe.part);
       if(foe.part){
         const prey=this.nearest(foe,heroes,455)||this.nearest(foe,s.friends,370);
+        if(foe.side&&s.throne&&!foe.wind){
+          const reach=prey&&distance(prey,s.throne)<160?148:70;
+          const goal=s.throne.x+foe.side*reach;
+          foe.x+=Math.max(-84*dt,Math.min(84*dt,goal-foe.x));
+        }
+        if(foe.part==='head'&&foe.retreat>s.time){
+          if(s.enemies.some(v=>v.retainer===foe.id&&v.hp>0))continue;
+          foe.retreat=0;
+        }
         hostile(this,foe,prey,dt);continue;
       }
       if(foe.guardBase&&!s.bases.some(v=>v.id===foe.guardBase&&v.hp>0)){foe.hp=0;continue;}
@@ -1180,7 +1189,7 @@ export class Battle {
           continue;
         }
       }
-      if(foe.march&&core&&distance(foe,core)>270&&!foe.wind&&!foe.dash&&!this.nearest(foe,s.buildings,50)){this.walk(foe,core,dt,pace,true);continue;}
+      if(foe.march&&core&&distance(foe,core)>270&&!foe.wind&&!(foe.sweep>0)&&!foe.dash&&!this.nearest(foe,s.buildings,50)){this.walk(foe,core,dt,pace,true);continue;}
       if(hostile(this,foe,mark,dt))continue;
       if(attack&&distance(attack,foe)<36)this.hit(foe,attack,foe.power,.82);
       else {
