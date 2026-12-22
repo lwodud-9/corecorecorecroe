@@ -25,7 +25,7 @@ assert(!g.build('core',9,15));v.ore=1000;
 for(const [i,t] of [[10,2],[11,3],[12,1],[13,4]])g.map[index(i,16)]=t;
 g.map[index(10,17)]=4;
 assert(g.build('clearLand',12,16));assert.equal(v.ore,1000);
-assert(!g.build('clearLand',11,16));assert.equal(v.ore,0);
+assert(!g.build('clearLand',11,16));assert.equal(v.ore,500);
 assert.deepEqual([10,11,12,13].map(i=>g.map[index(i,16)]),[0,0,1,4]);
 assert.equal(v.land[index(10,17)],4);assert.equal(v.landRev,1);
 assert.equal(new Battle(JSON.parse(JSON.stringify(v))).map[index(10,16)],0);

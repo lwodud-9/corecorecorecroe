@@ -255,6 +255,8 @@ const suits={
   hero:['#e59937','#ffdf83','#94ffff'],
   soldier:['#318c87','#7fe4ba','#defbf6'],
   heavy:['#a54346','#ff9166','#ffeb88'],
+  cleaner:['#6a4253','#ffc639','#eaffff'],boneThrow:['#958997','#fff6c6','#ed6565'],boneBlade:['#625a72','#ffedd4','#ff6252'],
+  rotSpit:['#437844','#a2ff67','#f3ff98'],rotRush:['#446661','#85ba5a','#ff9b72'],remains:['#513849','#b4d965','#ffffff'],
   runner:['#c35034','#ffb735','#ffedac'],
   caster:['#794989','#e495ff','#fcddff'],
   raider:['#9c3641','#eb6550','#ffe0b2']
@@ -298,6 +300,9 @@ function actor(ctx,u){
   block(ctx,'#111a2477',x-9-size,y+5,20+size*2,6);
   ctx.save();ctx.translate(x,y-Math.abs(stride));
   const rect=(c,a,b,w,h)=>block(ctx,c,a,b,w,h);
+  if(u.type==='remains'){
+    rect(ink,-12,0,24,8);rect(trim,-10,1,7,5);rect(armor,-2,2,13,4);rect('#f3ffa1',-1,-9,2,8);rect('#f3ffa1',-4,-7,8,2);ctx.restore();return;
+  }
   for(const side of [-1,1]){
     rect(ink,side*4-2,3+side*stride,5,7);
     rect('#566472',side*4-1,4+side*stride,3,3);
@@ -356,6 +361,9 @@ function actor(ctx,u){
     rect(color,-5,-10,10,3);
   }
   if(u.type==='sniperBot'){rect('#ff5184',-12,-10,24,3);rect('#fff',-2,-11,5,5);}
+  if(u.type.startsWith('bone')){rect(trim,-7,-15,14,10);rect(ink,-5,-11,4,4);rect(ink,2,-11,4,4);rect(trim,10,-15,2,16);if(u.type==='boneThrow')rect(trim,8,-16,6,4);}
+  if(u.type==='cleaner'){rect(trim,-9,-13,18,3);rect(trim,-6,-17,12,5);rect('#fffa94',-2,-16,4,4);rect(trim,10,-9,3,12);rect(trim,8,-10,7,3);}
+  if(u.type==='rotSpit')rect('#b7ff35',-4,-6,8,6);
   if(u.type==='runner')rect(trim,-2,-18,4,6);
   if(u.type==='caster')rect(visor,-1,-18,2,3);
   ctx.translate(0,1);ctx.rotate(angle);
@@ -474,7 +482,7 @@ export function draw(ctx,mini,terrain,battle,cam,ui){
     if(o.id<0){
       const phase=Math.floor(s.time*4)%2;
       block(ctx,'#371f26',o.x-12,o.y-24,24,5);
-      block(ctx,phase?'#ffad76':'#f06157',o.x-11,o.y-23,22,3);
+      block(ctx,o.rebuilt?'#abff74':phase?'#ffad76':'#f06157',o.x-11,o.y-23,22,3);
     }
     if(o.part&&!o.boss){
       const y=o.y+Math.round(Math.sin(s.time*4)*2);
@@ -787,6 +795,7 @@ export function draw(ctx,mini,terrain,battle,cam,ui){
   const now=performance.now();
   if(battle.nextMini>now)return;
   battle.nextMini=now+100;
+  if(s.rules.noMap){mini.clearRect(0,0,192,128);mini.fillStyle='#ffbd87';mini.fillText('저주 · 미니맵 봉인',35,66);return;}
   if(!mini.canvas.offsetWidth||!mini.canvas.offsetHeight)return;
   if(!battle.miniMap){
     const surface=document.createElement('canvas');

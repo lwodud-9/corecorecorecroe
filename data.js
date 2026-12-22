@@ -243,7 +243,7 @@ combos.push(
 );
 
 Object.assign(buildings,{
- clearLand:{name:'개간 키트',cost:1000,key:'K',range:0,tool:true,hint:'광물 1,000 · 바위나 숲을 눌러 주변 3×3칸 개간 · 1회용'},
+ clearLand:{name:'개간 키트',cost:500,key:'K',range:0,tool:true,hint:'광물 500 · 바위나 숲을 눌러 주변 3×3칸 개간 · 1회용'},
  heartPlant:{name:'심장 조립소',unique:true,cost:250,wood:70,metal:35,hp:185,range:0,key:'J',hint:'팀당 한 채 · 설치 후 5~10웨이브마다 전원 기계 심장 +1 · 강화 시 내구도 증가'},
  clinic:{name:'의무소',unique:true,cost:120,wood:30,metal:15,hp:165,range:125,key:'C',hint:'팀당 한 채 · 주변 개척자 1명 하트 1칸 회복 · 30초마다, 강화 시 5초 단축'},
  mortar:{name:'박격포',cost:110,metal:20,hp:145,range:225,key:'8',gun:[56,1.85],hint:'반경 55에 폭발 피해'},

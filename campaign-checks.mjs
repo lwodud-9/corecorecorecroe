@@ -12,7 +12,7 @@ assert.equal(Object.keys(expansion).length,89);
 assert.equal(Object.keys(modules).length,171);
 for(let i=0;i<40;i++){
  const rank=i%7,b=create('hero',rank,i%2===0),s=b.state;
- assert.equal(s.bases.length,frontCount(rank)+1);
+ assert.equal(s.bases.length,frontCount(rank)+1+(s.rules.hexes?.includes("적 기지 증가")?2:0));
  const routes=b.field(9,15,true);
  for(const base of s.bases){
    const x=Math.floor(base.x/32),y=Math.floor(base.y/32);

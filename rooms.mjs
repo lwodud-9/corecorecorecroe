@@ -18,7 +18,7 @@ function asPlayer(b,p,fn){
  b.shots=p.shots;
  try{return fn();}finally{p.shots=b.shots;b.shots=shots;Object.assign(s,old);}
 }
-const revivePrice=s=>s.wave<=50?1000:5000;
+const revivePrice=s=>s.dark==null&&s.wave<=50?1000:5000;
 function respawn(b,h,core){
  h.hp=h.maxHp;h.safe=b.state.time+4;
  h.x=core.x;h.y=core.y;h.moving=h.firing=false;
@@ -85,6 +85,7 @@ export function launch(r){
      const h=p.hero;
      if(h.hp>0)continue;
      if(h.revive||p.items?.reviveKit){
+       if(s.dark!=null){if(s.ore<5000)continue;s.ore-=5000;s.metrics.spent+=5000;}
        if(h.revive)h.revive=0;else if(!--p.items.reviveKit)delete p.items.reviveKit;
        respawn(b,h,core);
      }
@@ -190,6 +191,7 @@ function snapshot(r,p){
    if((s.landRev||0)!==(p.landRev||0)){state.land=land;p.landRev=s.landRev;}
    const reward=rewards[0];
    if(reward){reward.until??=s.time+2.6;if(reward.until<=s.time)rewards.shift();}
+   delete state.ruins;
    const view={...state,queuedCount:pending.length,pending:pending.length?[1]:[],rewards:rewards.slice(0,1),suspended:!!r.paused};
    if(p.stream){
      for(const k of ['enemies','buildings','friends','bolts','bases','drops'])delete view[k];
@@ -219,7 +221,7 @@ const point=v=>v&&Number.isFinite(v.x)&&Number.isFinite(v.y)&&inMap(Math.floor(v
 export function ballot(r,p,m){
  const s=r.game.state;
  if(s.portal)return false;
- if(s.throne||s.march||(s.dark==null&&s.wave>=marchWave(s.rules))||s.unresolved.length||s.status!=='playing'){
+ if((s.dark==null&&s.wave>=15&&s.wave<=17)||s.throne||s.march||(s.dark==null&&s.wave>=marchWave(s.rules))||s.unresolved.length||s.status!=='playing'){
    s.vote=null;return true;
  }
  const wave=s.dark!=null?101+s.dark:s.wave+1;
@@ -241,7 +243,7 @@ export function stepRoom(r){
     // An outstanding vote gates wave starts, never the world clock or inputs.
     ballot(r);
     const s=r.game.state;
-    if(s.unresolved.length&&!s.march)s.next=Math.max(s.next,s.time+1);
+    if(s.unresolved.length&&!s.march&&!(s.dark==null&&s.wave>=15&&s.wave<=17))s.next=Math.max(s.next,s.time+1);
     r.game.tick(1/30,r.players[0].keys);
     for(const p of r.players)p.held=(p.held||0)+1;
   }
@@ -273,6 +275,7 @@ function act(r,p,m){
    const ally=r.players.find(v=>v.hero.hp<=0&&Math.hypot(v.hero.x-h.x,v.hero.y-h.y)<=reach);
    if(!ally)return tell(p,'쓰러진 동료 '+(reach>>5)+'칸 이내로 이동하세요');
    if(h.rescueUntil>s.time)return tell(p,'구조 대기 '+Math.ceil(h.rescueUntil-s.time)+'초');
+   if(s.dark!=null){if(s.ore<5000)return tell(p,'구조에 광물 5,000개가 필요합니다');s.ore-=5000;s.metrics.spent+=5000;}
    const v=ally.hero;
    v.hp=Math.ceil(v.maxHp/(p.role==='chemist'?15:30))*10;v.safe=s.time+(p.role==='warden'?5:2);v.recovery=0;v.x=h.x;v.y=h.y;
    if(p.role==='builder'){

@@ -25,7 +25,7 @@ export function bossKind(level,wave,final=false,interval=7){
  const pool=['ram','eye','wasp',...['abyss','dawn'].slice(0,level)];
  return pool[(wave/interval-1)%pool.length];
 }
-function crownBoss(s,t,final,forced){
+export function crownBoss(s,t,final,forced){
  const lv=s.rules.clears||0,kind=forced||bossKind(lv,s.wave,final,bossInterval(s.rules));
  const [title,tint,pattern]=monarchs[kind];
  const hp=Math.round((final?23500:s.wave===35?37000:s.wave===30?23000:1150+s.wave*175)*(1+.27*lv)*bossHealth(s.rules));

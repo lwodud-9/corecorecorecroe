@@ -34,7 +34,7 @@ s.time=103;weather(b,1/30);s.time=106;weather(b,1/30);assert.equal(s.buildings[1
 s.nextSky=106;b.random=()=>0;weather(b,1/30);s.time=109;weather(b,1/30);s.time=111;weather(b,1/30);assert(s.hero.hp<100);
 for(let i=0;i<8;i++){
  const before=[s.hero.maxHp,b.stats().rate,b.stats().range,b.stats().speed][i%4];
- let rolls=[0,(i+.5)/11,.99];b.random=()=>rolls.shift();s.pocket.push('알약');b.use();
+ let rolls=[0,(i+.5)/14,.99];b.random=()=>rolls.shift();s.pocket.push('알약');b.use();
  const after=[s.hero.maxHp,b.stats().rate,b.stats().range,b.stats().speed][i%4];assert(i<4?after>before:after<before);
 }
 assert.equal(Object.keys(classes).length,13);assert.equal(Object.keys(modules).length,171);

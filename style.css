@@ -614,3 +614,19 @@ aside section[hidden]{display:none!important}
 #ultraLabel small{display:block;margin:5px 0 0 22px;color:#efdaee;line-height:1.5;font:12px/1.55 Ash,monospace}
 #modes #ultraLabel:has(:checked){border-color:#ffbe65;box-shadow:inset 3px 0 #ff976b}
 #modes #ultraLabel:has(:disabled){opacity:.55}
+#overlay .dialog{max-height:92dvh;overflow-y:auto;overscroll-behavior:contain}
+#stagePick{width:100%;color:#92f9dc;padding:5px;margin:4px 0;background:#112331}
+#desk{width:min(730px,94vw);max-height:88dvh;overflow:auto;background:#101d29;border:2px solid #476175;padding:0;color:#ede7d3}
+body #desk header{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:2;background:#172c39;padding:10px 14px;height:auto}
+#desk h2{font-size:18px;margin:0;color:#a7ffe4}
+#deskBody{padding:14px;line-height:1.55}
+#deskBody :is(select,button,input){max-width:100%;margin:3px;padding:9px;font:inherit}
+#deskBody [aria-pressed=true]{border-color:#74ebcf;color:#74ebcf}
+#deskBody p,#epilogue{white-space:pre-line;color:#becfdd;line-height:1.55}
+.pagesGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));gap:9px}
+.pagesGrid article,.saleRow{padding:12px;background:#182634;border-left:3px solid #415363;overflow-wrap:anywhere}
+.pagesGrid article.known{border-color:#68dbc0}
+.pagesGrid article.known small{color:#68dbc0}
+.pagesGrid article p{font-size:14px;margin:5px 0}
+.saleRow{display:flex;align-items:center;gap:5px;justify-content:space-between;margin:6px 0;flex-wrap:wrap}
+#leaders li,#weekName{overflow-wrap:anywhere;white-space:normal;height:auto}

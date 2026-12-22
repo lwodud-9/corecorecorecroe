@@ -560,6 +560,14 @@ export function hostile(b,u,target,dt){
  // Cooldown is decremented by tick. Scale telegraphs and recovery, not projectile counts.
 
  const s=b.state;
+ if(u.type==='boneBlade')return false;
+ if(u.sweep>0){
+   u.sweep-=dt;u.aim+=dt*2.9;
+   if((u.pulseAt||0)<=s.time){
+     ray(b,u,u.aim,455,17,'#ff244b',u.power*.36,true);u.pulseAt=s.time+.09;
+   }
+   return true;
+ }
  if(u.dash>0){
    const ox=u.x,oy=u.y;
    const step=dt*350*slowFactor(u);
@@ -575,6 +583,8 @@ export function hostile(b,u,target,dt){
    w.left-=dt*tempo;
    if(w.left>0)return true;
    u.wind=null;u.cool=u.boss?(u.stage===2||u.hp<u.maxHp*.45?.42:.82)/tempo:w.type==='beam'?2.2:1.45;
+   if(w.rotate){u.sweep=2;u.cool=2.7;return true;}
+   if(w.ritual)return resolveFace(b,u,w);
    if(u.part){
      if(u.side)u.cool=2.25/pace;
      if(resolveFace(b,u,w))return true;
@@ -629,7 +639,7 @@ export function hostile(b,u,target,dt){
    const ring=w.type==='ring',count=ring?(u.boss?18:10):w.type==='fan'?(u.boss?7:3):1;
    for(let j=0;j<count&&s.bolts.length<400;j++){
      const angle=u.aim+(ring?j*tau/count:(j-(count-1)/2)*.32);
-     s.bolts.push({x:u.x,y:u.y,dx:Math.cos(angle),dy:Math.sin(angle),color:u.tint,speed:ring?92:count===1?145:115,
+     s.bolts.push({x:u.x,y:u.y,dx:Math.cos(angle),dy:Math.sin(angle),color:u.type==='boneThrow'?'#ffefc1':u.type==='rotSpit'?'#a1ff43':u.tint,speed:ring?92:count===1?145:115,
        left:u.boss?400:ring?260:310,power:u.power*(count===1?1:.7),ring});
    }
    return true;
@@ -641,6 +651,19 @@ export function hostile(b,u,target,dt){
  if(u.boss){
    const phase=u.stage===2||u.hp/u.maxHp<.45,seq=u.pattern;
    let type=seq[u.cycle++%seq.length];
+   if(u.cycle%4===2&&u.boss!=='flux'){
+     const x=target.x,y=target.y;
+     if(u.boss==='abyss'){u.wind={type:'beam',rotate:true,left:.88,time:.88,len:455};return true;}
+     const light=['dawn','eye','sentinel','rimeKnight'].includes(u.boss);
+     const time=u.boss==='dawn'?.34:light?.73:1.04;
+     const points=[[x,y]];
+     const n=u.finalForm||u.boss==='heart'?6:light?4:2;
+     for(let i=0;i<n;i++){
+       const a=i*tau/n+u.cycle*.6;
+       points.push([x+101*Math.cos(a),y+101*Math.sin(a)]);
+     }
+     u.wind={ritual:true,type:light?'pillars':u.cycle%8===2?'stomp':'minefield',points,r:light?31:46,left:time,time};return true;
+   }
    if(u.boss==='flux'){
      type=nextFace(b,u);
      if(fluxTell(b,u,target,type,phase))return true;
@@ -669,7 +692,7 @@ export function hostile(b,u,target,dt){
    const time=(type==='swarm'||type==='tide'?1.55:type==='beam'?1.25:.87)*(phase?.8:1);
    u.wind={type,left:time,time,len:type==='dash'?185:365};return true;
  }
- const patterns={forker:'fork',gyro:'spiral',echoBot:'echo',medusa:'ring',siegebot:'beam',stalker:'dash',runner:'dash',caster:'fan',heavy:'ring',sniperBot:'beam',outpost:'fan',raider:'single'};
+ const patterns={rotSpit:'fan',rotRush:'dash',boneThrow:'single',forker:'fork',gyro:'spiral',echoBot:'echo',medusa:'ring',siegebot:'beam',stalker:'dash',runner:'dash',caster:'fan',heavy:'ring',sniperBot:'beam',outpost:'fan',raider:'single'};
  const type=u.type==='outpost'&&!s.rules.trial?['fan','beam','ring'][(u.cycle=(u.cycle||0)+1)%3]:patterns[u.type]||['ring','beam','fan'][(u.cycle=(u.cycle||0)+1)%3];
  const time=['fork','spiral','echo'].includes(type)?.9:type==='beam'?1.05:type==='dash'?.78:.55;
  u.wind={type,left:time,time,len:type==='dash'?152:type==='beam'?255:170};

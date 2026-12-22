@@ -118,6 +118,17 @@ const server=createServer(async(req,res)=>{
     const auth=digest((req.headers.authorization||'').replace(/^Bearer /,''));
     const user=db.prepare('SELECT name FROM sessions WHERE token=? AND expires>?').get(auth,now);
     if(!user)return send({error:'세션이 만료됐습니다. 다시 로그인하세요.'},401);
+    if(req.url==='/lab'){
+      const rights=remote&&await record('access',user.name);
+      return rights.admin&&!rights.blocked?send({allowed:true}):send({error:'관리자 전용입니다'},403);
+    }
+    if(req.url==='/exchange'){
+      if(!remote)return fail('온라인 전용 기능입니다');
+      if(!['list','sell','buy','take'].includes(data.action)||!Number.isSafeInteger(data.rev))return fail('거래 요청 오류');
+      const result=await record('exchange',user.name,data);
+      if(result.error)return fail(result.error);
+      return send(result);
+    }
     if(req.url==='/winter'){
       const row=remote?await record('load',user.name):db.prepare('SELECT rev,slot FROM slots WHERE name=?').get(user.name);
       if(!row?.slot||data.rev!==row.rev)return fail('저장 기록이 변경됐습니다. 새로고침 후 다시 시도하세요');
@@ -156,7 +167,7 @@ const server=createServer(async(req,res)=>{
       const write=req.url==='/save';
       if(write){
         const v=data.slot,p=v?.profile,s=v?.state;
-        if(!Number.isSafeInteger(data.rev)||!p||!Array.isArray(p.owned)||![p.clears,p.cores,p.easyClears??0].every(n=>Number.isSafeInteger(n)&&n>=0)||s&&(![48,72,96].includes(s.cols)||s.rules?.coop||s.status!=='playing'||s.land?.length!==s.cols*s.cols*2/3))return fail('저장 형식 오류');
+        if(!Number.isSafeInteger(data.rev)||!p||!Array.isArray(p.owned)||![p.clears,p.cores,p.easyClears??0].every(n=>Number.isSafeInteger(n)&&n>=0)||s&&(![48,72,96].includes(s.cols)||s.rules?.coop||s.rules?.lab||s.status!=='playing'||s.land?.length!==s.cols*s.cols*2/3))return fail('저장 형식 오류');
       }
       if(remote)return send(await record(write?'save':'load',user.name,data));
       const row=db.prepare('SELECT * FROM slots WHERE name=?').get(user.name);
