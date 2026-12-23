@@ -426,7 +426,8 @@ for(const [i,[id,tier,name,desc,icon]] of breachGear.entries()){
  modules[id]={tier,name,desc,abyss:i>=12};
 }
 export const abyssGear=breachGear.filter(([id])=>modules[id].abyss);
-classes.pioneer=['심연 개척자',0,'균열 작살로 시작 · 사격 6회마다 현재 위치와 직전 균열에서 동시 사격'];
+export const signatures={riftMaker:{tier:'B',name:'균열 생성기',icon:'183c66db663c18',desc:'심연 개척자 전용 · 6회 사격마다 발밑에 균열을 열고 관통탄을 발사합니다. 이전 균열이 있으면 그곳에서도 한 발 발사합니다.'}};
+classes.pioneer=['심연 개척자',0,'균열 생성기 하나로 시작 · 6회 사격마다 현재 위치와 직전 균열에서 관통탄 발사'];
 export function awardBreach(profile,s){
  if(s.status!=='won'||!(s.trueEnd||s.darkCleared)||s.dark!==10||s.rules.trial||profile.owned.includes('pioneer'))return false;
  profile.owned=[...profile.owned,'pioneer'];

@@ -2,7 +2,7 @@ import {winterKit,assistWing} from './wing.js';
 import {crownBoss,throneStep,weather,siege,invasion,crossGate,nightSiege,bossStages} from './frontier.js';
 import {localTargets,inflict,slowFactor,shards,advance,manualWeapons,volley,hostile,enemyFire} from './combat.js';
 import {nextStep} from './routes.js';
-import {marchWave,citadelTiles,pactStats,curses,relics,loadouts,equipped,expansion,training,frontCount,arsenal,size,width,height,index,inMap,terrainAt,generateMap,buildings,tiles,modules,resources,combos,troops,dimensions,wildMap} from './data.js';
+import {signatures,marchWave,citadelTiles,pactStats,curses,relics,loadouts,equipped,expansion,training,frontCount,arsenal,size,width,height,index,inMap,terrainAt,generateMap,buildings,tiles,modules,resources,combos,troops,dimensions,wildMap} from './data.js';
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const cell=(value)=>Math.floor(value/size);
 const center=(value)=>value*size+size/2;
@@ -75,6 +75,8 @@ export class Battle {
     };
     const s=this.state;
     s.rules??=options;
+    // Legacy runs retain their already acquired lance and class skill.
+    if(saved&&s.hero.role==='pioneer'&&!s.items.riftMaker)s.items.riftMaker=1;
     if(s.rules.beginner||s.rules.trial){s.rules.ultra=false;s.rules.superHard=false;}
     else if(s.rules.ultra)s.rules.superHard=false;
     if(!saved&&!options.trial&&options.clears>=2){
@@ -196,7 +198,7 @@ export class Battle {
     this.reveal();
   }
   specialist(h,items){
-    const gift={pioneer:'riftLance',weaver:'loom',reaper:'sickle',oracle:'relay',pyro:'fuse',nomad:'orbit',wardenX:'duet'}[h.role];
+    const gift={pioneer:'riftMaker',weaver:'loom',reaper:'sickle',oracle:'relay',pyro:'fuse',nomad:'orbit',wardenX:'duet'}[h.role];
     if(gift)items[gift]=1;
   }
   floatText(unit,label,color='#fff4bd'){
@@ -430,7 +432,7 @@ export class Battle {
     const completed=loadouts.filter(([, ,ids])=>ids.includes(id)&&s.items[id]===1&&equipped(s.items,ids));
     s.rewards.push({id,reason:cache.reason,formed:completed.map(v=>v[1]).join(' · ')});
     if(completed.length)this.floatText(s.hero,completed[0][1]+' 완성','#ffdb73');
-    return (modules[id]||curses[id]).name+' 획득';
+    return (modules[id]||curses[id]||signatures[id]).name+' 획득';
   }
   openMarket(){
     const s=this.state,base=s.buildings.find(v=>v.type==='core');

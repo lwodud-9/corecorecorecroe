@@ -702,6 +702,14 @@ export function draw(ctx,mini,terrain,battle,cam,ui){
     ctx.save();ctx.fillStyle='#ffcf75';ctx.font='bold 12px monospace';ctx.fillText('M',x-4,y-35);ctx.restore();
   }
   for(const h of [s.hero,...(s.others||[])]){
+    if(h.hp>0&&h.lastRift&&inView(h.lastRift,20)){
+      const {x,y}=h.lastRift;
+      for(let j=0;j<16;j++){
+        const a=s.time*2+j*Math.PI/8;
+        block(ctx,j%4?'#70e6cf':'#e0fffb',x+Math.cos(a)*13-1,y+Math.sin(a)*6-1,3,2);
+      }
+      block(ctx,'#9672fa',x-6,y-1,12,2);
+    }
     if(s.time-h.diedAt<1.1)for(let i=0;i<18;i++){
       const t=s.time-h.diedAt;block(ctx,i%2?'#ffc97e':'#ff5469',h.x+Math.cos(i*2.4)*t*55,h.y-12+Math.sin(i*2.4)*t*55+25*t*t,5-3*t,5-3*t);
     }

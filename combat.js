@@ -92,9 +92,8 @@ export function volley(b){
  if(m.coronaArc&&n%4===0)for(let i=0;i<8;i++)ray(b,h,a+n*.067+i*tau/8,st.range*1.3,8,'#ffda6a',st.damage*m.coronaArc*1.6);
  if(m.jadeBloom&&n%5===0)for(let i=0;i<16;i++)shoot(a+i*tau/16,m.jadeBloom,{slowHit:true,bounce:2,color:'#83ffe0'});
  if(m.novaJaw&&n%3===0)for(const k of [-1,0,1])shoot(a+k*.17,1.7*m.novaJaw,{r:12,pierce:4,ignite:true,color:'#ff535e'});
- if(h.role==='pioneer'&&n%6===0){
-   const origin=h.lastRift||h;
-   for(const u of [origin,h])shoot(a,1.25,{x:u.x,y:u.y,r:8,color:'#9affe9',pierce:3});
+ if(m.riftMaker&&n%6===0){
+   for(const u of h.lastRift?[h.lastRift,h]:[h])shoot(a,1.25,{x:u.x,y:u.y,r:8,color:'#9affe9',pierce:3});
    h.lastRift={x:h.x,y:h.y};
  }
  if(m.wickPin&&n%3===0)shoot(a,.85*m.wickPin,{ignite:true,slow:1.7,left:115,color:'#ffa053'});

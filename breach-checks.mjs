@@ -8,7 +8,17 @@ for(const override of [{status:'playing'},{dark:9},{trueEnd:false},{rules:{trial
 assert(awardBreach(profile,victory));assert(!awardBreach(profile,victory));assert.deepEqual(profile.owned,['hero','plain','pioneer']);
 const base=new Battle(),unlocked=new Battle(null,{abyss:true,role:'pioneer'});
 assert.equal(base.pool().length,177);assert.equal(unlocked.pool().length,183);assert.equal(abyssGear.length,6);
-assert.equal(unlocked.state.items.riftLance,1);
+assert.deepEqual(unlocked.state.items,{riftMaker:1});
+assert(!unlocked.pool().includes('riftMaker')&&unlocked.pool().includes('riftLance'));
+const h=unlocked.state.hero;h.aim=0;
+for(let j=0;j<6;j++)volley(unlocked);
+assert.equal(unlocked.shots.length,7);assert.equal(h.lastRift.x,h.x);
+const first=h.x;h.x+=64;unlocked.shots=[];
+for(let j=0;j<6;j++)volley(unlocked);
+assert.deepEqual(unlocked.shots.filter(p=>p.color==='#9affe9').map(p=>p.x),[first,h.x]);
+const saved=JSON.parse(JSON.stringify(unlocked.state));
+assert.deepEqual(new Battle(saved).state.items,{riftMaker:1});
+saved.items={riftLance:2};assert.deepEqual(new Battle(saved).state.items,{riftLance:2,riftMaker:1});
 assert(!new Battle(null,{trial:true,abyss:true}).pool().some(k=>modules[k].abyss));
 for(const [key,,,,icon] of breachGear){
  assert.equal(icon.length,14);assert.equal(base.pool().includes(key),!modules[key].abyss);
@@ -18,6 +28,8 @@ for(const [key,,,,icon] of breachGear){
 }
 for(const abyss of [true,false]){
  const r={players:[true,abyss].map((flag,index)=>({index,abyss:flag,role:flag?'pioneer':'hero',keys:new Set(),name:'t'+index}))};launch(r);
+ assert.deepEqual(r.game.state.items,{riftMaker:1});
+ assert.deepEqual(r.players[1].items,abyss?{riftMaker:1}:{});
  assert.equal(r.game.pool(true).length,abyss?183:177);assert.equal(r.game.state.others[0].abyss,abyss);
 }
 console.log('breach rewards OK');

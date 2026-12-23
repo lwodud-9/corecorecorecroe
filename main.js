@@ -3,7 +3,7 @@ import {benchInfo,outfit,questBoard,errands,shopPacks,winterKit,winterAction,win
 import {decodeMotion} from './stream.js';
 import {variant,summary} from './study.js';
 import {tentArt,skyline} from './art.js';
-import {creditsAllowed,marchWave,hardReward,awardBreach,abyssGear,aidRoles,curses,loadouts,equipped,training,classes,frontCount,arsenal,size,index,buildings,modules,resources,costLabel,wallPath,troops} from './data.js';
+import {signatures,creditsAllowed,marchWave,hardReward,awardBreach,abyssGear,aidRoles,curses,loadouts,equipped,training,classes,frontCount,arsenal,size,index,buildings,modules,resources,costLabel,wallPath,troops} from './data.js';
 import {Battle,cameraFor} from './sim.js';
 import {terrainArt,draw,buildingIcon} from './art.js';
 
@@ -540,8 +540,9 @@ lootElement.addEventListener('pointerleave',()=>{
 lootElement.addEventListener('focusout',event=>{
   if(!lootElement.contains(event.relatedTarget))itemCard(detail,null);
 });
-const allGear={...modules,...curses};
+const allGear={...modules,...curses,...signatures};
 const glyphs={
+ riftMaker:signatures.riftMaker.icon,
  ...Object.fromEntries(Object.entries(curses).map(([id,v])=>[id,v.icon])),
  ...Object.fromEntries(Object.entries(arsenal).map(([k,v])=>[k,v[3]])),
  ore:'182c567e3c1800',wood:'0c163264c88c70',metal:'003c7e42247e00',
