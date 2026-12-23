@@ -1,4 +1,6 @@
 import {WebSocketServer} from 'ws';
+import {upgrades} from './outpost.js';
+import {arena} from './duel.mjs';
 import {randomBytes,randomInt} from 'node:crypto';
 import {Battle} from './sim.js';
 import {encodeMotion} from './stream.js';
@@ -45,14 +47,14 @@ export function launch(r){
  const [host,...guests]=r.players;
  const clears=Math.min(...r.players.map(p=>p.clears||0));
  const b=r.game=new Battle(null,{coop:true,beginner:!!host.beginner,relaxed:!!host.beginner,expedition:true,abyss:!!host.abyss,ultra:!!host.ultra&&!host.beginner,superHard:!!host.superHard&&!host.beginner&&!host.ultra,wide:true,players:r.players.length,clears,role:host.role,winter:host.winter}),s=b.state;
- s.hero.winter2=host.winter2;s.hero.gearBoost2=host.gearBoost2;s.hero.gearBoost=host.gearBoost;s.hero.petBoost=host.petBoost;s.hero.tag=host.name;s.hero.pet=host.pet;host.hero=s.hero;s.others=[];
+ Object.assign(s.hero,host.spec);s.hero.winter2=host.winter2;s.hero.gearBoost2=host.gearBoost2;s.hero.gearBoost=host.gearBoost;s.hero.petBoost=host.petBoost;s.hero.tag=host.name;s.hero.pet=host.pet;host.hero=s.hero;s.others=[];
  s.freeMill=r.players.some(p=>p.role==='hero');
  const spot=b.planSpot('core');
  b.build('core',spot.x,spot.y);
  s.ore+=80*guests.length;
  for(const p of guests){
    const role=p.role,hp=role==='warden'?150:100;
-   const h=p.hero={...host.hero,winter2:p.winter2,gearBoost2:p.gearBoost2,gearBoost:p.gearBoost,petBoost:p.petBoost,abyss:!!p.abyss,pet:p.pet,winter:p.winter,role,hp,maxHp:hp,id:1000000+p.index,tag:p.name,revive:role==='warden'?1:0};
+   const h=p.hero={...host.hero,weapon:null,job:null,badge:null,evolved:false,trait:null,...p.spec,winter2:p.winter2,gearBoost2:p.gearBoost2,gearBoost:p.gearBoost,petBoost:p.petBoost,abyss:!!p.abyss,pet:p.pet,winter:p.winter,role,hp,maxHp:hp,id:1000000+p.index,tag:p.name,revive:role==='warden'?1:0};
    for(const [dx,dy] of [[-1,0],[1,0],[0,1],[0,-1],[2,0]]){
      if(b.passable(9+dx,16+dy)&&!s.others.some(v=>v.x===304+32*dx&&v.y===528+32*dy)){h.x+=32*dx;h.y+=32*dy;break;}
    }
@@ -347,10 +349,12 @@ export function rooms(server,allowed,lookup,scoreRun,prefixFor=()=>'' ){
      r.dirty=true;broadcast(r,{msg:p.name+' 퇴장'});
    }else roster(r);
  }
+ const duels=arena(send,lookup);
  wss.on('connection',ws=>{
    let p={ws,keys:new Set(),last:0,count:0,alive:true};
    ws.on('error',()=>ws.terminate());ws.on('pong',()=>p.alive=true);ws.player=p;
    ws.on('close',code=>{
+     if(p.duel)return duels.leave(p);
      if(p.ws!==ws||!p.room)return;
      if(p.ticket&&p.room.game&&code!==4000&&code!==4001){
        p.keys.clear();p.away=Date.now()+60000;p.room.dirty=true;
@@ -364,6 +368,7 @@ export function rooms(server,allowed,lookup,scoreRun,prefixFor=()=>'' ){
      if(++p.count>90)return ws.close();
      const m=JSON.parse(buf.toString()),r=p.room;
      if(!r){
+       if(p.duel||m.action==='duel')return duels.play(p,m);
        if(m.action==='resume'){
          const room=rooms.get(m.code);
          const seat=typeof m.ticket==='string'&&room?.game&&room.players.find(v=>v.ticket===m.ticket);
@@ -386,6 +391,8 @@ export function rooms(server,allowed,lookup,scoreRun,prefixFor=()=>'' ){
        if(!code){do{code=String(randomInt(100000,1000000));}while(rooms.has(code));rooms.set(code,{code,players:[]});}
        const room=rooms.get(code);
        if(!room||room.game||room.players.length>=4||user&&room.players.some(v=>v.name===user.name))return send(p,{bye:'코드, 정원, 중복 접속 또는 진행 여부를 확인하세요.'});
+       p.spec={evolved:m.evolved===true};
+       for(const k of ['weapon','job','badge','trait'])if(typeof m[k]==='string'&&Object.hasOwn(upgrades[k],m[k]))p.spec[k]=m[k];
        p.canResume=m.canResume===true;p.compact=m.compact===1;p.stream=p.compact&&m.stream===2;p.logged=!!user;p.clears=Number.isSafeInteger(m.clears)?Math.max(0,Math.min(m.clears,999)):0;
        const leader=room.players[0]||m;
        if(!leader.beginner&&(leader.superHard||leader.ultra)&&p.clears<3){
@@ -409,7 +416,7 @@ export function rooms(server,allowed,lookup,scoreRun,prefixFor=()=>'' ){
        const body=m.body.trim().replace(/[\x00-\x1f]/g,' ').slice(0,90);
        p.sending=(p.sending||Promise.resolve()).then(async()=>{
          const prefix=p.logged?await prefixFor(p.name):'';
-         if(p.room===r&&!p.left)broadcast(r,{line:prefix+p.name+'  '+body});
+         if(p.room===r&&!p.left)broadcast(r,{line:prefix+(p.spec?.badge?'['+upgrades.badge[p.spec.badge][0]+'] ':'')+p.name+'  '+body});
        }).catch(()=>tell(p,'채팅을 전송할 수 없습니다.'));
        return;
      }
@@ -457,7 +464,7 @@ export function rooms(server,allowed,lookup,scoreRun,prefixFor=()=>'' ){
    ticks++;
    if(ticks%30===0)for(const ws of wss.clients){
      const p=ws.player;p.count=0;
-     if(ticks%600===0){if(!p.alive||!p.room)ws.terminate();else{p.alive=false;ws.ping();}}
+     if(ticks%600===0){if(!p.alive||(!p.room&&!p.duel))ws.terminate();else{p.alive=false;ws.ping();}}
    }
    for(const r of rooms.values()){
      if(!r.game)continue;
@@ -490,7 +497,7 @@ export function rooms(server,allowed,lookup,scoreRun,prefixFor=()=>'' ){
  return {
    active(){
      const names=new Set();
-     for(const ws of wss.clients)if(ws.player?.logged&&ws.player.room)names.add(ws.player.name);
+     for(const ws of wss.clients)if(ws.player?.logged&&(ws.player.room||ws.player.duel))names.add(ws.player.name);
      return names;
    },
    disconnect(name,reason){

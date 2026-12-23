@@ -7,7 +7,9 @@ import {promisify} from 'node:util';
 import {DatabaseSync} from 'node:sqlite';
 const derive=promisify(scrypt);
 const db=new DatabaseSync(process.env.DB_PATH||'goa.sqlite');
-db.exec(`CREATE TABLE IF NOT EXISTS players(name TEXT PRIMARY KEY,salt TEXT,hash BLOB,score INTEGER DEFAULT -1);
+db.exec(`CREATE TABLE IF NOT EXISTS clans(name TEXT PRIMARY KEY,tag TEXT);
+CREATE TABLE IF NOT EXISTS nickstyles(id INTEGER PRIMARY KEY,badge TEXT);
+CREATE TABLE IF NOT EXISTS players(name TEXT PRIMARY KEY,salt TEXT,hash BLOB,score INTEGER DEFAULT -1);
 CREATE TABLE IF NOT EXISTS coop_scores(name TEXT PRIMARY KEY,score INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,name TEXT,expires INTEGER);
 CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT,body TEXT,sent INTEGER);
@@ -69,6 +71,7 @@ function titlePrefix(name,leaders){
  if(name==='kjh2009')badges.push('고아');
  return badges.map(t=>'['+t+'] ').join('');
 }
+const lastVisit=new Map();
 const server=createServer(async(req,res)=>{
   if(req.method==='GET'&&['/','/index.html'].includes(req.url)){
     res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
@@ -142,6 +145,33 @@ const server=createServer(async(req,res)=>{
     const auth=digest((req.headers.authorization||'').replace(/^Bearer /,''));
     const user=db.prepare('SELECT name FROM sessions WHERE token=? AND expires>?').get(auth,now);
     if(!user)return send({error:'세션이 만료됐습니다. 다시 로그인하세요.'},401);
+    if(req.url==='/presence'){
+      lastVisit.set(user.name,now);
+      const names=party.active();
+      for(const [name,time] of lastVisit)if(now-time>45000)lastVisit.delete(name);else names.add(name);
+      return send({online:[...names]});
+    }
+    if(req.url==='/clan'){
+      if(remote){
+        const out=await record('clan',user.name,data);
+        return out.error?fail(out.error):send(out);
+      }
+      const {action,tag,target}=data,name=user.name;
+      const find=()=>db.prepare('SELECT tag FROM clans WHERE name=?').get(name)?.tag;
+      const members=t=>t?db.prepare('SELECT name FROM clans WHERE tag=? ORDER BY rowid').all(t).map(x=>x.name):[];
+      const mine=find();
+      if(action==='create'||action==='join'){
+        if(mine||typeof tag!=='string'||!/^[가-힣a-zA-Z0-9_]{2,12}$/.test(tag))return fail('소속과 길드 이름을 확인하세요.');
+        const n=members(tag).length;
+        if(n>=24||Boolean(n)!==(action==='join'))return fail('이름 중복, 정원 또는 길드 유무를 확인하세요.');
+        db.prepare('INSERT INTO clans VALUES(?,?)').run(name,tag);
+      }else if(action==='leave')db.prepare('DELETE FROM clans WHERE name=?').run(name);
+      else if(action==='kick'){
+        if(!mine||members(mine)[0]!==name||target===name||typeof target!=='string')return fail('길드장만 가능합니다.');
+        db.prepare('DELETE FROM clans WHERE tag=? AND name=?').run(mine,target);
+      }
+      return send({mine:find(),members:members(find()),listing:db.prepare('SELECT tag clan,count(*) size FROM clans GROUP BY tag ORDER BY size DESC LIMIT 100').all()});
+    }
     if(req.url==='/lab'){
       const rights=remote&&await record('access',user.name);
       return rights.admin&&!rights.blocked?send({allowed:true}):send({error:'관리자 전용입니다'},403);
@@ -151,7 +181,7 @@ const server=createServer(async(req,res)=>{
       if(!['list','sell','buy','take'].includes(data.action)||!Number.isSafeInteger(data.rev))return fail('거래 요청 오류');
       if(data.action==='sell'){
         const entry=await record('load',user.name);
-        if(data.item>=22||entry.slot?.profile?.smith?.[data.kind+'-'+data.item])return fail('귀속 물품은 등록할 수 없습니다.');
+        if(data.item>=22||data.kind==='pet'&&entry.slot?.profile?.evolved?.[data.item]||entry.slot?.profile?.smith?.[data.kind+'-'+data.item])return fail('귀속 물품은 등록할 수 없습니다.');
       }
       const result=await record('exchange',user.name,data);
       if(result.error)return fail(result.error);
@@ -205,7 +235,7 @@ const server=createServer(async(req,res)=>{
       db.prepare('INSERT OR REPLACE INTO slots VALUES(?,?,?)').run(user.name,rev+1,JSON.stringify(data.slot));return send({rev:rev+1});
     }
     if(req.url==='/messages'){
-      const lines=db.prepare('SELECT m.id,m.name,m.body,p.image FROM messages m LEFT JOIN lobby_photos p ON m.id=p.id WHERE m.id>? ORDER BY m.id DESC LIMIT 40').all(Number.isSafeInteger(data.after)?data.after:0).reverse();
+      const lines=db.prepare('SELECT m.id,m.name,m.body,p.image,n.badge FROM messages m LEFT JOIN nickstyles n ON n.id=m.id LEFT JOIN lobby_photos p ON m.id=p.id WHERE m.id>? ORDER BY m.id DESC LIMIT 40').all(Number.isSafeInteger(data.after)?data.after:0).reverse();
       if(lines.length){
         const leaders=await titleLeaders();
         for(const line of lines)line.prefix=titlePrefix(line.name,leaders);
@@ -222,6 +252,8 @@ const server=createServer(async(req,res)=>{
       if(last&&now-last.sent<1500)return fail('잠시 후 전송하세요.');
       const entry=db.prepare('INSERT INTO messages(name,body,sent) VALUES(?,?,?)').run(user.name,body,now);
       if(image)db.prepare('INSERT INTO lobby_photos VALUES(?,?)').run(entry.lastInsertRowid,image);
+      if(['moon','sun','wave'].includes(data.badge))db.prepare('INSERT OR REPLACE INTO nickstyles VALUES(?,?)').run(entry.lastInsertRowid,data.badge);
+      db.exec('DELETE FROM nickstyles WHERE id <= (SELECT max(id)-200 FROM messages)');
       db.exec('DELETE FROM lobby_photos WHERE id <= (SELECT max(id)-40 FROM messages)');
       db.exec('DELETE FROM messages WHERE id <= (SELECT max(id)-200 FROM messages)');
       return send({});

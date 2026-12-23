@@ -1,5 +1,6 @@
 import {winterKit,assistWing} from './wing.js';
 import {crownBoss,throneStep,weather,siege,invasion,crossGate,nightSiege,bossStages} from './frontier.js';
+import {fieldStats} from './outpost.js';
 import {localTargets,inflict,slowFactor,shards,advance,manualWeapons,volley,hostile,enemyFire} from './combat.js';
 import {nextStep} from './routes.js';
 import {healthFloor,signatures,marchWave,citadelTiles,pactStats,curses,relics,loadouts,equipped,expansion,training,frontCount,arsenal,size,width,height,index,inMap,terrainAt,generateMap,buildings,tiles,modules,resources,combos,troops,dimensions,wildMap} from './data.js';
@@ -161,6 +162,7 @@ export class Battle {
       s.hero.skin=options.skin;s.hero.pet=options.pet;s.hero.winter=options.winter;s.hero.winter2=options.winter2;s.hero.gearBoost2=options.gearBoost2;s.hero.gearBoost=options.gearBoost;s.hero.petBoost=options.petBoost;
       s.hero.abyss=!!options.abyss;
       s.hero.role=options.role||'hero';
+      if(!options.trial)for(const k of ['job','weapon','badge','trait','evolved'])s.hero[k]=options[k];
       if(options.role==='chemist')s.pocket.push('알약');
       if(options.role==='warden')s.hero.revive=1;
       s.freeMill=!options.trial&&s.hero.role==='hero';
@@ -490,6 +492,7 @@ export class Battle {
       const kit=winterKit[id];
       if(kit)for(const k in kit.mods)stats[k]*=1+kit.mods[k]*(power||100)/10000;
     }
+    if(!this.state.rules.trial)fieldStats(stats,h);
     return stats;
   }
   reach(b){
@@ -614,6 +617,7 @@ export class Battle {
     h.recovery=h.hp===h.maxHp?0:Math.max(0,total-gain);
   }
   hurtHero(h,royal=false){
+    if(this.state.rules.practice)return false;
     const s=this.state;
     if(h.hp<=0||h.safe>s.time)return false;
     const owner=h===s.hero?s.items:this.teamGear?.(h);
@@ -653,7 +657,7 @@ export class Battle {
     }
     if(allied&&target.hp>=.8*target.maxHp)damage*=1+.5*(mods.saw||0);
     if(!allied&&target.type==='guard')damage*=.65;
-    if(!allied&&target.type==='hero'&&mods.counter&&!(target.retaliate>this.state.time)){
+    if(!allied&&target.type==='hero'&&mods.counter&&!mods.steelEdge&&!(target.retaliate>this.state.time)){
       shards(this,target,25*mods.counter,8,0);target.retaliate=this.state.time+(mods.reserve?1:2);
     }
     if(target.type==='hero'){
@@ -691,7 +695,7 @@ export class Battle {
     if(!allied)return;
     if(mods.frost)inflict(target,'chill',2*mods.frost,source);
     const items=this.state.items;
-    if(!items.chain&&!items.split)return;
+    if(source.type==='hero'&&items.steelEdge||!items.chain&&!items.split)return;
     const targets=this.state.enemies.concat(this.state.bases);
     const secondary=this.nearest(target,targets.filter(u=>u!==target),69);
     if(secondary&&items.chain)strike(target,secondary,damage*.4*items.chain,'arc');
@@ -706,6 +710,31 @@ export class Battle {
     const dx=Number(keys.has('arrowright'))-Number(keys.has('arrowleft'));
     const dy=Number(keys.has('arrowdown'))-Number(keys.has('arrowup'));
     const s=this.state,m=s.items;
+    if(m.steelEdge||m.furnaceJet){
+      this.shots.length=0;delete hero.cursor;
+      hero.firing=!!(dx||dy);
+      if(!hero.firing)return;
+      hero.aim=Math.atan2(dy,dx);
+      const blade=!!m.steelEdge,st=this.stats();
+      if(!blade){
+        if(hero.reload>s.time+1e-7)return;
+        hero.fuel=(hero.fuel||4)-dt;
+        if(hero.fuel<1e-7){hero.fuel=0;hero.reload=s.time+2;}
+      }
+      if(hero.cool>1e-7)return;
+      hero.cool=blade?1/st.rate:.1;
+      hero.arcUntil=s.time+(blade?.17:.115);
+      hero.blade=blade;hero.hot=!!m.furnaceJet;
+      hero.arcRange=blade?Math.min(118,54+st.range*.16):Math.min(190,98+st.range*.18);
+      const count=(m.doubleShot||0)+2*(m.tripleShot||0)+3*(m.quadShot||0);
+      const power=st.damage*(1+.18*count+.16*(m.ruby||0))*
+        (blade?1.67+.21*(m.steelEdge-1)+.3*(m.furnaceJet||0):st.rate*(.163+.02*(m.furnaceJet-1)));
+      for(const group of [s.enemies,s.bases])for(const t of group){
+        if(t.hp<=0||distance(hero,t)>hero.arcRange+8)continue;
+        if(Math.cos(Math.atan2(t.y-hero.y,t.x-hero.x)-hero.aim)>=(blade?.38:.87))this.damage(hero,t,power,true,'impact');
+      }
+      return;
+    }
     const guided=m.mark||m.pilot||m.siegeDial||m.ionKite;
     if(!guided)delete hero.cursor;
     if(guided&&(dx||dy||hero.cursor)){
@@ -1160,6 +1189,7 @@ export class Battle {
     const nearMobile=localTargets(mobile,108,s.enemies.length);
     const adjacent=this.byCell.get(index(cell(hero.x),cell(hero.y)));
     for(const foe of s.enemies){
+      if(foe.dummy)continue;
       if(foe.hp<=0)continue;
       if(foe.type==='remains'){
         if(foe.riseAt<=s.time){
@@ -1286,6 +1316,7 @@ export class Battle {
       this.floatText(hero,'부활 · 4초 무적','#afffcc');
     }
     this.teamRevive?.(core);
+    if(s.rules.practice)return;
     if((hero.hp<=0&&!s.others?.some(h=>h.hp>0))||(s.built&&!s.buildings.some(u=>u.type==='core')))s.status='lost';
     else if(s.dark!=null){
       if(s.dark===10&&!s.unresolved.length){s.darkCleared=true;s.trueEnd=!s.rules.beginner;s.status='won';}

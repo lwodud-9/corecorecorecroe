@@ -7,7 +7,7 @@ const profile={owned:['hero','plain']},victory={status:'won',rules:{clears:0},da
 for(const override of [{status:'playing'},{dark:9},{trueEnd:false},{rules:{trial:true}}])assert(!awardBreach(profile,{...victory,...override}));
 assert(awardBreach(profile,victory));assert(!awardBreach(profile,victory));assert.deepEqual(profile.owned,['hero','plain','pioneer']);
 const base=new Battle(),unlocked=new Battle(null,{abyss:true,role:'pioneer'});
-assert.equal(base.pool().length,177);assert.equal(unlocked.pool().length,183);assert.equal(abyssGear.length,6);
+assert.equal(base.pool().length,179);assert.equal(unlocked.pool().length,185);assert.equal(abyssGear.length,6);
 assert.deepEqual(unlocked.state.items,{riftMaker:1});
 assert(!unlocked.pool().includes('riftMaker')&&unlocked.pool().includes('riftLance'));
 const h=unlocked.state.hero;h.aim=0;
@@ -30,6 +30,6 @@ for(const abyss of [true,false]){
  const r={players:[true,abyss].map((flag,index)=>({index,abyss:flag,role:flag?'pioneer':'hero',keys:new Set(),name:'t'+index}))};launch(r);
  assert.deepEqual(r.game.state.items,{riftMaker:1});
  assert.deepEqual(r.players[1].items,abyss?{riftMaker:1}:{});
- assert.equal(r.game.pool(true).length,abyss?183:177);assert.equal(r.game.state.others[0].abyss,abyss);
+ assert.equal(r.game.pool(true).length,abyss?185:179);assert.equal(r.game.state.others[0].abyss,abyss);
 }
 console.log('breach rewards OK');

@@ -1,3 +1,4 @@
+import {fieldOptions,stationAction} from './outpost.js';
 // Companions travel with their owner. Shared fixed palette for camp and field.
 export const flock=[
  ['호박벌','ffbb48',0],['가시콩','94dc78',1],['이슬비','72e1ff',2],['불씨','ff8269',3],['밤나방','be96ff',4],['톱니쥐','91bfc8',5],['솜별','ffe2cc',6],
@@ -50,10 +51,10 @@ export function pixelPet(c,id,x,y,t){
 export function assistWing(b){
  const s=b.state,h=s.hero,p=flock[h.pet];
  if(!p||h.hp<=0||s.rules.trial||h.petAt>s.time)return;
- const k=p.kind,t=b.nearest(h,s.enemies.concat(s.bases),165+32*p.stars);
- h.petAt=s.time+(t?(.98-.14*p.stars)*(k===0?.5:1):.18);
+ const k=p.kind,t=b.nearest(h,s.enemies.concat(s.bases),165+32*p.stars+(h.trait==='far'?60:0));
+ h.petAt=s.time+(t?(.98-.14*p.stars)*(k===0?.5:1)*(h.trait==='swift'?.91:1):.18);
  if(!t)return;
- const power=(p.exclusive?39:[0,9,17,30][p.stars])*(h.petBoost||100)/100,radius=k===8?95:k===6?68:0;
+ const power=(p.exclusive?39:[0,9,17,30][p.stars])*(h.petBoost||100)/100*(h.evolved?1.15:1)*(h.trait==='fierce'?1.1:1),radius=k===8?95:k===6?68:0;
  const origin={x:h.x-22,y:h.y-18};
  const hit=(u,mul)=>{b.damage(h,u,mul*power,true,'impact');b.effects.push({kind:'beam',x:origin.x,y:origin.y,tx:u.x,ty:u.y,color:p.color,r:p.stars,life:.16})};
  hit(t,k===5||k===7?1.6:1);
@@ -96,10 +97,10 @@ export function winterAction(p,op,now,random=Math.random){
  const before=p?.cores;
  const result=applyWinter(p,op,now,random);
  if(!result.error&&p.cores<before){
-   const label=op.action==='dual'?'두 번째 장비 칸 해금':
+   const label=result.label|| (op.action==='dual'?'두 번째 장비 칸 해금':
      op.action==='strike'?benchInfo(p,op.kind,op.id).item.name+' +'+(op.level+1)+' 강화':
      op.action==='buyPack'?(op.kind==='pet'?'SSR 펫':'SSR 장비팩'):
-     '장비 획득 ×'+result.lot.length;
+     '장비 획득 ×'+result.lot.length);
    recordSpend(p,label,before-p.cores,now);
  }
  return result;
@@ -151,7 +152,7 @@ export function wearGear(p,id,plus,second){
  p[slot]=remove?null:id;strong[k]=!remove&&plus?entry.key:null;
 }
 export function outfit(p){
- const result={};
+ const result=fieldOptions(p);
  const extra=p.dual&&p.winter2!==p.winter&&benchInfo(p,'gear',p.winter2);
  if(extra){
    result.winter2=p.winter2;
@@ -181,6 +182,7 @@ export function questBoard(p,day){
 }
 export function atelier(p,op,now){
  const fail=error=>({error});
+ if(op.action==='station'||op.action==='farm')return stationAction(p,op,now);
  if(op.action==='dual'){
    if(p.dual||p.cores<10000)return fail('이미 해금했거나 코어가 부족합니다.');
    p.cores-=10000;p.dual=true;p.winter2=null;return {opened:true};

@@ -722,3 +722,10 @@ body #desk header{display:flex;justify-content:space-between;align-items:center;
 #restore button,#leaveChoice button{padding:11px;margin:3px}
 #returnGame:not([hidden]){grid-column:1/-1;color:#a8ffe3;border-color:#60c9ae}
 #returnGame[hidden]{display:none}
+.valley{display:block;width:100%;image-rendering:pixelated;margin:12px auto;border:2px solid #548689;touch-action:manipulation}
+#overlay[data-season]:not([data-season=""])::before{content:"";position:absolute;inset:0;background-image:radial-gradient(circle,#ffb260 1px,transparent 2px),radial-gradient(circle,#fff6ce 1px,transparent 2px);background-size:79px 99px,133px 178px;animation:embers 9s linear infinite;pointer-events:none;z-index:1}
+#overlay[data-season=frost]::before{filter:grayscale(1);animation-direction:reverse}
+#overlay[data-season=mint]::before{filter:hue-rotate(85deg)}
+@keyframes embers{to{background-position:79px -99px,0 -178px}}
+#lobbyExtras :is(#town,#practice,#guild,#versus){color:#ffd380;border-color:#987447}
+[data-visitor].visiting::before{display:inline-block;content:"";background:#5af396;box-shadow:0 0 6px #47e598aa;border-radius:50%;width:8px;height:8px;margin-right:6px;vertical-align:middle}

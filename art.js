@@ -1,3 +1,4 @@
+import {upgrades} from './outpost.js';
 import {pixelPet} from './wing.js';
 import {size,width,height,index,buildings,resources,wallPath,troops} from './data.js';
 const colors=['#304b44','#11354b','#282f3e','#203937','#2c4543','#413c41'];
@@ -563,7 +564,24 @@ export function draw(ctx,mini,terrain,battle,cam,ui){
     if(o.x<cam.x-90||o.y<cam.y-90||o.x>cam.x+cam.w+90||o.y>cam.y+cam.h+90)continue;
     const i=index(Math.floor(o.x/size),Math.floor(o.y/size));
     if(!battle.visible[i]&&!ui.overview)continue;
-    if(o.type==='hero'&&o.hp>0)pixelPet(ctx,o.pet,o.x-22,o.y-18,s.time);
+    if(o.type==='hero'&&o.hp>0){
+      pixelPet(ctx,o.pet,o.x-22,o.y-18,s.time);
+      ctx.save();ctx.translate(o.x,o.y);
+      if(o.evolved){ctx.strokeStyle='#ffdf72';ctx.beginPath();ctx.ellipse(-22,-31,8,3,0,0,7);ctx.stroke();}
+      ctx.rotate(o.aim||0);
+      if(o.weapon){ctx.fillStyle=upgrades.weapon[o.weapon]?.[3]||'#fff';ctx.fillRect(10,-3,13,5);}
+      if(o.arcUntil>s.time){
+        const r=o.arcRange,w=o.blade?1.18:.516;
+        ctx.fillStyle=o.hot?'#ff642060':'#58e3ff50';ctx.strokeStyle=o.hot?'#ffdb69':'#ddffff';ctx.lineWidth=4;
+        ctx.beginPath();ctx.arc(0,0,r,-w,w);ctx.stroke();ctx.lineTo(0,0);ctx.fill();
+        if(o.hot)for(let j=0;j<43;j++){
+          const x=(j*31+s.time*210)%r;
+          ctx.fillStyle=['#ff7632','#ffcf46','#fff5ba'][j%3];ctx.fillRect(x,x*Math.sin(23*j)*.44,7,5);
+        }
+      }
+      ctx.restore();
+      if(o.reload>s.time||o.fuel>0){ctx.fillStyle='#231920';ctx.fillRect(o.x-16,o.y+18,32,4);ctx.fillStyle=o.reload>s.time?'#88cbff':'#ff9c34';ctx.fillRect(o.x-16,o.y+18,32*(o.reload>s.time?1-(o.reload-s.time)/2:(o.fuel||4)/4),4);}
+    }
     if(o.type==='hero'&&o.tag){
       ctx.save();ctx.font='bold 11px monospace';ctx.textAlign='center';ctx.fillStyle=o===s.hero?'#ffdb86':'#76ffe2';
       const label=o.hp<=0?o.tag+' · 부활 대기':o.tag;

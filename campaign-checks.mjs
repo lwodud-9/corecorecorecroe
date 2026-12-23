@@ -8,8 +8,8 @@ function create(role,clears=0,wide=false){
  assert(!b.build('core',9,15));
  return b;
 }
-assert.equal(Object.keys(expansion).length,101);
-assert.equal(Object.keys(modules).length,183);
+assert.equal(Object.keys(expansion).length,103);
+assert.equal(Object.keys(modules).length,185);
 for(let i=0;i<40;i++){
  const rank=i%7,b=create('hero',rank,i%2===0),s=b.state;
  assert.equal(s.bases.length,frontCount(rank)+1+(s.rules.hexes?.includes("적 기지 증가")?2:0));
