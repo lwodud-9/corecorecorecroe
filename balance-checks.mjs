@@ -72,7 +72,8 @@ for(const players of [1,2,3,4]){
    run.wave=wave-1;run.next=0;run.unresolved=[];run.pending=[];run.enemies=[];
    game.rush();
    const original=run.bases.reduce((sum,base)=>sum+Math.round((base.id<=-4?.52:1)*(1+.55*(players-1))*Math.min(players>1?24:40,3+wave*2+(base.id===-2?2:0)+(wave%4===0?6:0))),0);
-   if(wave>=20)assert.equal(run.lastCount,original);
+   if(wave===20&&players===1)assert.equal(run.lastCount,122);
+   else if(wave>=20)assert.equal(run.lastCount,original);
    else assert(run.lastCount<original);
    if(wave===9)assert.equal(run.lastCount,[0,70,119,192,281][players]);
    delete run.items.bark;delete run.items.plating;

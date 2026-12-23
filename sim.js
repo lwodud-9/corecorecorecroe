@@ -248,6 +248,7 @@ export class Battle {
   }
   canBuild(type,x,y,sites){
     const s=this.state,b=buildings[type];
+    if(s.throne?.troops!=null)return '최후의 전투 중에는 건설할 수 없습니다';
     if(!b||!inMap(x,y))return '지도 밖입니다';
 
     if(this.restricted(type,x,y))return '적 기지 방어 구역 · 빨간 칸에는 설치할 수 없습니다';
@@ -327,6 +328,7 @@ export class Battle {
     return '방벽 '+walls.length+'칸 강화 완료';
   }
   upgrade(b){
+    if(this.state.throne?.troops!=null)return false;
     const price=this.upgradePrice(b),{cost,wood,metal}=price;
     if(b.level>=3||!this.canPay(price))return false;
     this.state.wood-=wood;this.state.metal-=metal;
@@ -639,6 +641,7 @@ export class Battle {
     return this.takeItem({id:pool[Math.floor(this.random()*pool.length)],reason:'모듈 조립'});
   }
   damage(source,target,damage,allied,impact){
+    if(target.type==='core'&&this.state.throne?.troops!=null&&!this.state.afterMask)return;
     const mods=this.state.items;
     if(target.type==='hero'&&!this.hurtHero(target,source.finalForm||source.part||source.royal))return;
     if(!allied&&target.level)damage*=target.type==='wall'?.75**(mods.bark||0):.8**(mods.plating||0);
@@ -940,11 +943,12 @@ export class Battle {
       // Concentrate Super Hard reinforcements in each push without raising
       // the live actor cap. Later waves taper the bonus as party size rises.
       const density=hard?1+(1-aid)*(.20-.03*guests):1-aid*(s.rules.coop?.30:.20);
-      const scale=(s.rules.hexes?.includes('공세 증가')?1.35:1)*(s.rules.beginner?.65:1)*pressure*(1+.55*guests)*(s.rules.double?2:1)*density;
+      const ease20=wave===20&&!s.rules.coop&&!s.rules.trial;
+      const scale=(s.rules.hexes?.includes('공세 증가')?1.35:1)*(s.rules.beginner?.65:1)*pressure*(1+.55*guests)*(s.rules.double?2:1)*density*(ease20?.75:1);
       const origin=home||s.hero;
       const scouts=hard&&wave===1?s.bases.filter(v=>v.id<=-4&&v.hp>0)
         .sort((a,b)=>distance(a,origin)-distance(b,origin)).slice(0,2):[];
-      const cadence=hard?.30:.45,regroup=hard?1:3;
+      const cadence=(hard?.30:.45)*(ease20?1.2:1),regroup=hard?1:3;
       const surge=wave%4===0?6-3*aid:0;
       if(wave>=15&&wave<=18)scavengerRush(this,origin,wave);
       else for(const base of s.bases){
@@ -1033,6 +1037,7 @@ export class Battle {
     if(s.status!=='playing'||s.portal)return;
     s.time+=dt;
     if(s.rules.trial&&!s.built&&s.time+1e-8>=s.deadline){s.status='lost';s.timeout=true;return;}
+    if(s.throne)throneStep(this);
     const hero=s.hero,core=s.buildings.find(u=>u.type==='core');
     let dx=Number(keys.has('d'))-Number(keys.has('a')),dy=Number(keys.has('s'))-Number(keys.has('w'));
     hero.moving=!!(dx||dy);
@@ -1055,6 +1060,7 @@ export class Battle {
       for(const key of Object.keys(resources))s[key]+=this.income(key)*dt;
     }
     for(const b of s.buildings){
+      if(s.reserve)break;
       b.hp=Math.min(b.maxHp,b.hp+(3*(s.items.alloy??0)+(b.type==='wall'&&s.items.timber&&s.items.alloy?6:0))*dt);
       if((s.hero.role==='builder'||s.others?.some(h=>h.role==='builder'))&&buildings[b.type].gun&&b.type!=='core')b.hp=Math.min(b.maxHp,b.hp+2*dt);
       if(buildings[b.type].gun)this.tower(b,b.type==='core'&&!s.rules.trial?s.enemies:turretTargets);
@@ -1078,9 +1084,8 @@ export class Battle {
         }
       }
     }
-    if(s.throne)throneStep(this);
-    else if(s.dark!=null)nightSiege(this,core);
-    else{
+    if(s.dark!=null)nightSiege(this,core);
+    else if(!s.throne){
       this.rush();
       // The 30th-wave lieutenant must spawn before the fort leaves the map.
       if(s.rules.ultra&&s.wave===marchWave(s.rules)&&!s.march)siege(this);
@@ -1122,6 +1127,8 @@ export class Battle {
       }
       hostile(this,base,target,dt);
     }
+    const parts=s.throne?.step==='fight'?s.enemies.filter(u=>u.part&&u.hp>0):[];
+    const hands=parts.filter(u=>u.side);
     const armyTargets=s.enemies.concat(s.bases).filter(u=>!(u.part==='head'&&u.locked&&u.hp<=u.maxHp/2)),inReach=localTargets(armyTargets,192,s.friends.length);
     for(const unit of s.friends){
       unit.hp=Math.min(unit.maxHp,unit.hp+2*dt*(s.items.medic||0)*(s.items.twin?2:1));
@@ -1129,7 +1136,7 @@ export class Battle {
       const order=unit.order;
       if(!order&&unit.cool>0)continue;
       if(order?.move&&distance(unit,order)>7){this.walk(unit,order,dt,unit.speed*(s.sky==="폭염"?.85:1));continue;}
-      const target=(order?.target!=null?armyTargets.find(u=>u.id===order.target&&u.hp>0):null);
+      const target=order?.imperial?this.nearest(unit,hands.length?hands:parts,Infinity):(order?.target!=null?armyTargets.find(u=>u.id===order.target&&u.hp>0):null);
       const attack=target||this.nearest(unit,inReach(unit,unit.range),unit.range);
       if(order?.move)unit.order=null;
       if(target&&distance(unit,target)>unit.range)this.walk(unit,target,dt,unit.speed*(s.sky==="폭염"?.85:1));
@@ -1145,7 +1152,7 @@ export class Battle {
         }
       }
       else if(order?.follow){const leader=s.others?.find(v=>v.id===order.leader)||hero;if(distance(unit,leader)>36)this.walk(unit,leader,dt,unit.speed*(s.sky==="폭염"?.85:1));}
-      else if(order&&!order.follow&&distance(unit,order)>6)this.walk(unit,order,dt,unit.speed*(s.sky==="폭염"?.85:1));
+      else if(order&&!order.imperial&&!order.follow&&distance(unit,order)>6)this.walk(unit,order,dt,unit.speed*(s.sky==="폭염"?.85:1));
     }
     const heroes=[hero,...(s.others||[])],mobile=heroes.concat(s.friends),defenders=mobile.concat(s.buildings);
     const factories=s.buildings.filter(economyTarget);
@@ -1313,6 +1320,7 @@ export class Battle {
     return (vein?1.1:.55)*scale*(1+.35*(m.drill||0));
   }
   income(key='ore'){
+    if(this.state.throne?.troops!=null)return 0;
     const s=this.state;
     const facility={ore:'mine',wood:'mill',metal:'forge'}[key];
     let total=0;

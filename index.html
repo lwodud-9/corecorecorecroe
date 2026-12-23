@@ -2576,11 +2576,35 @@ function openThrone(b){
  s.pending=s.pending.filter(o=>o.base!==-2);
  b.floatText(s.hero,'붉은샛 함락 · 중앙 봉인이 열렸다','#ffe495');
 }
+// Keep the expedition snapshot in the save, outside the replicated throne HUD.
+function muster(b,a){
+ const s=b.state,core=s.buildings.find(v=>v.type==='core'&&v.hp>0);
+ if(!core)return false;
+ const army=s.friends.filter(v=>v.hp>0);
+ s.reserve={buildings:s.buildings.filter(v=>v.hp>0),friends:army,drops:s.drops};
+ a.troops=army.length;
+ s.buildings=[{...core,x:a.x,y:a.y+208,hp:core.maxHp,queue:[],cool:0}];
+ s.bases=[];s.enemies=[];s.drops=[];s.pending=[];s.unresolved=[];s.bolts=[];
+ b.shots=[];b.clearTeamShots?.();b.grid();
+ const heroes=[s.hero,...(s.others||[])];
+ heroes.forEach((h,i)=>{
+   h.x=a.x+(i-(heroes.length-1)/2)*26;h.y=a.y+15;h.safe=Math.max(h.safe||0,s.time+2.4);
+ });
+ // 25 columns by 12 rows fit all 300 units inside the cleared arena.
+ const columns=Math.min(25,Math.max(5,Math.ceil(Math.sqrt(army.length*2))));
+ s.friends=army.slice().sort((l,r)=>l.range-r.range).map((u,i)=>{
+   const col=i%columns,row=Math.floor(i/columns),width=Math.min(columns,army.length-row*columns);
+   return {...u,x:a.x+(col-(width-1)/2)*19,y:a.y+40+row*13,order:{imperial:true}};
+ });
+ b.floatText(s.hero,'최후의 전투 · 병력 '+army.length+'기 집결','#ffdc87');
+ return true;
+}
 function throneStep(b){
  const s=b.state,a=s.throne;
  if(!a)return;
  if(a.step==='seal'){
    if(![s.hero,...(s.others||[])].some(h=>h.hp>0&&skyNear(h,a,39)))return;
+   if(!muster(b,a))return;
    a.step='rising';a.start=s.time;
    b.effects.push({kind:'burst',x:a.x,y:a.y,r:122,life:.25,color:'#ffdc87'});
    return;
@@ -2705,6 +2729,12 @@ function crossGate(b,enter){
  const s=b.state;if(!s.portal||(s.rules.ultra||s.rules.superHard)&&!enter)return;
  s.portal=false;
  if(!enter){s.status='won';return;}
+ if(s.reserve){
+   const {buildings,friends,drops}=s.reserve;
+   s.buildings=buildings;s.friends=friends;s.drops=drops;
+   delete s.reserve;
+   b.floatText(s.buildings.find(v=>v.type==='core'),'원정대 복귀 · '+friends.length+'기','#8fffe6');
+ }
  s.throne=null;s.dark=0;s.march=false;s.bases=[];s.unresolved=[];s.pending=[];s.enemies=[];s.bolts=[];
  s.sky=null;s.skyEnd=0;s.strikes=[];s.counter=null;b.shots=[];b.clearTeamShots?.();s.market=null;s.vote=null;s.delayed=false;
  s.restUntil=s.next=s.time+30;b.grid();
@@ -3031,6 +3061,7 @@ class Battle {
   }
   canBuild(type,x,y,sites){
     const s=this.state,b=buildings[type];
+    if(s.throne?.troops!=null)return '최후의 전투 중에는 건설할 수 없습니다';
     if(!b||!inMap(x,y))return '지도 밖입니다';
 
     if(this.restricted(type,x,y))return '적 기지 방어 구역 · 빨간 칸에는 설치할 수 없습니다';
@@ -3110,6 +3141,7 @@ class Battle {
     return '방벽 '+walls.length+'칸 강화 완료';
   }
   upgrade(b){
+    if(this.state.throne?.troops!=null)return false;
     const price=this.upgradePrice(b),{cost,wood,metal}=price;
     if(b.level>=3||!this.canPay(price))return false;
     this.state.wood-=wood;this.state.metal-=metal;
@@ -3422,6 +3454,7 @@ class Battle {
     return this.takeItem({id:pool[Math.floor(this.random()*pool.length)],reason:'모듈 조립'});
   }
   damage(source,target,damage,allied,impact){
+    if(target.type==='core'&&this.state.throne?.troops!=null&&!this.state.afterMask)return;
     const mods=this.state.items;
     if(target.type==='hero'&&!this.hurtHero(target,source.finalForm||source.part||source.royal))return;
     if(!allied&&target.level)damage*=target.type==='wall'?.75**(mods.bark||0):.8**(mods.plating||0);
@@ -3723,11 +3756,12 @@ class Battle {
       // Concentrate Super Hard reinforcements in each push without raising
       // the live actor cap. Later waves taper the bonus as party size rises.
       const density=hard?1+(1-aid)*(.20-.03*guests):1-aid*(s.rules.coop?.30:.20);
-      const scale=(s.rules.hexes?.includes('공세 증가')?1.35:1)*(s.rules.beginner?.65:1)*pressure*(1+.55*guests)*(s.rules.double?2:1)*density;
+      const ease20=wave===20&&!s.rules.coop&&!s.rules.trial;
+      const scale=(s.rules.hexes?.includes('공세 증가')?1.35:1)*(s.rules.beginner?.65:1)*pressure*(1+.55*guests)*(s.rules.double?2:1)*density*(ease20?.75:1);
       const origin=home||s.hero;
       const scouts=hard&&wave===1?s.bases.filter(v=>v.id<=-4&&v.hp>0)
         .sort((a,b)=>distance(a,origin)-distance(b,origin)).slice(0,2):[];
-      const cadence=hard?.30:.45,regroup=hard?1:3;
+      const cadence=(hard?.30:.45)*(ease20?1.2:1),regroup=hard?1:3;
       const surge=wave%4===0?6-3*aid:0;
       if(wave>=15&&wave<=18)scavengerRush(this,origin,wave);
       else for(const base of s.bases){
@@ -3816,6 +3850,7 @@ class Battle {
     if(s.status!=='playing'||s.portal)return;
     s.time+=dt;
     if(s.rules.trial&&!s.built&&s.time+1e-8>=s.deadline){s.status='lost';s.timeout=true;return;}
+    if(s.throne)throneStep(this);
     const hero=s.hero,core=s.buildings.find(u=>u.type==='core');
     let dx=Number(keys.has('d'))-Number(keys.has('a')),dy=Number(keys.has('s'))-Number(keys.has('w'));
     hero.moving=!!(dx||dy);
@@ -3838,6 +3873,7 @@ class Battle {
       for(const key of Object.keys(resources))s[key]+=this.income(key)*dt;
     }
     for(const b of s.buildings){
+      if(s.reserve)break;
       b.hp=Math.min(b.maxHp,b.hp+(3*(s.items.alloy??0)+(b.type==='wall'&&s.items.timber&&s.items.alloy?6:0))*dt);
       if((s.hero.role==='builder'||s.others?.some(h=>h.role==='builder'))&&buildings[b.type].gun&&b.type!=='core')b.hp=Math.min(b.maxHp,b.hp+2*dt);
       if(buildings[b.type].gun)this.tower(b,b.type==='core'&&!s.rules.trial?s.enemies:turretTargets);
@@ -3861,9 +3897,8 @@ class Battle {
         }
       }
     }
-    if(s.throne)throneStep(this);
-    else if(s.dark!=null)nightSiege(this,core);
-    else{
+    if(s.dark!=null)nightSiege(this,core);
+    else if(!s.throne){
       this.rush();
       // The 30th-wave lieutenant must spawn before the fort leaves the map.
       if(s.rules.ultra&&s.wave===marchWave(s.rules)&&!s.march)siege(this);
@@ -3905,6 +3940,8 @@ class Battle {
       }
       hostile(this,base,target,dt);
     }
+    const parts=s.throne?.step==='fight'?s.enemies.filter(u=>u.part&&u.hp>0):[];
+    const hands=parts.filter(u=>u.side);
     const armyTargets=s.enemies.concat(s.bases).filter(u=>!(u.part==='head'&&u.locked&&u.hp<=u.maxHp/2)),inReach=localTargets(armyTargets,192,s.friends.length);
     for(const unit of s.friends){
       unit.hp=Math.min(unit.maxHp,unit.hp+2*dt*(s.items.medic||0)*(s.items.twin?2:1));
@@ -3912,7 +3949,7 @@ class Battle {
       const order=unit.order;
       if(!order&&unit.cool>0)continue;
       if(order?.move&&distance(unit,order)>7){this.walk(unit,order,dt,unit.speed*(s.sky==="폭염"?.85:1));continue;}
-      const target=(order?.target!=null?armyTargets.find(u=>u.id===order.target&&u.hp>0):null);
+      const target=order?.imperial?this.nearest(unit,hands.length?hands:parts,Infinity):(order?.target!=null?armyTargets.find(u=>u.id===order.target&&u.hp>0):null);
       const attack=target||this.nearest(unit,inReach(unit,unit.range),unit.range);
       if(order?.move)unit.order=null;
       if(target&&distance(unit,target)>unit.range)this.walk(unit,target,dt,unit.speed*(s.sky==="폭염"?.85:1));
@@ -3928,7 +3965,7 @@ class Battle {
         }
       }
       else if(order?.follow){const leader=s.others?.find(v=>v.id===order.leader)||hero;if(distance(unit,leader)>36)this.walk(unit,leader,dt,unit.speed*(s.sky==="폭염"?.85:1));}
-      else if(order&&!order.follow&&distance(unit,order)>6)this.walk(unit,order,dt,unit.speed*(s.sky==="폭염"?.85:1));
+      else if(order&&!order.imperial&&!order.follow&&distance(unit,order)>6)this.walk(unit,order,dt,unit.speed*(s.sky==="폭염"?.85:1));
     }
     const heroes=[hero,...(s.others||[])],mobile=heroes.concat(s.friends),defenders=mobile.concat(s.buildings);
     const factories=s.buildings.filter(economyTarget);
@@ -4096,6 +4133,7 @@ class Battle {
     return (vein?1.1:.55)*scale*(1+.35*(m.drill||0));
   }
   income(key='ore'){
+    if(this.state.throne?.troops!=null)return 0;
     const s=this.state;
     const facility={ore:'mine',wood:'mill',metal:'forge'}[key];
     let total=0;
@@ -6094,7 +6132,7 @@ function update(){
       button.title=buildings[type].name+' · '+costLabel({...buildings[type],cost:price})+' · '+buildings[type].hint;
       button.setAttribute('aria-label',button.title);
     }
-    button.disabled=!active||(type==='core'?s.built:!s.built)||(buildings[type].unique&&s.buildings.some(v=>v.type===type));
+    button.disabled=!active||s.throne?.troops!=null||(type==='core'?s.built:!s.built)||(buildings[type].unique&&s.buildings.some(v=>v.type===type));
     button.classList.toggle('active',ui.place===type);
   }
   if(s.reconnectWait){banner.hidden=false;banner.textContent=s.reconnectWait;$('objective').textContent=s.reconnectWait;}else if(s.afterMask&&s.dark==null){
@@ -6104,7 +6142,7 @@ function update(){
     $('summon').hidden=$('defer').hidden=true;
   }else if(s.throne){
     const a=s.throne,stage=a.step;
-    const objective=stage==='seal'?'붉은샛 함락 · 맵 중앙의 마법진을 밟으세요':stage==='rising'?'봉인 해제 · 대식의 황제가 깨어납니다':stage==='defeated'?'남은 보스를 처치하세요':a.second?'Ⅱ · 끝없는 허기 · 황제의 머리를 파괴하세요':'Ⅰ · 양손을 파괴하고 머리 체력을 50%까지 낮추세요';
+    const objective=stage==='seal'?'중앙 마법진을 밟으면 아군 전원이 집결합니다':stage==='rising'?'최후의 전투 · '+(a.troops??s.friends.length)+'기 집결 · 기지 가동 중지':stage==='defeated'?'남은 보스를 처치하세요':a.second?'Ⅱ · 끝없는 허기 · 황제의 머리를 파괴하세요':'Ⅰ · 양손을 파괴하고 머리 체력을 50%까지 낮추세요';
     $('objective').textContent=objective;
     $('wave').textContent=stage==='seal'?'중앙 집결':stage==='rising'?'강림':a.second?'황제 Ⅱ':'황제 Ⅰ';
     banner.hidden=false;banner.textContent=objective;
@@ -6148,7 +6186,7 @@ function update(){
     const d=buildings[b.type];
     const upgrade=battle.upgradePrice(b);
     const batch=b.type==='wall'?battle.wallQuote(ui.selected):null;
-    const buttons=[
+    const buttons=s.throne?.troops!=null?[]:[
       ['repair',s.hero.repairAt>s.time?'수리 '+(s.hero.repairAt-s.time).toFixed(1)+'초':'수리 · 10',b.hp>=b.maxHp||s.ore<10||s.hero.repairAt>s.time],
       ['upgrade',b.level===3?'최대 강화':'강화 · '+costLabel(upgrade),b.level>=3||!battle.canPay(upgrade)],
 
@@ -7271,6 +7309,7 @@ function expeditionUI(s){
      const required=!!(s.rules.ultra||s.rules.superHard),gate=$('gateDialog');
      gate.querySelector('small').textContent=required?(s.rules.ultra?'울트라 슈퍼 하드':'슈퍼 하드')+'　/　최종 관문':'본편 승리　/　숨겨진 경로 발견';
      gate.querySelectorAll('p')[1].textContent=required?'10차까지 방어하면 +'+(s.rules.ultra?'20,000':'10,000')+' 코어. 여기서 패배하면 작전 실패입니다.':(s.rules.beginner?'김준혁용 · 진엔딩 없이 일반 결말로 진행합니다. ':'')+'실패해도 본편 승리는 유지됩니다.';
+     if(s.throne?.troops!=null)gate.querySelectorAll('p')[1].textContent+=' 마법진 진입 전 기지와 병력 '+s.throne.troops+'기가 복원됩니다.';
      $('homeward').hidden=required;
      $('gateWait').textContent=required?'방장이 균열 진입을 준비하고 있습니다':'방장이 진입 여부를 결정합니다';
      $('gateButtons').hidden=online&&!host;$('gateWait').hidden=!online||host;

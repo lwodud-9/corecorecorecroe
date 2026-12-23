@@ -58,11 +58,35 @@ function openThrone(b){
  s.pending=s.pending.filter(o=>o.base!==-2);
  b.floatText(s.hero,'붉은샛 함락 · 중앙 봉인이 열렸다','#ffe495');
 }
+// Keep the expedition snapshot in the save, outside the replicated throne HUD.
+function muster(b,a){
+ const s=b.state,core=s.buildings.find(v=>v.type==='core'&&v.hp>0);
+ if(!core)return false;
+ const army=s.friends.filter(v=>v.hp>0);
+ s.reserve={buildings:s.buildings.filter(v=>v.hp>0),friends:army,drops:s.drops};
+ a.troops=army.length;
+ s.buildings=[{...core,x:a.x,y:a.y+208,hp:core.maxHp,queue:[],cool:0}];
+ s.bases=[];s.enemies=[];s.drops=[];s.pending=[];s.unresolved=[];s.bolts=[];
+ b.shots=[];b.clearTeamShots?.();b.grid();
+ const heroes=[s.hero,...(s.others||[])];
+ heroes.forEach((h,i)=>{
+   h.x=a.x+(i-(heroes.length-1)/2)*26;h.y=a.y+15;h.safe=Math.max(h.safe||0,s.time+2.4);
+ });
+ // 25 columns by 12 rows fit all 300 units inside the cleared arena.
+ const columns=Math.min(25,Math.max(5,Math.ceil(Math.sqrt(army.length*2))));
+ s.friends=army.slice().sort((l,r)=>l.range-r.range).map((u,i)=>{
+   const col=i%columns,row=Math.floor(i/columns),width=Math.min(columns,army.length-row*columns);
+   return {...u,x:a.x+(col-(width-1)/2)*19,y:a.y+40+row*13,order:{imperial:true}};
+ });
+ b.floatText(s.hero,'최후의 전투 · 병력 '+army.length+'기 집결','#ffdc87');
+ return true;
+}
 export function throneStep(b){
  const s=b.state,a=s.throne;
  if(!a)return;
  if(a.step==='seal'){
    if(![s.hero,...(s.others||[])].some(h=>h.hp>0&&skyNear(h,a,39)))return;
+   if(!muster(b,a))return;
    a.step='rising';a.start=s.time;
    b.effects.push({kind:'burst',x:a.x,y:a.y,r:122,life:.25,color:'#ffdc87'});
    return;
@@ -187,6 +211,12 @@ export function crossGate(b,enter){
  const s=b.state;if(!s.portal||(s.rules.ultra||s.rules.superHard)&&!enter)return;
  s.portal=false;
  if(!enter){s.status='won';return;}
+ if(s.reserve){
+   const {buildings,friends,drops}=s.reserve;
+   s.buildings=buildings;s.friends=friends;s.drops=drops;
+   delete s.reserve;
+   b.floatText(s.buildings.find(v=>v.type==='core'),'원정대 복귀 · '+friends.length+'기','#8fffe6');
+ }
  s.throne=null;s.dark=0;s.march=false;s.bases=[];s.unresolved=[];s.pending=[];s.enemies=[];s.bolts=[];
  s.sky=null;s.skyEnd=0;s.strikes=[];s.counter=null;b.shots=[];b.clearTeamShots?.();s.market=null;s.vote=null;s.delayed=false;
  s.restUntil=s.next=s.time+30;b.grid();

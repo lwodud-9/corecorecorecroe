@@ -186,7 +186,7 @@ function snapshot(r,p){
  }
  const world=p.stream?(r.world??=worldFrame(r))(p):null;
  asPlayer(b,p,()=>{
-   const {land,seen,pending,rewards,...state}=s;
+   const {land,seen,pending,rewards,reserve,...state}=s;
    if(!p.ready)Object.assign(state,{land,seen});
    if((s.landRev||0)!==(p.landRev||0)){state.land=land;p.landRev=s.landRev;}
    const reward=rewards[0];

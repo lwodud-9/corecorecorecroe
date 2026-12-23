@@ -772,7 +772,7 @@ function update(){
       button.title=buildings[type].name+' · '+costLabel({...buildings[type],cost:price})+' · '+buildings[type].hint;
       button.setAttribute('aria-label',button.title);
     }
-    button.disabled=!active||(type==='core'?s.built:!s.built)||(buildings[type].unique&&s.buildings.some(v=>v.type===type));
+    button.disabled=!active||s.throne?.troops!=null||(type==='core'?s.built:!s.built)||(buildings[type].unique&&s.buildings.some(v=>v.type===type));
     button.classList.toggle('active',ui.place===type);
   }
   if(s.reconnectWait){banner.hidden=false;banner.textContent=s.reconnectWait;$('objective').textContent=s.reconnectWait;}else if(s.afterMask&&s.dark==null){
@@ -782,7 +782,7 @@ function update(){
     $('summon').hidden=$('defer').hidden=true;
   }else if(s.throne){
     const a=s.throne,stage=a.step;
-    const objective=stage==='seal'?'붉은샛 함락 · 맵 중앙의 마법진을 밟으세요':stage==='rising'?'봉인 해제 · 대식의 황제가 깨어납니다':stage==='defeated'?'남은 보스를 처치하세요':a.second?'Ⅱ · 끝없는 허기 · 황제의 머리를 파괴하세요':'Ⅰ · 양손을 파괴하고 머리 체력을 50%까지 낮추세요';
+    const objective=stage==='seal'?'중앙 마법진을 밟으면 아군 전원이 집결합니다':stage==='rising'?'최후의 전투 · '+(a.troops??s.friends.length)+'기 집결 · 기지 가동 중지':stage==='defeated'?'남은 보스를 처치하세요':a.second?'Ⅱ · 끝없는 허기 · 황제의 머리를 파괴하세요':'Ⅰ · 양손을 파괴하고 머리 체력을 50%까지 낮추세요';
     $('objective').textContent=objective;
     $('wave').textContent=stage==='seal'?'중앙 집결':stage==='rising'?'강림':a.second?'황제 Ⅱ':'황제 Ⅰ';
     banner.hidden=false;banner.textContent=objective;
@@ -826,7 +826,7 @@ function update(){
     const d=buildings[b.type];
     const upgrade=battle.upgradePrice(b);
     const batch=b.type==='wall'?battle.wallQuote(ui.selected):null;
-    const buttons=[
+    const buttons=s.throne?.troops!=null?[]:[
       ['repair',s.hero.repairAt>s.time?'수리 '+(s.hero.repairAt-s.time).toFixed(1)+'초':'수리 · 10',b.hp>=b.maxHp||s.ore<10||s.hero.repairAt>s.time],
       ['upgrade',b.level===3?'최대 강화':'강화 · '+costLabel(upgrade),b.level>=3||!battle.canPay(upgrade)],
 
@@ -1949,6 +1949,7 @@ function expeditionUI(s){
      const required=!!(s.rules.ultra||s.rules.superHard),gate=$('gateDialog');
      gate.querySelector('small').textContent=required?(s.rules.ultra?'울트라 슈퍼 하드':'슈퍼 하드')+'　/　최종 관문':'본편 승리　/　숨겨진 경로 발견';
      gate.querySelectorAll('p')[1].textContent=required?'10차까지 방어하면 +'+(s.rules.ultra?'20,000':'10,000')+' 코어. 여기서 패배하면 작전 실패입니다.':(s.rules.beginner?'김준혁용 · 진엔딩 없이 일반 결말로 진행합니다. ':'')+'실패해도 본편 승리는 유지됩니다.';
+     if(s.throne?.troops!=null)gate.querySelectorAll('p')[1].textContent+=' 마법진 진입 전 기지와 병력 '+s.throne.troops+'기가 복원됩니다.';
      $('homeward').hidden=required;
      $('gateWait').textContent=required?'방장이 균열 진입을 준비하고 있습니다':'방장이 진입 여부를 결정합니다';
      $('gateButtons').hidden=online&&!host;$('gateWait').hidden=!online||host;
