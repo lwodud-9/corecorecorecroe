@@ -1,5 +1,5 @@
 import {monarchs,crownBoss} from './frontier.js';
-import {benchInfo,outfit,questBoard,errands,shopPacks,winterKit,winterAction,winterOpen,koreaDay,flock,pixelPet,recruit} from './wing.js';
+import {weekGoals,weekLog,trackWeek,benchInfo,outfit,questBoard,errands,shopPacks,winterKit,winterAction,winterOpen,koreaDay,flock,pixelPet,recruit} from './wing.js';
 import {decodeMotion} from './stream.js';
 import {variant,summary} from './study.js';
 import {tentArt,skyline} from './art.js';
@@ -200,7 +200,7 @@ $('resume').onclick=()=>{if(saved)begin(saved);};
 $('menu').onclick=()=>{
   leaveRoom();
   cancelTouch();
-  if(active)countErrands(battle.state);
+  if(active){countErrands(battle.state);if(battle.state.rules.coop&&battle.state.status==='playing')persist();}
   save();active=false;paused=false;keys.clear();
   ui.place=null;ui.drag=null;ui.wallStart=null;
   $('overlay').hidden=false;
@@ -1250,14 +1250,15 @@ async function readChat(){
     view.dataset.last=String(rows.at(-1)?.id);
     for(const row of rows){
       const line=document.createElement('div');
-      line.textContent=row.name+' › '+row.body;
+      if(row.prefix){const tag=document.createElement('b');tag.className='chatBadges';tag.textContent=row.prefix;line.append(tag);}
+      line.append(row.name+' › '+row.body);
       if(row.image){
         const image=document.createElement('img');image.alt='대기실 사진';image.src=row.image;image.loading='lazy';line.append(image);
       }
       view.append(line);if(view.children.length>40)view.firstChild.remove();
     }
     view.scrollTop=view.scrollHeight;
-    if($('chatBody').hidden)$('foldChat').textContent='＋ '+rows.at(-1).name+' › '+(rows.at(-1).body||'사진');
+    if($('chatBody').hidden)$('foldChat').textContent='＋ '+(rows.at(-1).prefix||'')+rows.at(-1).name+' › '+(rows.at(-1).body||'사진');
   }catch(error){$('chatError').textContent=error.message;}
   finally{reading=false;}
 }
@@ -2474,6 +2475,7 @@ async function tradeDesk(action='list',args={}){
 // Lobby panels share one account transaction at a time.
 function countErrands(s){
  if(s.rules.trial||s.rules.lab||!s.built)return;
+ trackWeek(profile,s,winterNow());
  const q=questBoard(profile,koreaDay(winterNow()));
  for(const i of q.ids){
    const [stat,goal]=errands[i];
@@ -2505,8 +2507,26 @@ async function commitDesk(op,render){
    root.querySelector('.workHead').textContent=message+'　◆ '+profile.cores.toLocaleString();
  }finally{marketBusy=$('deskClose').disabled=root.inert=false}
 }
-function questPanel(){
- const d=atelierDesk('일일 의뢰'),q=questBoard(profile,koreaDay(winterNow()));
+function questPanel(weekly=false){
+ const d=atelierDesk('작전 의뢰'),w=weekLog(profile,winterNow()),q=questBoard(profile,koreaDay(winterNow()));
+ const tabs=deskNode(d,'div');tabs.className='benchTabs';
+ for(const [label,mode] of [['일일 의뢰',false],['주간 의뢰 · 1,500 ◆',true]]){
+   deskNode(tabs,'button',label,()=>questPanel(mode)).setAttribute('aria-pressed',String(weekly===mode));
+ }
+ if(weekly){
+   const end=new Date(((w.week+1)*7+4)*86400000);
+   const paid=weekGoals.reduce((sum,v,i)=>sum+(w.taken.includes(i)?v[4]:0),0);
+   deskNode(d,'p','여러 판 누적 · 협동은 팀 기록 · '+(end.getUTCMonth()+1)+'월 '+end.getUTCDate()+'일 월요일 0시 초기화 (한국 시간)');
+   deskNode(d,'strong','이번 주 수령　◆ '+paid.toLocaleString()+' / 1,500');
+   weekGoals.forEach(([stat,goal,title,name,amount],id)=>{
+     const n=Math.min(goal,w[stat]),done=w.taken.includes(id),ready=n>=goal;
+     const card=deskNode(d,'section');card.className='taskCard weeklyTask';card.dataset.state=done?'done':ready?'ready':'open';
+     const info=deskNode(card,'div');deskNode(info,'strong',title);deskNode(info,'small',name+'　'+n+' / '+goal+(stat==='time'?'초':''));
+     const bar=deskNode(card,'progress');bar.max=goal;bar.value=n;
+     deskNode(card,'button',done?'수령 완료':'◆ '+amount+' 수령',()=>commitDesk({action:'claimWeek',week:w.week,id},()=>questPanel(true))).disabled=done||!ready;
+   });
+   return;
+ }
  deskNode(d,'p','한국 시간 자정 갱신 · 오늘 한 판에서 달성한 최고 기록 · 협동은 팀 기준');
  for(const id of q.ids){
    const [stat,goal,name,amount]=errands[id],n=q.best[stat]||0,done=q.taken.includes(id);

@@ -461,6 +461,40 @@ function feedback(ctx,battle,inView){
     }
   }
 }
+// Render below actors. All motes are deterministic and never enter the network simulation.
+function drawSeam(ctx,r,t){
+ const age=Math.max(0,t-(r.born??t-1)),flare=Math.max(0,1-age*2.6);
+ ctx.save();ctx.translate(Math.round(r.x),Math.round(r.y+5));
+ const dot=(c,x,y,w,h)=>block(ctx,c,x,y,w,h);
+ const rx=19+flare*5,ry=9+flare*3;
+ for(let y=-10;y<=10;y++){
+   const x=Math.round(rx*Math.sqrt(1-y*y/100));
+   dot('#6149f53d',-x-5,y*1.3,x*2+10,2);
+   dot('#150d37',-x,y,2*x,2);
+   if(x>5)dot('#332062',-x+3,y,x*2-6,1);
+ }
+ for(let j=0;j<60;j++){
+   const a=j*Math.PI/30+t*1.45,x=rx*Math.cos(a),y=ry*Math.sin(a);
+   dot(j%10<5?'#7756f6':'#ac92ff',x-2,y-2,4,4);
+   dot(j%10<3?'#f0fffc':'#4effe4',x-1,y-1,2,2);
+   if(j%10===0){
+     dot('#b297ff',x*1.32-2,y*1.45-1,5,2);dot('#ceffff',x*1.32,y*1.45-3,1,6);
+   }
+ }
+ for(let j=0;j<22;j++){
+   const x=j-11,y=Math.round(2*Math.sin(x*.55+t*3)-x*.28);
+   dot('#0c061b',x,y-2,2,5);dot('#66ffec',x,y,1,1);
+ }
+ for(let j=0;j<7;j++){
+   const f=(t*1.3+j/7)%1;
+   dot(f<.5?'#72ffe5':'#b690ff',Math.cos(j*4+t)*15,-f*23-4,2,2);
+ }
+ if(flare>0){
+   dot('#e0ffff',-2,-32*flare,4,32*flare);
+   dot('#8affec',-29*flare,0,58*flare,2);
+ }
+ ctx.restore();
+}
 export function draw(ctx,mini,terrain,battle,cam,ui){
   const s=battle.state,startX=Math.floor(cam.x/size),startY=Math.floor(cam.y/size);
   const inView=(o,pad)=>o.x>=cam.x-pad&&o.y>=cam.y-pad&&o.x<=cam.x+cam.w+pad&&o.y<=cam.y+cam.h+pad;
@@ -503,6 +537,7 @@ export function draw(ctx,mini,terrain,battle,cam,ui){
     ctx.restore();
   }
   if(s.throne&&s.throne.step!=='defeated'&&inView(s.throne,230))throneFloor(ctx,s.throne,s.time);
+  for(const h of [s.hero,...(s.others||[])])if(h.hp>0&&h.lastRift&&inView(h.lastRift,42))drawSeam(ctx,h.lastRift,s.time);
   const hostileSet=new Set(s.enemies);
   const objs=[];
   for(const group of [s.drops,s.buildings,s.bases,s.friends,s.enemies])
@@ -702,14 +737,6 @@ export function draw(ctx,mini,terrain,battle,cam,ui){
     ctx.save();ctx.fillStyle='#ffcf75';ctx.font='bold 12px monospace';ctx.fillText('M',x-4,y-35);ctx.restore();
   }
   for(const h of [s.hero,...(s.others||[])]){
-    if(h.hp>0&&h.lastRift&&inView(h.lastRift,20)){
-      const {x,y}=h.lastRift;
-      for(let j=0;j<16;j++){
-        const a=s.time*2+j*Math.PI/8;
-        block(ctx,j%4?'#70e6cf':'#e0fffb',x+Math.cos(a)*13-1,y+Math.sin(a)*6-1,3,2);
-      }
-      block(ctx,'#9672fa',x-6,y-1,12,2);
-    }
     if(s.time-h.diedAt<1.1)for(let i=0;i<18;i++){
       const t=s.time-h.diedAt;block(ctx,i%2?'#ffc97e':'#ff5469',h.x+Math.cos(i*2.4)*t*55,h.y-12+Math.sin(i*2.4)*t*55+25*t*t,5-3*t,5-3*t);
     }

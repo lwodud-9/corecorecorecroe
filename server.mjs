@@ -45,6 +45,30 @@ const koreaWeek=()=>Math.floor((Date.now()+9*3600000-4*86400000)/604800000);
 function weekly(name,score){
  db.prepare('INSERT INTO weekly VALUES(?,?,?) ON CONFLICT(name) DO UPDATE SET week=excluded.week,score=CASE WHEN week=excluded.week THEN max(score,excluded.score) ELSE excluded.score END').run(name,koreaWeek(),score);
 }
+// Rank ties are determined before the leaderboard shortens long name lists.
+let titleCache={kings:[],mutants:[]},freshUntil=0,readingTitles;
+async function titleLeaders(){
+ if(!remote){
+   const kings=db.prepare('WITH scores AS (SELECT name,score FROM players UNION ALL SELECT name,score FROM coop_scores) SELECT DISTINCT name FROM scores WHERE score>=0 AND score=(SELECT max(score) FROM scores)').all();
+   const mutants=db.prepare("WITH scores AS (SELECT name,json_extract(slot,'$.profile.clears') AS lv FROM slots) SELECT name FROM scores WHERE lv>0 AND lv=(SELECT max(lv) FROM scores)").all();
+   return {kings:kings.map(v=>v.name),mutants:mutants.map(v=>v.name)};
+ }
+ if(Date.now()>=freshUntil&&!readingTitles){
+   readingTitles=record('rank','',{mode:'chatTitles'}).then(rows=>{
+     if(!Array.isArray(rows.kings)||!Array.isArray(rows.mutants))throw Error('Invalid leaders');
+     titleCache=rows;freshUntil=Date.now()+30000;
+   }).catch(()=>{freshUntil=Date.now()+5000}).finally(()=>{readingTitles=null});
+ }
+ if(readingTitles)await Promise.race([readingTitles,new Promise(resolve=>setTimeout(resolve,1600))]);
+ return titleCache;
+}
+function titlePrefix(name,leaders){
+ const badges=[];
+ if(leaders.kings.includes(name))badges.push('고아의 왕');
+ if(leaders.mutants.includes(name))badges.push('아고');
+ if(name==='kjh2009')badges.push('고아');
+ return badges.map(t=>'['+t+'] ').join('');
+}
 const server=createServer(async(req,res)=>{
   if(req.method==='GET'&&['/','/index.html'].includes(req.url)){
     res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
@@ -181,7 +205,12 @@ const server=createServer(async(req,res)=>{
       db.prepare('INSERT OR REPLACE INTO slots VALUES(?,?,?)').run(user.name,rev+1,JSON.stringify(data.slot));return send({rev:rev+1});
     }
     if(req.url==='/messages'){
-      return send(db.prepare('SELECT m.id,m.name,m.body,p.image FROM messages m LEFT JOIN lobby_photos p ON m.id=p.id WHERE m.id>? ORDER BY m.id DESC LIMIT 40').all(Number.isSafeInteger(data.after)?data.after:0).reverse());
+      const lines=db.prepare('SELECT m.id,m.name,m.body,p.image FROM messages m LEFT JOIN lobby_photos p ON m.id=p.id WHERE m.id>? ORDER BY m.id DESC LIMIT 40').all(Number.isSafeInteger(data.after)?data.after:0).reverse();
+      if(lines.length){
+        const leaders=await titleLeaders();
+        for(const line of lines)line.prefix=titlePrefix(line.name,leaders);
+      }
+      return send(lines);
     }
     if(req.url==='/send'){
       if(typeof data.body!=='string')return fail('메시지를 입력하세요.');
@@ -232,5 +261,5 @@ const party=rooms(server,allowed,t=>db.prepare('SELECT name FROM sessions WHERE 
  if(remote)record('coop',name,{score,won,seconds}).catch(()=>console.warn('co-op score unavailable'));
  else db.prepare('INSERT INTO coop_scores(name,score) VALUES(?,?) ON CONFLICT(name) DO UPDATE SET score=max(score,excluded.score)').run(name,score);
  if(!remote){weekly(name,score);medal(name,won,seconds);}
-});
+},async name=>titlePrefix(name,await titleLeaders()));
 server.listen(Number(process.env.PORT||8787),'0.0.0.0');

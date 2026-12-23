@@ -334,7 +334,7 @@ function act(r,p,m){
    const [job]=t.queue.splice(m.slot,1);if(job){s.wood+=job.wood;s.metal+=job.metal;s.ore+=troops[job.type].price;s.metrics.spent-=troops[job.type].price;}
  }
 }
-export function rooms(server,allowed,lookup,scoreRun){
+export function rooms(server,allowed,lookup,scoreRun,prefixFor=()=>'' ){
  const wss=new WebSocketServer({server,path:'/coop',maxPayload:4096,perMessageDeflate:{zlibDeflateOptions:{level:3}},verifyClient:i=>allowed(i.origin)});
  const rooms=new Map();
  const end=r=>{rooms.delete(r.code);for(const p of r.players){p.room=null;p.ws.close();}};
@@ -377,7 +377,13 @@ export function rooms(server,allowed,lookup,scoreRun){
        send(p,{host:!p.index,self:p.name});return roster(room);
      }
      if(m.action==='chat'&&typeof m.body==='string'&&m.body.trim()&&Date.now()-(p.sent||0)>700){
-       p.sent=Date.now();return broadcast(r,{line:p.name+'  '+m.body.trim().slice(0,90)});
+       p.sent=Date.now();
+       const body=m.body.trim().replace(/[\x00-\x1f]/g,' ').slice(0,90);
+       p.sending=(p.sending||Promise.resolve()).then(async()=>{
+         const prefix=p.logged?await prefixFor(p.name):'';
+         if(p.room===r&&!p.left)broadcast(r,{line:prefix+p.name+'  '+body});
+       }).catch(()=>tell(p,'채팅을 전송할 수 없습니다.'));
+       return;
      }
      if(!r.game){
        if(!p.index&&m.action==='start'&&r.players.length>1)launch(r);

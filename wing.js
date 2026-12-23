@@ -150,6 +150,13 @@ export function questBoard(p,day){
 }
 export function atelier(p,op,now){
  const fail=error=>({error});
+ if(op.action==='claimWeek'){
+   const q=weekLog(p,now),i=op.id;
+   if(op.week!==q.week||!Number.isInteger(i)||!weekGoals[i]||q.taken.includes(i))return fail('이미 지급됐거나 만료된 주간 의뢰입니다.');
+   const [stat,goal,,,reward]=weekGoals[i];
+   if(!(q[stat]>=goal))return fail('목표를 달성하세요.');
+   q.taken.push(i);p.cores+=reward;return {reward};
+ }
  if(op.action==='claimTask'){
    const q=questBoard(p,koreaDay(now)),i=op.id;
    if(q.day!==op.day||!q.ids.includes(i)||q.taken.includes(i))return fail('이미 지급됐거나 만료된 의뢰입니다.');
@@ -170,4 +177,25 @@ export function atelier(p,op,now){
  p.cores-=entry.cost;(p.smith??={})[entry.key]={level:entry.level+1,power};
  p[entry.slot]=id;(p.strong??={})[kind]=entry.key;
  return {power};
+}
+
+// Monday midnight KST. Progress is a delta so reloads and repeated frames do not duplicate it.
+export const weekGoals=[
+ ['kills',50,'경계 근무','적 50기 처치',150],
+ ['wave',10,'전선 사수','공세 10회 돌입',200],
+ ['time',900,'장기 주둔','15분간 생존',300],
+ ['kills',300,'섬멸 작전','적 300기 처치',400],
+ ['wave',30,'철벽 방어','공세 30회 돌입',450]
+];
+export function weekLog(profile,now){
+ const week=Math.floor((koreaDay(now)-4)/7);
+ if(profile.weekTasks?.week!==week)profile.weekTasks={week,kills:0,wave:0,time:0,taken:[]};
+ return profile.weekTasks;
+}
+export function trackWeek(profile,s,now){
+ if(!s.built||s.rules.trial||s.rules.lab)return;
+ const q=weekLog(profile,now),prev=s.weekMark;
+ const next={week:q.week,kills:s.kills||0,wave:s.wave||0,time:Math.floor(s.time)};
+ if(prev?.week===q.week)for(const k of ['kills','wave','time'])q[k]+=Math.max(0,next[k]-prev[k]);
+ s.weekMark=next;
 }

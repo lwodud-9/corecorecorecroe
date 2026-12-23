@@ -687,11 +687,21 @@ body #desk header{display:flex;justify-content:space-between;align-items:center;
 .heat i{position:absolute;width:2%;height:20px;top:-5px;background:white;box-shadow:0 0 4px black}
 #auth #keepLogin{width:auto}
 @media(max-width:550px){.modal-actions button.badgeIcon{padding:7px 4px;font-size:13px}.listing canvas{width:49px}.listing>div{min-width:110px}.listing strong{font-size:14px}.taskCard progress{width:100%;flex:auto}}
+#messages .chatBadges{color:#ffdb7c;font-weight:normal;text-shadow:0 1px #71372a}
+#desk .weeklyTask{display:grid;grid-template-columns:1fr auto;gap:8px 12px;border-left-color:#8c9abb;padding:10px 12px}
+.weeklyTask small{display:block;color:#bad0e2;margin-top:4px;font-size:13px}
+.weeklyTask button{grid-column:2;grid-row:1/3}
+.weeklyTask progress{width:100%;grid-column:1;height:8px}
+#desk .weeklyTask[data-state=ready]{border-color:#ffc966;background:linear-gradient(110deg,#493124,#191e30)}
+#desk .weeklyTask[data-state=ready] button{background:#ffd273;color:#2a1832}
+#desk .weeklyTask[data-state=done]{opacity:.7;border-left-color:#71dac0}
+#desk .benchTabs button[aria-pressed=true]{color:#091c23;background:#88e6d4}
+@media(max-width:440px){#desk .weeklyTask{padding:9px 6px;gap:6px}#desk .weeklyTask button{font-size:12px;padding:9px 6px}#desk .weeklyTask small{font-size:12px}}
 </style></head>
 <body>
 <header><div class="brand"><i>▰</i><div><small>ASHLAND • 01</small><h1>고아지키기</h1></div></div><div class="resources"><div><small><i id="res-ore"></i>광물</small><strong id="ore">0</strong><em id="income"></em></div><div><small><i id="res-wood"></i>목재</small><strong id="wood"></strong><em id="woodRate"></em></div><div><small><i id="res-metal"></i>합금</small><strong id="metal"></strong><em id="metalRate"></em></div><div><small>개척자</small><strong id="health">5 / 5</strong></div><div><small>웨이브</small><strong id="wave">대기 중</strong></div></div><div class="actions"><button id="speed">1×</button><button id="pause">일시정지</button><button id="help">조작법 · H</button><button id="labControl" hidden>소환</button><button id="menu">메뉴</button></div></header>
 <main><section class="map"><canvas id="field" width="768" height="512" aria-label="전장"></canvas><button id="revive" type="button" hidden></button><div id="radio" hidden><div id="teamToast"></div><div id="liveGraph" hidden></div><button id="damageToggle">딜량</button><button id="talk">팀 채팅</button><button id="ping">내 위치</button></div><button id="summon" hidden>공세 수락</button><div id="hazards"><div id="climate"></div><div id="bossBars"></div></div><div id="stats"></div><div class="map-top"><span>01 / 잿빛 변경</span><span id="alert" hidden></span><span id="clock">00:00</span></div><button id="trader" hidden>떠돌이 상인 · M</button><div id="planner"><button id="quick">추천 설치</button><button id="defer">공세 +30초</button></div><div id="tips"></div><div class="viewTools"><button id="zoom">1.0× 보기</button><button id="screen">전체화면</button><button id="consume">Q 사용</button><button id="pads">조작 설정</button></div>
-<progress id="rushBar" max="1" value="0"></progress><div id="item-preview" class="item-card" hidden></div><div id="toast" role="status"></div><div class="modal" id="overlay"><canvas id="sunset" width="480" height="270"></canvas><div class="dialog"><nav id="deskNav"><button id="exchange"><svg viewBox="0 0 20 20"><path fill="#ffbc62" d="M2 3h16v3h2v4h-2v8H2v-8H0V6h2z"/><path fill="#763a37" d="M4 10h12v6H4zM4 4h3v4H4zm9 0h3v4h-3z"/><path fill="#fff1b0" d="M8 10h4v4H8z"/></svg>거래소</button><button id="journal"><svg viewBox="0 0 20 20"><path fill="#59d6c8" d="M0 3h8v2h4V3h8v14h-8v2H8v-2H0z"/><path fill="#174761" d="M9 6h2v11H9zM2 6h5v2H2zm0 4h5v2H2zm11-4h5v2h-5zm0 4h5v2h-5z"/></svg>도감</button></nav><section id="lobby" hidden><button id="foldChat" aria-expanded="true">로비 채팅　−</button><div id="chatBody"><div id="messages"></div><label>사진 첨부<input type="file" id="photo" accept="image/jpeg,image/png,image/webp"></label><form id="say"><input id="message" placeholder="메시지 입력" maxlength="120"><button>보내기</button></form><small id="chatError" role="status"></small></div></section><div id="weekly"><small>★　이 주의 고아</small><strong id="weekName">집계 중</strong><b id="weekPoints"></b><span>노말 최고 점수 · 월요일 0시 갱신</span></div><small>ASHLAND　 /　 잿빛 변경　 v3.0</small><h2 id="headline">고아지키기</h2><div id="hardNotice">슈퍼 하드 <b>+10,000</b>　울트라 <b>+20,000 코어</b><small>노말 변이 4단계부터 · 두 모드 모두 다크룸 10차 필수</small></div><p id="intro">제한 시간 안에 본진을 세우세요. 늦으면 추격대가 몰려옵니다. 전초기지를 점령해 보호막을 약화하고 가장 먼 붉은 본진을 파괴하세요.</p><p id="sync">손님 · 기기 저장</p><div id="opModes"><button id="standard">노말</button><button id="beginner">김준혁용 모드</button></div><button id="stagePick" title="변이 선택">변이</button><div id="modeHint"></div><div id="lobbyExtras"><button id="daily">출석 체크</button><button id="kitOpen">고아 장비</button><button id="tale">스토리</button><button id="quests">일일 의뢰</button><button id="workshop">대장간</button><button id="launchShop">3.0 특가</button><button hidden id="laboratory">실험실</button></div><div class="modal-actions"><button id="start">새 작전</button><button id="trial">동아리 · 5분 방어전</button><button id="resume">이어하기</button><button id="tutorial">조작법</button><button id="camp">캠프</button><button id="coop" hidden>친구와 협동 ↗</button><button id="scores" hidden>온라인 순위</button><button id="rank" hidden>로그인 · 회원가입</button></div></div></div></section>
+<progress id="rushBar" max="1" value="0"></progress><div id="item-preview" class="item-card" hidden></div><div id="toast" role="status"></div><div class="modal" id="overlay"><canvas id="sunset" width="480" height="270"></canvas><div class="dialog"><nav id="deskNav"><button id="exchange"><svg viewBox="0 0 20 20"><path fill="#ffbc62" d="M2 3h16v3h2v4h-2v8H2v-8H0V6h2z"/><path fill="#763a37" d="M4 10h12v6H4zM4 4h3v4H4zm9 0h3v4h-3z"/><path fill="#fff1b0" d="M8 10h4v4H8z"/></svg>거래소</button><button id="journal"><svg viewBox="0 0 20 20"><path fill="#59d6c8" d="M0 3h8v2h4V3h8v14h-8v2H8v-2H0z"/><path fill="#174761" d="M9 6h2v11H9zM2 6h5v2H2zm0 4h5v2H2zm11-4h5v2h-5zm0 4h5v2h-5z"/></svg>도감</button></nav><section id="lobby" hidden><button id="foldChat" aria-expanded="true">로비 채팅　−</button><div id="chatBody"><div id="messages"></div><label>사진 첨부<input type="file" id="photo" accept="image/jpeg,image/png,image/webp"></label><form id="say"><input id="message" placeholder="메시지 입력" maxlength="120"><button>보내기</button></form><small id="chatError" role="status"></small></div></section><div id="weekly"><small>★　이 주의 고아</small><strong id="weekName">집계 중</strong><b id="weekPoints"></b><span>노말 최고 점수 · 월요일 0시 갱신</span></div><small>ASHLAND　 /　 잿빛 변경　 v3.0</small><h2 id="headline">고아지키기</h2><div id="hardNotice">슈퍼 하드 <b>+10,000</b>　울트라 <b>+20,000 코어</b><small>노말 변이 4단계부터 · 두 모드 모두 다크룸 10차 필수</small></div><p id="intro">제한 시간 안에 본진을 세우세요. 늦으면 추격대가 몰려옵니다. 전초기지를 점령해 보호막을 약화하고 가장 먼 붉은 본진을 파괴하세요.</p><p id="sync">손님 · 기기 저장</p><div id="opModes"><button id="standard">노말</button><button id="beginner">김준혁용 모드</button></div><button id="stagePick" title="변이 선택">변이</button><div id="modeHint"></div><div id="lobbyExtras"><button id="daily">출석 체크</button><button id="kitOpen">고아 장비</button><button id="tale">스토리</button><button id="quests">일일·주간</button><button id="workshop">대장간</button><button id="launchShop">3.0 특가</button><button hidden id="laboratory">실험실</button></div><div class="modal-actions"><button id="start">새 작전</button><button id="trial">동아리 · 5분 방어전</button><button id="resume">이어하기</button><button id="tutorial">조작법</button><button id="camp">캠프</button><button id="coop" hidden>친구와 협동 ↗</button><button id="scores" hidden>온라인 순위</button><button id="rank" hidden>로그인 · 회원가입</button></div></div></div></section>
 <aside><section><div class="section-title">전술 지도</div><canvas id="mini" width="192" height="128" aria-label="미니맵"></canvas></section><section><div class="section-title">현재 목표</div><p id="objective"></p></section><section><div class="section-title">선택 정보</div><div id="inspect">건물이나 병력을 선택하세요.</div></section><section><div class="section-title">획득 모듈</div><button id="fab">모듈 조립 · 광물 10,000</button><small id="odds">D 58% · C 29% · B 8% · A 5%</small><div id="links"></div><div id="loot"></div><div id="item-detail" class="item-card" hidden></div></section></aside>
 <section class="bar"><div class="section-title">건설 <span id="build-info"></span></div><div id="filters"></div><div id="build"></div><div class="controls">Space 정지 · T 추천 설치 · G 전군 · H 도움말</div></section><div id="touch"><button id="radar" aria-label="미니맵 확대 또는 축소" aria-pressed="false"><canvas id="miniTouch" width="192" height="128"></canvas></button>
   <div class="stick" id="walkPad"><span>이동</span><i></i></div>
@@ -1506,6 +1516,13 @@ function questBoard(p,day){
 }
 function atelier(p,op,now){
  const fail=error=>({error});
+ if(op.action==='claimWeek'){
+   const q=weekLog(p,now),i=op.id;
+   if(op.week!==q.week||!Number.isInteger(i)||!weekGoals[i]||q.taken.includes(i))return fail('이미 지급됐거나 만료된 주간 의뢰입니다.');
+   const [stat,goal,,,reward]=weekGoals[i];
+   if(!(q[stat]>=goal))return fail('목표를 달성하세요.');
+   q.taken.push(i);p.cores+=reward;return {reward};
+ }
  if(op.action==='claimTask'){
    const q=questBoard(p,koreaDay(now)),i=op.id;
    if(q.day!==op.day||!q.ids.includes(i)||q.taken.includes(i))return fail('이미 지급됐거나 만료된 의뢰입니다.');
@@ -1526,6 +1543,27 @@ function atelier(p,op,now){
  p.cores-=entry.cost;(p.smith??={})[entry.key]={level:entry.level+1,power};
  p[entry.slot]=id;(p.strong??={})[kind]=entry.key;
  return {power};
+}
+
+// Monday midnight KST. Progress is a delta so reloads and repeated frames do not duplicate it.
+const weekGoals=[
+ ['kills',50,'경계 근무','적 50기 처치',150],
+ ['wave',10,'전선 사수','공세 10회 돌입',200],
+ ['time',900,'장기 주둔','15분간 생존',300],
+ ['kills',300,'섬멸 작전','적 300기 처치',400],
+ ['wave',30,'철벽 방어','공세 30회 돌입',450]
+];
+function weekLog(profile,now){
+ const week=Math.floor((koreaDay(now)-4)/7);
+ if(profile.weekTasks?.week!==week)profile.weekTasks={week,kills:0,wave:0,time:0,taken:[]};
+ return profile.weekTasks;
+}
+function trackWeek(profile,s,now){
+ if(!s.built||s.rules.trial||s.rules.lab)return;
+ const q=weekLog(profile,now),prev=s.weekMark;
+ const next={week:q.week,kills:s.kills||0,wave:s.wave||0,time:Math.floor(s.time)};
+ if(prev?.week===q.week)for(const k of ['kills','wave','time'])q[k]+=Math.max(0,next[k]-prev[k]);
+ s.weekMark=next;
 }
 
 const tau=2*Math.PI;
@@ -1623,7 +1661,7 @@ function volley(b){
  if(m.novaJaw&&n%3===0)for(const k of [-1,0,1])shoot(a+k*.17,1.7*m.novaJaw,{r:12,pierce:4,ignite:true,color:'#ff535e'});
  if(m.riftMaker&&n%6===0){
    for(const u of h.lastRift?[h.lastRift,h]:[h])shoot(a,1.25,{x:u.x,y:u.y,r:8,color:'#9affe9',pierce:3});
-   h.lastRift={x:h.x,y:h.y};
+   h.lastRift={x:h.x,y:h.y,born:s.time};
  }
  if(m.wickPin&&n%3===0)shoot(a,.85*m.wickPin,{ignite:true,slow:1.7,left:115,color:'#ffa053'});
  if(m.shuttle&&n%2===0)shoot(a+(n%4?.15:-.15),.5*m.shuttle,{pierce:2,color:'#ede0ac'});
@@ -4440,6 +4478,40 @@ function feedback(ctx,battle,inView){
     }
   }
 }
+// Render below actors. All motes are deterministic and never enter the network simulation.
+function drawSeam(ctx,r,t){
+ const age=Math.max(0,t-(r.born??t-1)),flare=Math.max(0,1-age*2.6);
+ ctx.save();ctx.translate(Math.round(r.x),Math.round(r.y+5));
+ const dot=(c,x,y,w,h)=>block(ctx,c,x,y,w,h);
+ const rx=19+flare*5,ry=9+flare*3;
+ for(let y=-10;y<=10;y++){
+   const x=Math.round(rx*Math.sqrt(1-y*y/100));
+   dot('#6149f53d',-x-5,y*1.3,x*2+10,2);
+   dot('#150d37',-x,y,2*x,2);
+   if(x>5)dot('#332062',-x+3,y,x*2-6,1);
+ }
+ for(let j=0;j<60;j++){
+   const a=j*Math.PI/30+t*1.45,x=rx*Math.cos(a),y=ry*Math.sin(a);
+   dot(j%10<5?'#7756f6':'#ac92ff',x-2,y-2,4,4);
+   dot(j%10<3?'#f0fffc':'#4effe4',x-1,y-1,2,2);
+   if(j%10===0){
+     dot('#b297ff',x*1.32-2,y*1.45-1,5,2);dot('#ceffff',x*1.32,y*1.45-3,1,6);
+   }
+ }
+ for(let j=0;j<22;j++){
+   const x=j-11,y=Math.round(2*Math.sin(x*.55+t*3)-x*.28);
+   dot('#0c061b',x,y-2,2,5);dot('#66ffec',x,y,1,1);
+ }
+ for(let j=0;j<7;j++){
+   const f=(t*1.3+j/7)%1;
+   dot(f<.5?'#72ffe5':'#b690ff',Math.cos(j*4+t)*15,-f*23-4,2,2);
+ }
+ if(flare>0){
+   dot('#e0ffff',-2,-32*flare,4,32*flare);
+   dot('#8affec',-29*flare,0,58*flare,2);
+ }
+ ctx.restore();
+}
 function draw(ctx,mini,terrain,battle,cam,ui){
   const s=battle.state,startX=Math.floor(cam.x/size),startY=Math.floor(cam.y/size);
   const inView=(o,pad)=>o.x>=cam.x-pad&&o.y>=cam.y-pad&&o.x<=cam.x+cam.w+pad&&o.y<=cam.y+cam.h+pad;
@@ -4482,6 +4554,7 @@ function draw(ctx,mini,terrain,battle,cam,ui){
     ctx.restore();
   }
   if(s.throne&&s.throne.step!=='defeated'&&inView(s.throne,230))throneFloor(ctx,s.throne,s.time);
+  for(const h of [s.hero,...(s.others||[])])if(h.hp>0&&h.lastRift&&inView(h.lastRift,42))drawSeam(ctx,h.lastRift,s.time);
   const hostileSet=new Set(s.enemies);
   const objs=[];
   for(const group of [s.drops,s.buildings,s.bases,s.friends,s.enemies])
@@ -4681,14 +4754,6 @@ function draw(ctx,mini,terrain,battle,cam,ui){
     ctx.save();ctx.fillStyle='#ffcf75';ctx.font='bold 12px monospace';ctx.fillText('M',x-4,y-35);ctx.restore();
   }
   for(const h of [s.hero,...(s.others||[])]){
-    if(h.hp>0&&h.lastRift&&inView(h.lastRift,20)){
-      const {x,y}=h.lastRift;
-      for(let j=0;j<16;j++){
-        const a=s.time*2+j*Math.PI/8;
-        block(ctx,j%4?'#70e6cf':'#e0fffb',x+Math.cos(a)*13-1,y+Math.sin(a)*6-1,3,2);
-      }
-      block(ctx,'#9672fa',x-6,y-1,12,2);
-    }
     if(s.time-h.diedAt<1.1)for(let i=0;i<18;i++){
       const t=s.time-h.diedAt;block(ctx,i%2?'#ffc97e':'#ff5469',h.x+Math.cos(i*2.4)*t*55,h.y-12+Math.sin(i*2.4)*t*55+25*t*t,5-3*t,5-3*t);
     }
@@ -5354,7 +5419,7 @@ $('resume').onclick=()=>{if(saved)begin(saved);};
 $('menu').onclick=()=>{
   leaveRoom();
   cancelTouch();
-  if(active)countErrands(battle.state);
+  if(active){countErrands(battle.state);if(battle.state.rules.coop&&battle.state.status==='playing')persist();}
   save();active=false;paused=false;keys.clear();
   ui.place=null;ui.drag=null;ui.wallStart=null;
   $('overlay').hidden=false;
@@ -6404,14 +6469,15 @@ async function readChat(){
     view.dataset.last=String(rows.at(-1)?.id);
     for(const row of rows){
       const line=document.createElement('div');
-      line.textContent=row.name+' › '+row.body;
+      if(row.prefix){const tag=document.createElement('b');tag.className='chatBadges';tag.textContent=row.prefix;line.append(tag);}
+      line.append(row.name+' › '+row.body);
       if(row.image){
         const image=document.createElement('img');image.alt='대기실 사진';image.src=row.image;image.loading='lazy';line.append(image);
       }
       view.append(line);if(view.children.length>40)view.firstChild.remove();
     }
     view.scrollTop=view.scrollHeight;
-    if($('chatBody').hidden)$('foldChat').textContent='＋ '+rows.at(-1).name+' › '+(rows.at(-1).body||'사진');
+    if($('chatBody').hidden)$('foldChat').textContent='＋ '+(rows.at(-1).prefix||'')+rows.at(-1).name+' › '+(rows.at(-1).body||'사진');
   }catch(error){$('chatError').textContent=error.message;}
   finally{reading=false;}
 }
@@ -7628,6 +7694,7 @@ async function tradeDesk(action='list',args={}){
 // Lobby panels share one account transaction at a time.
 function countErrands(s){
  if(s.rules.trial||s.rules.lab||!s.built)return;
+ trackWeek(profile,s,winterNow());
  const q=questBoard(profile,koreaDay(winterNow()));
  for(const i of q.ids){
    const [stat,goal]=errands[i];
@@ -7659,8 +7726,26 @@ async function commitDesk(op,render){
    root.querySelector('.workHead').textContent=message+'　◆ '+profile.cores.toLocaleString();
  }finally{marketBusy=$('deskClose').disabled=root.inert=false}
 }
-function questPanel(){
- const d=atelierDesk('일일 의뢰'),q=questBoard(profile,koreaDay(winterNow()));
+function questPanel(weekly=false){
+ const d=atelierDesk('작전 의뢰'),w=weekLog(profile,winterNow()),q=questBoard(profile,koreaDay(winterNow()));
+ const tabs=deskNode(d,'div');tabs.className='benchTabs';
+ for(const [label,mode] of [['일일 의뢰',false],['주간 의뢰 · 1,500 ◆',true]]){
+   deskNode(tabs,'button',label,()=>questPanel(mode)).setAttribute('aria-pressed',String(weekly===mode));
+ }
+ if(weekly){
+   const end=new Date(((w.week+1)*7+4)*86400000);
+   const paid=weekGoals.reduce((sum,v,i)=>sum+(w.taken.includes(i)?v[4]:0),0);
+   deskNode(d,'p','여러 판 누적 · 협동은 팀 기록 · '+(end.getUTCMonth()+1)+'월 '+end.getUTCDate()+'일 월요일 0시 초기화 (한국 시간)');
+   deskNode(d,'strong','이번 주 수령　◆ '+paid.toLocaleString()+' / 1,500');
+   weekGoals.forEach(([stat,goal,title,name,amount],id)=>{
+     const n=Math.min(goal,w[stat]),done=w.taken.includes(id),ready=n>=goal;
+     const card=deskNode(d,'section');card.className='taskCard weeklyTask';card.dataset.state=done?'done':ready?'ready':'open';
+     const info=deskNode(card,'div');deskNode(info,'strong',title);deskNode(info,'small',name+'　'+n+' / '+goal+(stat==='time'?'초':''));
+     const bar=deskNode(card,'progress');bar.max=goal;bar.value=n;
+     deskNode(card,'button',done?'수령 완료':'◆ '+amount+' 수령',()=>commitDesk({action:'claimWeek',week:w.week,id},()=>questPanel(true))).disabled=done||!ready;
+   });
+   return;
+ }
  deskNode(d,'p','한국 시간 자정 갱신 · 오늘 한 판에서 달성한 최고 기록 · 협동은 팀 기준');
  for(const id of q.ids){
    const [stat,goal,name,amount]=errands[id],n=q.best[stat]||0,done=q.taken.includes(id);

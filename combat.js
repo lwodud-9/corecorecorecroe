@@ -94,7 +94,7 @@ export function volley(b){
  if(m.novaJaw&&n%3===0)for(const k of [-1,0,1])shoot(a+k*.17,1.7*m.novaJaw,{r:12,pierce:4,ignite:true,color:'#ff535e'});
  if(m.riftMaker&&n%6===0){
    for(const u of h.lastRift?[h.lastRift,h]:[h])shoot(a,1.25,{x:u.x,y:u.y,r:8,color:'#9affe9',pierce:3});
-   h.lastRift={x:h.x,y:h.y};
+   h.lastRift={x:h.x,y:h.y,born:s.time};
  }
  if(m.wickPin&&n%3===0)shoot(a,.85*m.wickPin,{ignite:true,slow:1.7,left:115,color:'#ffa053'});
  if(m.shuttle&&n%2===0)shoot(a+(n%4?.15:-.15),.5*m.shuttle,{pierce:2,color:'#ede0ac'});
