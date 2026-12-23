@@ -1195,18 +1195,22 @@ export class Battle {
     }
     this.finishFrame(dt);
   }
-  tick(dt,keys){
-    const s=this.state;
-    if(s.status!=='playing'||s.portal)return;
-    s.time+=dt;
-    if(s.rules.practice&&s.arena)return this.arenaStep(dt);
-    if(s.rules.trial&&!s.built&&s.time+1e-8>=s.deadline){s.status='lost';s.timeout=true;return;}
-    if(s.throne)throneStep(this);
-    const hero=s.hero,core=s.buildings.find(u=>u.type==='core');
+  moveHero(dt,keys){
+    const hero=this.state.hero;
     let dx=Number(keys.has('d'))-Number(keys.has('a')),dy=Number(keys.has('s'))-Number(keys.has('w'));
     hero.moving=!!(dx||dy);
     const mult=this.stats().speed*dt/(Math.hypot(dx,dy)||1);
     if(hero.hp>0)this.move(hero,dx*mult,dy*mult);
+  }
+  tick(dt,keys){
+    const s=this.state;
+    if(s.status!=='playing'||s.portal)return;
+    s.time+=dt;
+    if(s.rules.practice&&s.arena){this.moveHero(dt,keys);return this.arenaStep(dt);}
+    if(s.rules.trial&&!s.built&&s.time+1e-8>=s.deadline){s.status='lost';s.timeout=true;return;}
+    if(s.throne)throneStep(this);
+    const hero=s.hero,core=s.buildings.find(u=>u.type==='core');
+    this.moveHero(dt,keys);
     for(const u of [hero,...s.buildings,...s.friends,...s.enemies])u.cool-=dt;
     if(hero.hp>0&&core&&distance(core,hero)<105)this.healHero(hero,(s.rules.trial?4:2)*(1+(s.items.heartwood||0))*dt);
     assistWing(this);

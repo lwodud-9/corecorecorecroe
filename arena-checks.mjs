@@ -43,4 +43,15 @@ assert(b.startArena('riders','flux',1,known));
 tick();
 assert(s.enemies.filter(u=>u.master===s.enemies[0].id).length===3);
 assert(s.enemies.filter(u=>u.master===s.enemies[0].id).every(u=>u.arenaTeam===0));
-console.log('Arena: 256 normal matchups, all bosses, team isolation, phase summons and beam patterns passed');
+// Spectator movement uses the standard movement path without joining combat.
+assert(b.startArena('gyro','heavy',1));
+const h=s.hero,x=h.x,y=h.y,hp=h.hp;
+for(let i=0;i<15;i++)b.tick(1/30,new Set(['d','arrowright']));
+assert(h.x>x+20);assert.equal(h.y,y);assert.equal(h.hp,hp);
+assert.equal(b.shots.length,0);assert.equal(h.moving,true);
+tick();assert.equal(h.moving,false);
+for(let i=0;i<3600&&!s.arena.result;i++)tick();
+assert(s.arena.result);assert.equal(h.hp,hp);
+const before=h.y;b.tick(1/30,new Set(['w']));assert(h.y<before);
+assert.equal(b.shots.length,0);
+console.log('Arena: 256 normal matchups, all bosses, team isolation, phase summons and beam patterns, and spectator movement passed');

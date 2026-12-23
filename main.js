@@ -774,7 +774,7 @@ function update(){
       button.title=buildings[type].name+' · '+costLabel({...buildings[type],cost:price})+' · '+buildings[type].hint;
       button.setAttribute('aria-label',button.title);
     }
-    if(s.rules.practice)$('objective').textContent=s.arena?(s.arena.result||'청팀 vs 홍팀')+' · 소환에서 대전 종료':'훈련장 · 소환으로 표적과 보스 선택';
+    if(s.rules.practice)$('objective').textContent=s.arena?(s.arena.result||'청팀 vs 홍팀')+' · 이동 WASD / 조이스틱 · 소환에서 대전 종료':'훈련장 · 소환으로 표적과 보스 선택';
     button.disabled=!active||s.throne?.troops!=null||(type==='core'?s.built:!s.built)||(buildings[type].unique&&s.buildings.some(v=>v.type===type));
     button.classList.toggle('active',ui.place===type);
   }
