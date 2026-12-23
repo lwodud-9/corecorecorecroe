@@ -11,8 +11,8 @@ for(let i=0;i<100;i++){
  if(a.index===1){for(const kind of ['pet','gear'])assert(winterAction(p,{action:'voucher',kind},time).label);assert.equal(p.snowTickets,8);}
  if(a.index===6){
    winterAction(p,{action:'station',group:'weapon',id:'noel'},time);
-   const b=new Battle(null,outfit(p));assert.equal(b.stats().damage,23*1.3);
-   assert.equal(modules[b.state.rewards[0].id].tier,'C');
+   const b=new Battle(null,outfit(p));assert.equal(b.stats().damage,23);
+   assert.equal(b.state.rewards[0].id,'coronaArc');
  }
 }
 assert.deepEqual(counts,[50,3,30,2,2,12,1]);

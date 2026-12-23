@@ -72,13 +72,13 @@ export function manualWeapons(b,dt,held){
 export function volley(b){
  const s=b.state,h=s.hero,m=s.items,st=b.stats(),a=h.aim+(m.tilt?Math.sin(s.time*13)*.42:0)+(m.milkFog?(b.random()-.5)*1.22:0);
  const n=h.volley=(h.volley||0)+1;
- const color=m.toxin?'#bafd4c':m.ember?'#ff702e':m.frost?'#79efff':m.chain?'#ab89ff':m.guide?'#ff8ffc':m.seeker?'#6affbb':m.giant?'#ff9e45':m.laser?'#5ef5ff':'#ffc469';
+ const color=m.amberSlug?'#ff9c26':m.toxin?'#bafd4c':m.ember?'#ff702e':m.frost?'#79efff':m.chain?'#ab89ff':m.guide?'#ff8ffc':m.seeker?'#6affbb':m.giant?'#ff9e45':m.laser?'#5ef5ff':'#ffc469';
  const radius=Math.min(17,4+(m.shortSun?5:0)+4*(m.giant||0)+(m.hammer?2:0));
  function shoot(angle,mul=1,opt={}){
    if(b.shots.length>=320)return;
    const crit=m.lucky&&b.random()<.2;
    b.shots.push({x:h.x,y:h.y,dx:Math.cos(angle),dy:Math.sin(angle),r:radius,color:crit?'#ffeb47':color,
-     power:st.damage*mul*(crit?1+m.lucky:1),left:st.range,bounce:m.bounce||0,hits:[],travel:0,...opt});
+     power:st.damage*mul*(m.amberSlug?1.5:1)*(crit?1+m.lucky:1),left:st.range,bounce:m.bounce||0,hits:[],travel:0,...opt});
  }
  if(m.rustSeed&&n%3===0)shoot(a+.11,.56*m.rustSeed,{bounce:2,r:3,color:'#eb946b'});
  if(m.tailFin&&h.moving&&n%2===0)shoot(a+Math.PI,.66*m.tailFin,{slowHit:true,color:'#59fff1'});

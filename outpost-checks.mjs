@@ -10,7 +10,7 @@ assert(!buy('weapon','amber').error);assert.equal(p.cores,0);assert(buy('weapon'
 assert(buy('job','duelist').error);
 p.cores=2400;buy('job','duelist');buy('evolve');buy('trait','far');assert.equal(p.cores,0);
 const b=new Battle(null,outfit(p)),s=b.state,h=s.hero;
-assert.equal(h.trait,'far');assert(h.evolved);assert(Math.abs(b.stats().damage-23*1.14*1.16)<.001);
+assert.equal(h.trait,'far');assert(h.evolved);assert(Math.abs(b.stats().damage-23*1.14)<.001);
 const keys=new Set(['arrowright']);
 s.items={furnaceJet:1};s.enemies=[];s.bases=[];
 const hold=()=>{s.time+=1/30;h.cool-=1/30;b.fireHero(keys);};

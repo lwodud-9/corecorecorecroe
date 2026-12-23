@@ -546,7 +546,7 @@ lootElement.addEventListener('focusout',event=>{
   if(!lootElement.contains(event.relatedTarget))itemCard(detail,null);
 });
 const allGear={...modules,...curses,...signatures};
-const glyphs={
+const glyphs={amberSlug:'183c3c7e7e3c18',
  riftMaker:signatures.riftMaker.icon,
  ...Object.fromEntries(Object.entries(curses).map(([id,v])=>[id,v.icon])),
  ...Object.fromEntries(Object.entries(arsenal).map(([k,v])=>[k,v[3]])),
@@ -774,7 +774,7 @@ function update(){
       button.title=buildings[type].name+' · '+costLabel({...buildings[type],cost:price})+' · '+buildings[type].hint;
       button.setAttribute('aria-label',button.title);
     }
-    if(s.rules.practice)$('objective').textContent='훈련장 · 소환으로 표적과 보스 선택';
+    if(s.rules.practice)$('objective').textContent=s.arena?(s.arena.result||'청팀 vs 홍팀')+' · 소환에서 대전 종료':'훈련장 · 소환으로 표적과 보스 선택';
     button.disabled=!active||s.throne?.troops!=null||(type==='core'?s.built:!s.built)||(buildings[type].unique&&s.buildings.some(v=>v.type===type));
     button.classList.toggle('active',ui.place===type);
   }
@@ -2426,6 +2426,7 @@ $('labControl').onclick=()=>{
    deskNode(d,'p','도감에 기록한 보스만 소환할 수 있습니다. 훈련 기록과 보상은 저장되지 않습니다.');
    deskNode(d,'button','훈련 표적 설치',()=>{
      const s=battle.state;
+     if(s.arena)battle.clearPractice();
      if(battle.spawn({x:s.hero.x+64,y:s.hero.y},'enemies','heavy')){
        Object.assign(s.enemies.at(-1),{dummy:true,hp:1000000,maxHp:1000000});$('desk').close();
      }
@@ -2433,11 +2434,20 @@ $('labControl').onclick=()=>{
  }
  for(const [label,list] of [['모듈',allGear],['보스',monarchs]]){
    const line=deskNode(d,'p'),sel=deskNode(line,'select');
-   for(const [id,v] of Object.entries(list))if(!practice||list!==monarchs||profile.journal?.['@'+id])sel.add(new Option(v.name||v[0],id));
+   if(list===allGear){
+     const tier=deskNode(line,'select');line.prepend(tier);
+     for(const k of ['D','C','B','A'])tier.add(new Option(k+' 티어',k));
+     tier.onchange=()=>{
+       sel.replaceChildren();
+       for(const [id,v] of Object.entries(list))if(v.tier===tier.value)sel.add(new Option(v.name,id));
+     };
+     tier.onchange();
+   }else for(const [id,v] of Object.entries(list))if(!practice||list!==monarchs||profile.journal?.['@'+id])sel.add(new Option(v.name||v[0],id));
    if(!sel.length){line.textContent='해금된 보스가 없습니다.';continue;}
    deskNode(line,'button',label+' 소환',()=>{
      const s=battle.state;
      if(practice&&list===monarchs&&!profile.journal?.['@'+sel.value])return;
+     if(s.arena)battle.clearPractice();
      if(list===allGear)battle.takeItem({id:sel.value,reason:'실험실'});
      else {
        const spot=[6,-6,5,-5,4,-4].map(n=>({x:s.hero.x+32*n,y:s.hero.y})).find(v=>battle.passable(v.x>>5,v.y>>5));
@@ -2448,7 +2458,25 @@ $('labControl').onclick=()=>{
      $('desk').close();
    });
  }
- deskNode(d,'button','적과 탄막 초기화',()=>{battle.state.enemies=[];battle.state.bolts=[];$('desk').close();});
+ if(practice){
+   deskNode(d,'h3','투기장 · 청팀 vs 홍팀');
+   const choices=['청','홍'].map(team=>{
+     const sel=deskNode(d,'select');
+     for(const [id,name] of Object.entries({raider:'약탈자',heavy:'중갑병',runner:'질주자',caster:'술사',sniperBot:'저격봇',gyro:'회전병',boneBlade:'해골 검사',boneThrow:'뼈 투척병'}))sel.add(new Option(team+' · '+name,id));
+     return sel;
+   });
+   choices[1].value='heavy';
+   const count=deskNode(d,'select');
+   for(const n of [1,3,5])count.add(new Option(n+' vs '+n,n));
+   deskNode(d,'button','대전 시작',()=>{
+     if(battle.startArena(choices[0].value,choices[1].value,+count.value))$('desk').close();
+     else deskNode(d,'p','공간이 부족합니다. 다른 위치에서 시도하세요.');
+   });
+ }
+ deskNode(d,'button',practice?'대전 종료 · 적과 탄막 초기화':'적과 탄막 초기화',()=>{
+   if(practice)battle.clearPractice();else{battle.state.enemies=[];battle.state.bolts=[];}
+   $('desk').close();
+ });
 };
 const mosaic=document.createElement('canvas'),scrambled=new Map();
 let nextBabel=0;
@@ -2829,7 +2857,7 @@ $('practice').onclick=()=>{
  begin(null,null,true);
  const b=battle,s=b.state;
  s.rules.practice=true;s.bases=[];s.enemies=[];s.throne=null;s.next=1e8;s.deadline=1e8;
- b.map.fill(0);b.grid();terrain=terrainArt(b.map);
+ b.map.fill(0);b.grid();b.reveal();terrain=terrainArt(b.map);
  const spot=b.planSpot('core');if(spot)b.build('core',spot.x,spot.y);
  s.ore=s.wood=s.metal=90000;s.next=1e8;ui.place=null;
  notify('훈련장 · 소환 버튼으로 연습 상대 선택');$('labControl').click();
@@ -2860,12 +2888,12 @@ async function clanBoard(action='list',extra={}){
  }catch(e){msg.textContent=e.message;deskNode(d,'button','목록으로',()=>clanBoard());}
 }
 $('town').onclick=()=>townPanel();
-function townPanel(group='farm',pet=profile.pet??profile.pets?.[0],offers){
+function townPanel(group='farm',pet=profile.pet??profile.pets?.[0]){
  decorateCamp();
  const smith=['trait','job'].includes(group);
  const d=atelierDesk(group==='farm'?'별빛 목장':smith?'대장간':'개척 상점');
  if(group!=='farm')(smith?forgeTabs:shopTabs)(d,group);
- const update=op=>commitDesk(op,()=>townPanel(group,pet,offers));
+ const update=op=>commitDesk(op,()=>townPanel(group,pet));
  if(group==='farm'){
    const f=profile.pasture,canvas=deskNode(d,'canvas');canvas.width=360;canvas.height=94;canvas.className='valley';
    const ctx=canvas.getContext('2d'),n=Math.min(7,1+Math.floor((f?.total||0)/500));
@@ -2895,16 +2923,8 @@ function townPanel(group='farm',pet=profile.pet??profile.pets?.[0],offers){
    if(!profile.evolved?.[pet])return deskNode(d,'button','진화 · ◆ 900',()=>{if(confirm('진화하면 거래할 수 없습니다. 진행할까요?'))update({action:'station',group:'evolve',pet});}).disabled=profile.cores<900;
  }
  const slot=group==='trait'?'pet'+pet:group;
- if(group==='weapon'){
-   deskNode(d,'button','후보 3종 무료 뽑기',()=>{
-     const ids=Object.keys(upgrades.weapon).filter(id=>id!=='noel'),sample=[];
-     while(sample.length<3)sample.push(ids.splice(Math.floor(Math.random()*ids.length),1)[0]);
-     townPanel(group,pet,sample);
-   });
-   if(offers)deskNode(d,'button','전체 보기',()=>townPanel(group));
- }
  deskNode(d,'p','항목별 하나만 장착 · 전투 효과는 새 작전부터 적용');
- for(const id of offers||Object.keys(upgrades[group])){
+ for(const id of Object.keys(upgrades[group])){
    if(id==='noel'&&!profile.stationOwned?.includes('weapon/noel'))continue;
    const [name,price,desc,color]=upgrades[group][id],owned=profile.stationOwned?.includes(slot+'/'+id),selected=profile.station?.[slot]===id;
    const row=deskNode(d,'div');row.className='taskCard';
@@ -3028,7 +3048,7 @@ function snowDay(){
  });
  btn.disabled=today||!winterOpen(now);
  deskNode(d,'p','칸 크기는 동일하며 표시된 확률로 지급됩니다. 공용권은 상점에서 사용하세요. 중복 펫·장비는 100코어, 중복 한정 무기는 2,026코어로 지급됩니다.');
- deskNode(d,'p','성야의 종　공격력 +30% · 이동속도 +15% · 공격속도 +5% · 작전 시작 시 무작위 C 모듈 1개. 상점 → 전용무기에서 장착합니다.');
+ deskNode(d,'p','성야의 종　작전 시작 시 개기일식 모듈 지급. 상점 → 전용무기에서 장착합니다.');
 }
 $('xmasDay').onclick=snowDay;
 $('xmasDay').hidden=!winterOpen(winterNow());

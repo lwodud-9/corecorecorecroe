@@ -12,13 +12,13 @@ export const upgrades={
   aurora:['별을 품은 자',3000,'채팅 닉네임에 오색 아우라','#9affff'],
   moon:['달의 파수꾼',450,'연보라 닉네임','#d5a6ff'],sun:['태양의 후예',450,'금빛 닉네임','#ffce65'],wave:['새벽의 별',450,'민트 닉네임','#69fce3']},
  weapon:{
-  noel:['성야의 종',0,'공격력 +30% · 이속 +15% · 공속 +5% · 시작 C 모듈 1개','#ff486d'],
-  glint:['유성단검',7000,'공격력 +9% · 이동속도 +4%','#70ffdf'],
-  amber:['호박색 포신',7000,'공격력 +16% · 공속 −4%','#ffac54'],
-  sky:['극광 발사기',7000,'공속 +12% · 탄속 +15%','#8ae9ff'],
-  iris:['자수정 활',7000,'사거리 +18% · 공격력 +6%','#cea4ff'],
-  fang:['설원의 송곳니',7000,'공격력 +5% · 공속 +7%','#fff4da'],
-  sunfire:['여명 엔진',7000,'공속 +8% · 이동속도 +8%','#ff8295']},
+  noel:['성야의 종',0,'시작 모듈 · 개기일식 · 4회마다 회전 광선 8개','#ff486d'],
+  glint:['유성단검',7000,'시작 모듈 · 귀환 단검 · 관통 후 귀환','#70ffdf'],
+  amber:['호박색 포신',7000,'시작 모듈 · 중량탄 · 탄환 피해 +50%, 공속 −25%','#ffac54'],
+  sky:['극광 발사기',7000,'시작 모듈 · 초전도체 · 연쇄 전격','#8ae9ff'],
+  iris:['자수정 활',7000,'시작 모듈 · 듀얼샷 · 두 줄 사격','#cea4ff'],
+  fang:['설원의 송곳니',7000,'시작 모듈 · 빙결 회로 · 적 둔화','#fff4da'],
+  sunfire:['여명 엔진',7000,'시작 모듈 · 불씨 · 3초간 화상','#ff8295']},
  trait:{
   fierce:['맹공',300,'펫 공격력 +10%'],swift:['민첩',300,'펫 공격 간격 −9%'],far:['감각',300,'펫 사거리 +60']}
 };
@@ -64,9 +64,10 @@ export function fieldOptions(p){
  }
  return result;
 }
-const boosts={noel:[1.3,1.05,1,1.15],duelist:[1.14,1,.9],scout:[.95,1,1,1.12],marksman:[1,.92,1.22],lancer:[.93,1.15],glint:[1.09,1,1,1.04],amber:[1.16,.96],sky:[1,1.12,1,1,1.15],iris:[1.06,1,1.18],fang:[1.05,1.07],sunfire:[1,1.08,1,1.08]};
+export const starterMods={'amber': 'amberSlug', 'noel': 'coronaArc', 'sky': 'chain', 'glint': 'razor', 'iris': 'doubleShot', 'fang': 'frost', 'sunfire': 'ember'};
+const boosts={duelist:[1.14,1,.9],scout:[.95,1,1,1.12],marksman:[1,.92,1.22],lancer:[.93,1.15]};
 export function fieldStats(st,h){
- for(const id of [h.job,h.weapon])if(id&&Object.hasOwn(boosts,id)){
+ for(const id of [h.job])if(id&&Object.hasOwn(boosts,id)){
    const [damage,rate,range=1,speed=1,velocity=1]=boosts[id];
    st.damage*=damage;st.rate*=rate;st.range*=range;st.speed*=speed;st.velocity*=velocity;
  }

@@ -1,6 +1,6 @@
 import {winterKit,assistWing} from './wing.js';
 import {crownBoss,throneStep,weather,siege,invasion,crossGate,nightSiege,bossStages} from './frontier.js';
-import {fieldStats} from './outpost.js';
+import {fieldStats,starterMods} from './outpost.js';
 import {localTargets,inflict,slowFactor,shards,advance,manualWeapons,volley,hostile,enemyFire} from './combat.js';
 import {nextStep} from './routes.js';
 import {healthFloor,signatures,marchWave,citadelTiles,pactStats,curses,relics,loadouts,equipped,expansion,training,frontCount,arsenal,size,width,height,index,inMap,terrainAt,generateMap,buildings,tiles,modules,resources,combos,troops,dimensions,wildMap} from './data.js';
@@ -199,12 +199,11 @@ export class Battle {
     }
     this.grid();
     this.reveal();
-    if(!saved&&!options.trial&&!options.coop)this.noelGift();
+    if(!saved&&!options.trial&&!options.coop)this.weaponGift();
   }
-  noelGift(){
-    if(this.state.hero.weapon!=='noel')return;
-    const pool=this.pool().filter(id=>modules[id].tier==='C');
-    if(pool.length)this.takeItem({id:pool[Math.floor(this.random()*pool.length)],reason:'성야의 종'});
+  weaponGift(){
+    const id=starterMods[this.state.hero.weapon];
+    if(typeof id==='string')this.takeItem({id,reason:'전용무기'});
   }
   specialist(h,items){
     const gift={pioneer:'riftMaker',weaver:'loom',reaper:'sickle',oracle:'relay',pyro:'fuse',nomad:'orbit',wardenX:'duet'}[h.role];
@@ -499,6 +498,7 @@ export class Battle {
       if(kit)for(const k in kit.mods)stats[k]*=1+kit.mods[k]*(power||100)/10000;
     }
     if(!this.state.rules.trial)fieldStats(stats,h);
+    if(m.amberSlug&&!m.steelEdge&&!m.furnaceJet)stats.rate*=.75;
     if(m.steelEdge){stats.rate*=.5;stats.range=.6*Math.min(118,54+stats.range*.16);}
     return stats;
   }
@@ -1050,6 +1050,7 @@ export class Battle {
   }
   reveal(){
     const s=this.state,visible=this.visible;
+    if(s.rules.practice){visible.fill(1);s.seen.fill(1);return;}
     const light=(u,layer)=>{
       const x=cell(u.x),y=cell(u.y),radius=u.type==='hero'?8:u.type==='core'?7:4;
       for(let j=Math.max(0,y-radius);j<=Math.min(height-1,y+radius);j++){
@@ -1069,10 +1070,49 @@ export class Battle {
     for(const u of s.friends)light(u,visible);
   }
   chooseGate(enter){crossGate(this,enter);}
+  clearPractice(){
+    const s=this.state;
+    if(!s.rules.practice)return;
+    s.enemies=[];s.bolts=[];this.effects=[];this.shots=[];delete s.arena;
+  }
+  startArena(left,right,count){
+    const s=this.state;
+    if(!s.rules.practice||![1,3,5].includes(count)||![left,right].every(id=>['raider','heavy','runner','caster','sniperBot','gyro','boneBlade','boneThrow'].includes(id)))return false;
+    this.clearPractice();
+    const x=clamp(s.hero.x,180,width*size-180),y=clamp(s.hero.y,120,height*size-120);
+    for(const side of [0,1])for(let i=0;i<count;i++){
+      const px=x+(side?120:-120),py=y+(i-(count-1)/2)*35;
+      if(!this.spawn({x:px,y:py},'enemies',side?right:left)){this.clearPractice();return false;}
+      Object.assign(s.enemies.at(-1),{side,x:px,y:py});
+    }
+    s.arena={result:''};return true;
+  }
+  arenaStep(dt){
+    const s=this.state;
+    if(!s.arena.result){
+      const hits=[];
+      for(const u of s.enemies){
+        const v=this.nearest(u,s.enemies.filter(t=>t.side!==u.side),9999);
+        if(!v)continue;
+        const d=distance(u,v);u.cool-=dt;u.aim=Math.atan2(v.y-u.y,v.x-u.x);
+        if(d>u.range){
+          const f=Math.min(d-u.range,u.speed*dt)/d;
+          u.x+=(v.x-u.x)*f;u.y+=(v.y-u.y)*f;
+        }else if(u.cool<=0){
+          hits.push([u,v]);u.cool=u.range>60?1.25:.85;
+        }
+      }
+      for(const [u,v] of hits)this.damage(u,v,u.power,false,'impact');
+      s.enemies=s.enemies.filter(v=>v.hp>0);
+      if(new Set(s.enemies.map(u=>u.side)).size<2)s.arena.result=s.enemies.length?(s.enemies[0].side?'홍팀':'청팀')+' 승리':'무승부';
+    }
+    this.finishFrame(dt);
+  }
   tick(dt,keys){
     const s=this.state;
     if(s.status!=='playing'||s.portal)return;
     s.time+=dt;
+    if(s.rules.practice&&s.arena)return this.arenaStep(dt);
     if(s.rules.trial&&!s.built&&s.time+1e-8>=s.deadline){s.status='lost';s.timeout=true;return;}
     if(s.throne)throneStep(this);
     const hero=s.hero,core=s.buildings.find(u=>u.type==='core');
@@ -1324,7 +1364,7 @@ export class Battle {
       this.floatText(hero,'부활 · 4초 무적','#afffcc');
     }
     this.teamRevive?.(core);
-    if(s.rules.practice)return;
+    if(s.rules.practice)return this.finishFrame(dt);
     if((hero.hp<=0&&!s.others?.some(h=>h.hp>0))||(s.built&&!s.buildings.some(u=>u.type==='core')))s.status='lost';
     else if(s.dark!=null){
       if(s.dark===10&&!s.unresolved.length){s.darkCleared=true;s.trueEnd=!s.rules.beginner;s.status='won';}
@@ -1343,6 +1383,9 @@ export class Battle {
       }else s.status='won';
     }
     if(s.status==='lost'&&s.dark!=null){s.darkLost=true;if(!s.rules.ultra&&!s.rules.superHard)s.status='won';}
+    this.finishFrame(dt);
+  }
+  finishFrame(dt){
     for(const e of this.effects)e.life-=dt;
     this.effects=this.effects.filter(e=>e.life>0);
     this.reveal();
