@@ -87,7 +87,24 @@ export const winterKit=[
  });
  return {id,name,mods,skill:parts.join(' · '),stars:id<7?1:id<17?2:3,kit:true};
 });
+export function recordSpend(p,label,cost,at){
+ if(!Number.isSafeInteger(cost)||cost<=0)return;
+ p.spentTotal=(p.spentTotal||0)+cost;
+ p.spendLog=[{at,label,cost,left:p.cores},...(p.spendLog||[]).slice(0,99)];
+}
 export function winterAction(p,op,now,random=Math.random){
+ const before=p?.cores;
+ const result=applyWinter(p,op,now,random);
+ if(!result.error&&p.cores<before){
+   const label=op.action==='dual'?'두 번째 장비 칸 해금':
+     op.action==='strike'?benchInfo(p,op.kind,op.id).item.name+' +'+(op.level+1)+' 강화':
+     op.action==='buyPack'?(op.kind==='pet'?'SSR 펫':'SSR 장비팩'):
+     '장비 획득 ×'+result.lot.length;
+   recordSpend(p,label,before-p.cores,now);
+ }
+ return result;
+}
+function applyWinter(p,op,now,random){
  if(!p||!Number.isSafeInteger(p.cores))return {error:'저장 상태를 확인하세요'};
  if(op&&typeof op==='object')return atelier(p,op,now);
  if(op==='claim'){
@@ -167,32 +184,6 @@ export function atelier(p,op,now){
  if(op.action==='dual'){
    if(p.dual||p.cores<10000)return fail('이미 해금했거나 코어가 부족합니다.');
    p.cores-=10000;p.dual=true;p.winter2=null;return {opened:true};
- }
- if(op.action==='care'){
-   const prev=p.care;
-   const next=()=>{
-     const needs=[],spots=[];
-     for(let i=0;i<3;i++){
-       const last=needs.at(-1);
-       needs.push(last==null?Math.floor(Math.random()*3):(last+1+Math.floor(Math.random()*2))%3);
-       const previous=spots.at(-1)??prev?.spots?.at(-1);
-       spots.push(previous==null?Math.floor(Math.random()*6):(1-Math.floor(previous/3))*3+Math.floor(Math.random()*3));
-     }
-     return {start:now,step:0,needs,spots};
-   };
-   if(!prev){
-     if(op.start!=null)return fail('돌봄 기록을 확인하세요.');
-     p.care=next();return {started:true};
-   }
-   if(op.start!==prev.start||op.step!==prev.step)return fail('다른 창에서 돌봤어요. 새로고침하세요.');
-   if(now<prev.start+prev.step*20000)return fail('아직 다음 돌봄 시간이 아니에요.');
-   if(prev.step===3){
-     if(op.choice!==3)return fail('보상 버튼을 눌러 주세요.');
-     p.care=next();p.growth=(p.growth||0)+1;p.cores+=30;
-     return {reward:30};
-   }
-   if(prev.spots[prev.step]!==op.spot||prev.needs[prev.step]!==op.choice)return fail('말풍선과 같은 그림을 찾아 주세요.');
-   prev.step++;return {fed:true};
  }
  if(op.action==='claimWeek'){
    const q=weekLog(p,now),i=op.id;

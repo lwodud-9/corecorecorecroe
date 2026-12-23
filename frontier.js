@@ -1,4 +1,4 @@
-import {bossInterval,bossHealth,marchWave,citadelTiles,size} from './data.js';
+import {healthFloor,bossInterval,bossHealth,marchWave,citadelTiles,size} from './data.js';
 const skies=['폭우','질풍','지진','폭염','유성우','자기 폭풍'];
 const skyNear=(u,v,d)=>Math.hypot(u.x-v.x,u.y-v.y)<d;
 export const monarchs={
@@ -135,7 +135,7 @@ export function weather(b,dt){
    b.effects.push({kind:'burst',r:p.r,x:p.x,y:p.y,life:.27,color:'#93ffff'});
    if(p.quake){const t=s.buildings.find(v=>v.id===p.quake&&v.type!=='core');if(t)t.hp=0;}
    else{
-     for(const t of s.enemies)if(skyNear(t,p,p.r))t.hp=Math.max(t.stage===1?t.maxHp/2:0,t.hp-(p.meteor?140:70));
+     for(const t of s.enemies)if(skyNear(t,p,p.r))t.hp=Math.max(healthFloor(t,s.time),t.hp-(p.meteor?140:70));
      if(!p.meteor)for(const t of [s.hero,...(s.others||[]),...s.friends])if(t.hp>0&&skyNear(t,p,p.r)&&!(t.safe>s.time)){if(t.type==='hero')b.hurtHero(t);else t.hp-=18;}
      b.effects.push({kind:'beam',x:p.x-38,y:p.y-410,tx:p.x,ty:p.y,color:'#baffff',r:5,life:.17});
    }
@@ -233,9 +233,12 @@ export function bossStages(b){
  const s=b.state;
  for(const u of s.enemies.concat(s.bases)){
    if(!u.finalForm||u.hp<=0)continue;
+   const pursuit=u.boss==='flux'&&s.afterMask&&s.dark==null&&(s.rules.superHard||s.rules.ultra);
    if(u.boss==='flux'&&u.stage===2&&!u.lastStand&&u.hp<=u.maxHp*.1+.001){
      u.lastStand=true;u.mask=null;u.repeatMove=null;u.dash=0;
-     u.wind={type:'vanish',time:1.38,left:1.38,len:360};
+     const duration=pursuit?5:1.38;
+     if(pursuit)u.gateUntil=s.time+duration;
+     u.wind={type:'vanish',time:duration,left:duration,len:360};
      b.floatText(u,'마지막 잔상 · 원형 탄막','#ff9367');
    }
    if(u.boss==='riders'&&u.stage===1&&!u.escort){
@@ -251,6 +254,7 @@ export function bossStages(b){
    if(u.boss==='riders')u.locked=u.stage===1&&u.hp<=u.maxHp*.5&&s.enemies.some(v=>v.master===u.id&&v.hp>0);
    if(u.stage===2||u.hp>u.maxHp*.5)continue;
    if(u.locked)continue;
+   if(pursuit)u.gateUntil=s.time+5;
    u.stage=2;u.retreat=0;u.sweep=0;u.wind=null;u.repeatMove=null;u.mask=null;u.deckIndex=0;u.dash=0;u.cool=1.1;u.cycle=0;
    u.title=({flux:'천면인마 · 잔상의 무도',eclipse:'대식의 황제 · 검은 만찬',riders:'침묵의 해일',umbra:'적월 산양 · 핏빛 성흔',omega:'오메가 사탄 · 종언의 왕좌'})[u.boss];
    u.tint=({riders:'#59e2ff',flux:'#cf9dff',eclipse:'#ff9a47',omega:'#ffcc52',umbra:'#ff284f'})[u.boss];

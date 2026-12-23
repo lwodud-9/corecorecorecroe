@@ -698,33 +698,31 @@ body #desk header{display:flex;justify-content:space-between;align-items:center;
 #desk .benchTabs button[aria-pressed=true]{color:#091c23;background:#88e6d4}
 @media(max-width:440px){#desk .weeklyTask{padding:9px 6px;gap:6px}#desk .weeklyTask button{font-size:12px;padding:9px 6px}#desk .weeklyTask small{font-size:12px}}
 
-#raise{position:fixed;right:5vw;bottom:3vh;z-index:4;color:#ffdf9a;background:#34233a;border:2px solid #da9767;padding:9px 13px;font:15px Ash,monospace;box-shadow:0 3px #090f1a}
-#raise span{color:#77f4d4}
+#myRecord{position:fixed;right:5vw;bottom:3vh;z-index:4;color:#ffdf9a;background:#34233a;border:2px solid #da9767;padding:9px 13px;font:15px Ash,monospace;box-shadow:0 3px #090f1a}
+#myRecord span{color:#77f4d4}
 #lobby{bottom:calc(3vh + 49px)}
 #gearSlots button[aria-pressed=true]{color:#102032;background:#82e7d7}
-.nursery{margin:auto;text-align:center;max-width:480px;padding:8px;background:#152438;border:1px solid #426280}
-.nursery canvas{display:block;width:100%;height:auto;image-rendering:pixelated;margin:10px 0}
-.nursery strong,.nursery>div:first-of-type{color:#ffe29d;font-size:18px}
-.nursery progress{width:92%;height:10px;accent-color:#72e5bd;margin:10px}
-.nursery small{display:block;color:#c4d5db;margin:8px 0;word-break:keep-all}
-#deskBody .nursery button{min-height:46px;touch-action:manipulation;background:#234056;border:1px solid #6399ac;color:#bbfff3}
-#deskBody .nursery button:disabled{opacity:.45}
 @media(max-width:950px),(max-height:560px){
- #raise{bottom:8px;right:10px;padding:8px;font-size:13px}
+ #myRecord{bottom:8px;right:10px;padding:8px;font-size:13px}
  #lobby{bottom:8px;right:132px;width:min(255px,calc(100vw - 142px))}
  #lobby:has(#chatBody:not([hidden])){right:10px;bottom:53px;width:min(94vw,315px)}
  #chatBody{max-height:48dvh;overflow:auto}
 }
-@media(max-height:500px){.nursery canvas{max-width:196px;margin:3px auto}.nursery{padding:2px}}
-.careBoard:not([hidden]){display:grid;grid-template:repeat(2,65px)/repeat(3,1fr);background:#101d2b}
-#deskBody .careBoard button{display:flex;align-items:center;justify-content:center;flex-direction:column-reverse;font-size:14px;line-height:1.1;padding:1px;gap:4px}
-#deskBody .careBoard canvas{width:28px;margin:0}
-.nursery>button:not([hidden]){display:block}
+.pilot,.coreLedger>div{display:flex;align-items:center;gap:10px;padding:12px;border-bottom:1px solid #355061}
+.pilot{background:linear-gradient(110deg,#214455,#132635);border:1px solid #437784}
+.pilot img.portrait{width:46px;height:46px;image-rendering:pixelated}
+.pilot>b,.coreLedger>div>div:last-child{margin-left:auto;color:#ffcf78;text-align:right;white-space:nowrap}
+#deskBody :is(.pilot,.coreLedger,.profileGrid) small{display:block;color:#a6bec8;font-size:13px}
+.profileGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:9px}
+.profileGrid>div{background:#192f3e;padding:9px;color:#a7efdf;word-break:keep-all}
+.coreLedger{margin:8px 0;background:#0c1621}
+.coreLedger>div>div:last-child{color:#ffa28c}
+@media(max-width:480px){.profileGrid,.coreLedger,.pilot{font-size:14px}.pilot,.coreLedger>div{gap:5px;padding:7px}.pilot img.portrait{width:34px;height:34px}}
 </style></head>
 <body>
 <header><div class="brand"><i>▰</i><div><small>ASHLAND • 01</small><h1>고아지키기</h1></div></div><div class="resources"><div><small><i id="res-ore"></i>광물</small><strong id="ore">0</strong><em id="income"></em></div><div><small><i id="res-wood"></i>목재</small><strong id="wood"></strong><em id="woodRate"></em></div><div><small><i id="res-metal"></i>합금</small><strong id="metal"></strong><em id="metalRate"></em></div><div><small>개척자</small><strong id="health">5 / 5</strong></div><div><small>웨이브</small><strong id="wave">대기 중</strong></div></div><div class="actions"><button id="speed">1×</button><button id="pause">일시정지</button><button id="help">조작법 · H</button><button id="labControl" hidden>소환</button><button id="menu">메뉴</button></div></header>
 <main><section class="map"><canvas id="field" width="768" height="512" aria-label="전장"></canvas><button id="revive" type="button" hidden></button><div id="radio" hidden><div id="teamToast"></div><div id="liveGraph" hidden></div><button id="damageToggle">딜량</button><button id="talk">팀 채팅</button><button id="ping">내 위치</button></div><button id="summon" hidden>공세 수락</button><div id="hazards"><div id="climate"></div><div id="bossBars"></div></div><div id="stats"></div><div class="map-top"><span>01 / 잿빛 변경</span><span id="alert" hidden></span><span id="clock">00:00</span></div><button id="trader" hidden>떠돌이 상인 · M</button><div id="planner"><button id="quick">추천 설치</button><button id="defer">공세 +30초</button></div><div id="tips"></div><div class="viewTools"><button id="zoom">1.0× 보기</button><button id="screen">전체화면</button><button id="consume">Q 사용</button><button id="pads">조작 설정</button></div>
-<progress id="rushBar" max="1" value="0"></progress><div id="item-preview" class="item-card" hidden></div><div id="toast" role="status"></div><div class="modal" id="overlay"><canvas id="sunset" width="480" height="270"></canvas><div class="dialog"><button id="raise"><span>◆</span> 고아 키우기</button><nav id="deskNav"><button id="exchange"><svg viewBox="0 0 20 20"><path fill="#ffbc62" d="M2 3h16v3h2v4h-2v8H2v-8H0V6h2z"/><path fill="#763a37" d="M4 10h12v6H4zM4 4h3v4H4zm9 0h3v4h-3z"/><path fill="#fff1b0" d="M8 10h4v4H8z"/></svg>거래소</button><button id="journal"><svg viewBox="0 0 20 20"><path fill="#59d6c8" d="M0 3h8v2h4V3h8v14h-8v2H8v-2H0z"/><path fill="#174761" d="M9 6h2v11H9zM2 6h5v2H2zm0 4h5v2H2zm11-4h5v2h-5zm0 4h5v2h-5z"/></svg>도감</button></nav><section id="lobby" hidden><button id="foldChat" aria-expanded="true">로비 채팅　−</button><div id="chatBody"><div id="messages"></div><label>사진 첨부<input type="file" id="photo" accept="image/jpeg,image/png,image/webp"></label><form id="say"><input id="message" placeholder="메시지 입력" maxlength="120"><button>보내기</button></form><small id="chatError" role="status"></small></div></section><div id="weekly"><small>★　이 주의 고아</small><strong id="weekName">집계 중</strong><b id="weekPoints"></b><span>노말 최고 점수 · 월요일 0시 갱신</span></div><small>ASHLAND　 /　 잿빛 변경　 v3.0</small><h2 id="headline">고아지키기</h2><div id="hardNotice">슈퍼 하드 <b>+10,000</b>　울트라 <b>+20,000 코어</b><small>노말 변이 4단계부터 · 두 모드 모두 다크룸 10차 필수</small></div><p id="intro">제한 시간 안에 본진을 세우세요. 늦으면 추격대가 몰려옵니다. 전초기지를 점령해 보호막을 약화하고 가장 먼 붉은 본진을 파괴하세요.</p><p id="sync">손님 · 기기 저장</p><div id="opModes"><button id="standard">노말</button><button id="beginner">김준혁용 모드</button></div><button id="stagePick" title="변이 선택">변이</button><div id="modeHint"></div><div id="lobbyExtras"><button id="daily">출석 체크</button><button id="kitOpen">고아 장비</button><button id="tale">스토리</button><button id="quests">일일·주간</button><button id="workshop">대장간</button><button id="launchShop">3.0 특가</button><button hidden id="laboratory">실험실</button></div><div class="modal-actions"><button id="start">새 작전</button><button id="trial">동아리 · 5분 방어전</button><button id="resume">이어하기</button><button id="tutorial">조작법</button><button id="camp">캠프</button><button id="coop" hidden>친구와 협동 ↗</button><button id="scores" hidden>온라인 순위</button><button id="rank" hidden>로그인 · 회원가입</button></div></div></div></section>
+<progress id="rushBar" max="1" value="0"></progress><div id="item-preview" class="item-card" hidden></div><div id="toast" role="status"></div><div class="modal" id="overlay"><canvas id="sunset" width="480" height="270"></canvas><div class="dialog"><button id="myRecord"><span>◆</span> 내 계정</button><nav id="deskNav"><button id="exchange"><svg viewBox="0 0 20 20"><path fill="#ffbc62" d="M2 3h16v3h2v4h-2v8H2v-8H0V6h2z"/><path fill="#763a37" d="M4 10h12v6H4zM4 4h3v4H4zm9 0h3v4h-3z"/><path fill="#fff1b0" d="M8 10h4v4H8z"/></svg>거래소</button><button id="journal"><svg viewBox="0 0 20 20"><path fill="#59d6c8" d="M0 3h8v2h4V3h8v14h-8v2H8v-2H0z"/><path fill="#174761" d="M9 6h2v11H9zM2 6h5v2H2zm0 4h5v2H2zm11-4h5v2h-5zm0 4h5v2h-5z"/></svg>도감</button></nav><section id="lobby" hidden><button id="foldChat" aria-expanded="true">로비 채팅　−</button><div id="chatBody"><div id="messages"></div><label>사진 첨부<input type="file" id="photo" accept="image/jpeg,image/png,image/webp"></label><form id="say"><input id="message" placeholder="메시지 입력" maxlength="120"><button>보내기</button></form><small id="chatError" role="status"></small></div></section><div id="weekly"><small>★　이 주의 고아</small><strong id="weekName">집계 중</strong><b id="weekPoints"></b><span>노말 최고 점수 · 월요일 0시 갱신</span></div><small>ASHLAND　 /　 잿빛 변경　 v3.0</small><h2 id="headline">고아지키기</h2><div id="hardNotice">슈퍼 하드 <b>+10,000</b>　울트라 <b>+20,000 코어</b><small>노말 변이 4단계부터 · 두 모드 모두 다크룸 10차 필수</small></div><p id="intro">제한 시간 안에 본진을 세우세요. 늦으면 추격대가 몰려옵니다. 전초기지를 점령해 보호막을 약화하고 가장 먼 붉은 본진을 파괴하세요.</p><p id="sync">손님 · 기기 저장</p><div id="opModes"><button id="standard">노말</button><button id="beginner">김준혁용 모드</button></div><button id="stagePick" title="변이 선택">변이</button><div id="modeHint"></div><div id="lobbyExtras"><button id="daily">출석 체크</button><button id="kitOpen">고아 장비</button><button id="tale">스토리</button><button id="quests">일일·주간</button><button id="workshop">대장간</button><button id="launchShop">3.0 특가</button><button hidden id="laboratory">실험실</button></div><div class="modal-actions"><button id="start">새 작전</button><button id="trial">동아리 · 5분 방어전</button><button id="resume">이어하기</button><button id="tutorial">조작법</button><button id="camp">캠프</button><button id="coop" hidden>친구와 협동 ↗</button><button id="scores" hidden>온라인 순위</button><button id="rank" hidden>로그인 · 회원가입</button></div></div></div></section>
 <aside><section><div class="section-title">전술 지도</div><canvas id="mini" width="192" height="128" aria-label="미니맵"></canvas></section><section><div class="section-title">현재 목표</div><p id="objective"></p></section><section><div class="section-title">선택 정보</div><div id="inspect">건물이나 병력을 선택하세요.</div></section><section><div class="section-title">획득 모듈</div><button id="fab">모듈 조립 · 광물 10,000</button><small id="odds">D 58% · C 29% · B 8% · A 5%</small><div id="links"></div><div id="loot"></div><div id="item-detail" class="item-card" hidden></div></section></aside>
 <section class="bar"><div class="section-title">건설 <span id="build-info"></span></div><div id="filters"></div><div id="build"></div><div class="controls">Space 정지 · T 추천 설치 · G 전군 · H 도움말</div></section><div id="touch"><button id="radar" aria-label="미니맵 확대 또는 축소" aria-pressed="false"><canvas id="miniTouch" width="192" height="128"></canvas></button>
   <div class="stick" id="walkPad"><span>이동</span><i></i></div>
@@ -1313,6 +1311,11 @@ const bossScale=players=>[1,2,3.2,4.5][(players||1)-1]||1;
 const bossTempo=players=>[1.15,1.2,1.25,1.3][(players||1)-1]||1.15;
 const marchWave=rules=>rules?.ultra?30:40;
 const bossInterval=rules=>rules.ultra?5:7;
+function healthFloor(u,time){
+ if(u.gateUntil>time||u.wind?.type==='vanish')return u.hp;
+ if(u.stage===1)return u.maxHp*.5;
+ return u.boss==='flux'&&u.stage===2&&!u.lastStand?u.maxHp*.1:0;
+}
 const mutationPressure=rules=>[0,0,0,15,25,35][Math.min(5,rules.clears||0)]||0;
 const bossHealth=rules=>(1+mutationPressure(rules)/100)*bossScale(rules.players)*(rules.ultra?2:rules.beginner?.70:1);
 const creditsAllowed=s=>!!s.trueEnd&&!s.rules.beginner&&(s.rules.clears||0)>=3;
@@ -1477,7 +1480,24 @@ const winterKit=[
  });
  return {id,name,mods,skill:parts.join(' · '),stars:id<7?1:id<17?2:3,kit:true};
 });
+function recordSpend(p,label,cost,at){
+ if(!Number.isSafeInteger(cost)||cost<=0)return;
+ p.spentTotal=(p.spentTotal||0)+cost;
+ p.spendLog=[{at,label,cost,left:p.cores},...(p.spendLog||[]).slice(0,99)];
+}
 function winterAction(p,op,now,random=Math.random){
+ const before=p?.cores;
+ const result=applyWinter(p,op,now,random);
+ if(!result.error&&p.cores<before){
+   const label=op.action==='dual'?'두 번째 장비 칸 해금':
+     op.action==='strike'?benchInfo(p,op.kind,op.id).item.name+' +'+(op.level+1)+' 강화':
+     op.action==='buyPack'?(op.kind==='pet'?'SSR 펫':'SSR 장비팩'):
+     '장비 획득 ×'+result.lot.length;
+   recordSpend(p,label,before-p.cores,now);
+ }
+ return result;
+}
+function applyWinter(p,op,now,random){
  if(!p||!Number.isSafeInteger(p.cores))return {error:'저장 상태를 확인하세요'};
  if(op&&typeof op==='object')return atelier(p,op,now);
  if(op==='claim'){
@@ -1557,32 +1577,6 @@ function atelier(p,op,now){
  if(op.action==='dual'){
    if(p.dual||p.cores<10000)return fail('이미 해금했거나 코어가 부족합니다.');
    p.cores-=10000;p.dual=true;p.winter2=null;return {opened:true};
- }
- if(op.action==='care'){
-   const prev=p.care;
-   const next=()=>{
-     const needs=[],spots=[];
-     for(let i=0;i<3;i++){
-       const last=needs.at(-1);
-       needs.push(last==null?Math.floor(Math.random()*3):(last+1+Math.floor(Math.random()*2))%3);
-       const previous=spots.at(-1)??prev?.spots?.at(-1);
-       spots.push(previous==null?Math.floor(Math.random()*6):(1-Math.floor(previous/3))*3+Math.floor(Math.random()*3));
-     }
-     return {start:now,step:0,needs,spots};
-   };
-   if(!prev){
-     if(op.start!=null)return fail('돌봄 기록을 확인하세요.');
-     p.care=next();return {started:true};
-   }
-   if(op.start!==prev.start||op.step!==prev.step)return fail('다른 창에서 돌봤어요. 새로고침하세요.');
-   if(now<prev.start+prev.step*20000)return fail('아직 다음 돌봄 시간이 아니에요.');
-   if(prev.step===3){
-     if(op.choice!==3)return fail('보상 버튼을 눌러 주세요.');
-     p.care=next();p.growth=(p.growth||0)+1;p.cores+=30;
-     return {reward:30};
-   }
-   if(prev.spots[prev.step]!==op.spot||prev.needs[prev.step]!==op.choice)return fail('말풍선과 같은 그림을 찾아 주세요.');
-   prev.step++;return {fed:true};
  }
  if(op.action==='claimWeek'){
    const q=weekLog(p,now),i=op.id;
@@ -1974,10 +1968,9 @@ function advance(b,dt,extra=false){
  if(!extra)for(const t of targets){
    if(t.burn>0||t.acid>0){
      const both=t.burn>0&&t.acid>0;
-     const before=t.hp;
+     const before=t.hp,floor=healthFloor(t,s.time);
      t.hp-=(t.id===-2?1-b.shield():1)*dt*((t.burn>0?6*(m.ember||1):0)+(t.acid>0?4*(m.toxin||1):0))*(both?2:1);
-     if(t.wind?.type==='vanish')t.hp=t.maxHp*.1;
-     if(t.stage===1)t.hp=Math.max(t.hp,t.maxHp/2);
+     if(floor)t.hp=Math.max(t.hp,floor);
      b.credit({owner:t.dotOwner},Math.min(before,before-t.hp));
      t.burn=(t.burn||0)-dt;t.acid=(t.acid||0)-dt;
    }
@@ -2053,9 +2046,8 @@ function advance(b,dt,extra=false){
        if(m.blast){
          const radius=m.gravity?80:50;
          for(const other of targets)if(other!==t&&other.hp>0&&dist(t,other)<radius){
-           const previousHP=other.hp;other.hp-=(other.id===-2?1-b.shield():1)*power*.45*m.blast*stBoost*(other.fracture>0?1.2:1);
-           if(other.wind?.type==='vanish')other.hp=other.maxHp*.1;
-           if(other.stage===1)other.hp=Math.max(other.hp,other.maxHp/2);
+           const previousHP=other.hp,floor=healthFloor(other,s.time);other.hp-=(other.id===-2?1-b.shield():1)*power*.45*m.blast*stBoost*(other.fracture>0?1.2:1);
+           if(floor)other.hp=Math.max(other.hp,floor);
            b.credit(h,Math.min(previousHP,previousHP-other.hp));
            if(m.toxin)inflict(other,'acid',5,h);
          }
@@ -2282,7 +2274,7 @@ function castHostile(b,u,target,dt){
  }
  if(u.wind){
    const w=u.wind;
-   w.left-=dt*tempo;
+   w.left=w.type==='vanish'&&u.gateUntil?u.gateUntil-s.time:w.left-dt*tempo;
    if(w.left>0)return true;
    u.wind=null;u.cool=u.boss?(u.stage===2||u.hp<u.maxHp*.45?.42:.82)/tempo:w.type==='beam'?2.2:1.45;
    if(w.cast&&royalVolley(b,u,w))return true;
@@ -2653,7 +2645,7 @@ function weather(b,dt){
    b.effects.push({kind:'burst',r:p.r,x:p.x,y:p.y,life:.27,color:'#93ffff'});
    if(p.quake){const t=s.buildings.find(v=>v.id===p.quake&&v.type!=='core');if(t)t.hp=0;}
    else{
-     for(const t of s.enemies)if(skyNear(t,p,p.r))t.hp=Math.max(t.stage===1?t.maxHp/2:0,t.hp-(p.meteor?140:70));
+     for(const t of s.enemies)if(skyNear(t,p,p.r))t.hp=Math.max(healthFloor(t,s.time),t.hp-(p.meteor?140:70));
      if(!p.meteor)for(const t of [s.hero,...(s.others||[]),...s.friends])if(t.hp>0&&skyNear(t,p,p.r)&&!(t.safe>s.time)){if(t.type==='hero')b.hurtHero(t);else t.hp-=18;}
      b.effects.push({kind:'beam',x:p.x-38,y:p.y-410,tx:p.x,ty:p.y,color:'#baffff',r:5,life:.17});
    }
@@ -2751,9 +2743,12 @@ function bossStages(b){
  const s=b.state;
  for(const u of s.enemies.concat(s.bases)){
    if(!u.finalForm||u.hp<=0)continue;
+   const pursuit=u.boss==='flux'&&s.afterMask&&s.dark==null&&(s.rules.superHard||s.rules.ultra);
    if(u.boss==='flux'&&u.stage===2&&!u.lastStand&&u.hp<=u.maxHp*.1+.001){
      u.lastStand=true;u.mask=null;u.repeatMove=null;u.dash=0;
-     u.wind={type:'vanish',time:1.38,left:1.38,len:360};
+     const duration=pursuit?5:1.38;
+     if(pursuit)u.gateUntil=s.time+duration;
+     u.wind={type:'vanish',time:duration,left:duration,len:360};
      b.floatText(u,'마지막 잔상 · 원형 탄막','#ff9367');
    }
    if(u.boss==='riders'&&u.stage===1&&!u.escort){
@@ -2769,6 +2764,7 @@ function bossStages(b){
    if(u.boss==='riders')u.locked=u.stage===1&&u.hp<=u.maxHp*.5&&s.enemies.some(v=>v.master===u.id&&v.hp>0);
    if(u.stage===2||u.hp>u.maxHp*.5)continue;
    if(u.locked)continue;
+   if(pursuit)u.gateUntil=s.time+5;
    u.stage=2;u.retreat=0;u.sweep=0;u.wind=null;u.repeatMove=null;u.mask=null;u.deckIndex=0;u.dash=0;u.cool=1.1;u.cycle=0;
    u.title=({flux:'천면인마 · 잔상의 무도',eclipse:'대식의 황제 · 검은 만찬',riders:'침묵의 해일',umbra:'적월 산양 · 핏빛 성흔',omega:'오메가 사탄 · 종언의 왕좌'})[u.boss];
    u.tint=({riders:'#59e2ff',flux:'#cf9dff',eclipse:'#ff9a47',omega:'#ffcc52',umbra:'#ff284f'})[u.boss];
@@ -3451,7 +3447,7 @@ class Battle {
         power*=1-this.shield();
       }
       if(turret&&b.boss)power*=.1;
-      const floor=b.stage===1?b.maxHp*.5:b.boss==='flux'&&b.stage===2&&!b.lastStand?b.maxHp*.1:0;
+      const floor=healthFloor(b,this.state.time);
       const dealt=Math.max(0,Math.min(b.hp-floor,power));b.hp-=dealt;
       if(!allied&&b.hp<=0&&a.type==='cleaner'&&economyTarget(b)&&!b.looted){
         b.looted=true;
@@ -3582,7 +3578,7 @@ class Battle {
   }
   bossRecovery(u,dt){
     const s=this.state;
-    if(!u.boss||u.hp<=0||u.wind?.type==='vanish'||u.stage===1&&u.hp<=u.maxHp*.5)return;
+    if(!u.boss||u.hp<=0||u.gateUntil>s.time||u.wind?.type==='vanish'||u.stage===1&&u.hp<=u.maxHp*.5)return;
     if(u.hp<(u.lastHealth??u.maxHp)-.001)u.lastWound=s.time;
     const resting=u.home&&!u.march&&distance(u,u.home)<65&&s.time-(u.lastWound??s.time)>4;
     if(u.hp<u.maxHp){
@@ -5518,7 +5514,7 @@ $('resume').onclick=()=>{if(saved)begin(saved);};
 $('menu').onclick=()=>{
   leaveRoom();
   cancelTouch();
-  if(active){countErrands(battle.state);if(battle.state.rules.coop&&battle.state.status==='playing')persist();}
+  if(active){countErrands(battle.state);if(battle.state.rules.trial||battle.state.rules.coop&&battle.state.status==='playing')persist();}
   save();active=false;paused=false;keys.clear();
   ui.place=null;ui.drag=null;ui.wallStart=null;
   $('overlay').hidden=false;
@@ -6020,6 +6016,7 @@ function update(){
       el.classList.toggle('palm',!head);
       el.textContent=(head?'P'+u.stage+' 대식의 황제'+(u.locked?' · 손 먼저':''):u.title)+' '+Math.ceil(100*u.hp/u.maxHp)+'%';
     }
+    if(u.gateUntil>s.time)el.textContent='천면인마 · 피해 차단 '+(u.gateUntil-s.time).toFixed(1)+'초 · '+Math.round(u.hp/u.maxHp*100)+'%';
     el.style.setProperty('--hp',(100*u.hp/u.maxHp)+'%');el.style.setProperty('--tint',u.tint);
     bars.append(el);
   }
@@ -6195,7 +6192,7 @@ function finish(){
   cancelTouch();
   const s=battle.state;
   if(s.rules.trial){
-    active=false;keys.clear();ui.place=null;
+    persist();active=false;keys.clear();ui.place=null;
     $('overlay').hidden=false;$('resume').disabled=!saved;
     $('headline').textContent=s.status==='won'?'방어 성공':'방어 종료';
     $('intro').textContent=summary(s);
@@ -6299,8 +6296,19 @@ for(const type of ['order','follow','stop'])$(type).onclick=()=>troopCommand(typ
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden&&active&&!online){keys.clear();cancelTouch();paused=true;save();update();}
 });
+let nextProfileSave=0;
+function playClock(now){
+ if(document.hidden||paused||battle.state.portal||battle.state.rules.lab)return;
+ const key=online?'coopMs':'soloMs';
+ profile[key]=(profile[key]||0)+Math.min(1000,Math.max(0,now-previous));
+ if((online||battle.state.rules.trial)&&now>nextProfileSave){
+   nextProfileSave=now+30000;persist();
+ }
+}
 function frame(now){
+  if(active&&online&&now-receivedAt<2500)playClock(now);
   if(active&&!online&&!paused&&!$('desk').open&&!$('gateDialog').open&&!$('contract').open&&!$('forge').open&&!guide.open&&!$('settings').open){
+    playClock(now);
     const metrics=battle.state.metrics;
     metrics.frames++;metrics.elapsed+=(now-previous)/1000;
     acc+=Math.min(.1,(now-previous)/1000)*speed;
@@ -6531,7 +6539,7 @@ function camp(){
     button.onclick=()=>{
       const next={...profile,[slot]:id};
       if(!owned){
-        next.cores-=cost;
+        next.cores-=cost;recordSpend(next,name+' 해금',cost,winterNow());
         next.owned=[...profile.owned,id];
       }
       try{
@@ -7050,7 +7058,9 @@ function unlockHatch(){
    }).finally(()=>{$('dismissForge').disabled=false});
  }else if(c.pet){
    if(profile.cores<300*c.count)return closeForge();
+   const before=profile.cores;
    const lot=Array.from({length:c.count},()=>recruit(profile));
+   recordSpend(profile,'동료 영입 ×'+c.count,before-profile.cores,winterNow());
    const result=lot.reduce((a,v)=>a.pet.stars>=v.pet.stars?a:v);
    if(c.count>1)c.lot=lot;
    const {pet,duplicate}=result;
@@ -7510,7 +7520,7 @@ async function winterRun(op){
      localStorage.setItem(saveKey,JSON.stringify({version:1,profile,state:saved}));
    }else{
      const current=JSON.parse(localStorage.getItem(saveKey))?.profile;
-     if(current&&typeof op==='object'&&['dual','care'].includes(op.action)&&(current.cores!==profile.cores||current.dual!==profile.dual||JSON.stringify(current.care)!==JSON.stringify(profile.care)))throw Error('다른 창에서 기록이 변경됐어요. 새로고침하세요.');
+     if(current&&typeof op==='object'&&op.action==='dual'&&(current.cores!==profile.cores||current.dual!==profile.dual))throw Error('다른 창에서 기록이 변경됐어요. 새로고침하세요.');
      if(current&&current.attended!==profile.attended)throw Error('다른 창의 출석 기록이 있습니다. 새로고침하세요');
      result=winterAction(profile,op,winterNow());
      if(result.error)throw Error(result.error);
@@ -7747,7 +7757,7 @@ function pillScreen(s){
 let marketBusy=false;
 $('desk').addEventListener('cancel',e=>{if(marketBusy||winterBusy)e.preventDefault()});
 $('exchange').onclick=()=>tradeDesk();
-async function tradeDesk(action='list',args={}){
+async function tradeDesk(action='list',args={},purchase=null){
  if(marketBusy||active)return;
  const owner=account,d=openDesk('개척자 거래소');
  if(!owner||owner.expired||owner.admin){
@@ -7764,6 +7774,10 @@ async function tradeDesk(action='list',args={}){
    revision=res.rev;profile=res.profile;
    localStorage.setItem(saveKey,JSON.stringify({version:1,profile,state:saved}));
    localStorage.removeItem(saveKey+'-pending');
+   if(action==='buy'&&purchase){
+     const stock=(purchase.kind==='pet'?flock:winterKit)[purchase.item];
+     recordSpend(profile,'거래소 · '+stock.name,Number(purchase.price),winterNow());persist();
+   }
    status.textContent='◆ '+profile.cores.toLocaleString()+' 코어　·　'+(action==='list'?'최근 150건 이내':'거래 반영 완료');
    deskNode(d,'button','새로고침',()=>tradeDesk());
    const stock=(kind,i)=>{const v=(kind==='pet'?flock:winterKit)[i];return (kind==='pet'?'펫 ':'장비 ')+'★'.repeat(v.stars)+' '+v.name};
@@ -7806,7 +7820,7 @@ async function tradeDesk(action='list',args={}){
      deskNode(box,'small',row.seller+(mine?' · 내 매물':''));
      deskNode(line,'strong','◆ '+row.price.toLocaleString());
      const label=mine?row.sold?'정산':'등록 취소':'구매';
-     deskNode(line,'button',label,()=>{if(confirm(title+' · '+label+'할까요?'))tradeDesk(mine?'take':'buy',{id:row.id});});
+     deskNode(line,'button',label,()=>{if(confirm(title+' · '+label+'할까요?'))tradeDesk(mine?'take':'buy',{id:row.id},row);});
    }
  }catch(e){status.textContent=e.message;deskNode(d,'button','목록 다시 확인',()=>tradeDesk());}
  finally{marketBusy=$('deskClose').disabled=false;}
@@ -7962,92 +7976,40 @@ for(const [id,pixels] of Object.entries({
  btn.classList.add('badgeIcon');btn.style.setProperty('--badge','url("'+url+'")');
 }
 
-// One round stays open until collected. Time away never banks extra rounds.
-function nurseryScene(canvas,level){
- const g=canvas.getContext('2d');
- const box=(c,...a)=>{g.fillStyle=c;g.fillRect(...a)};
- box('#192541',0,0,160,64);
- for(let i=0;i<25;i++)box('#507094',i*43%160,i*19%44,1,1);
- box('#10192d',0,43,160,21);
- for(let i=0;i<8;i++)box('#344863',i*22,49+i%3*6,19,1);
- box('#254564',9,6,35,29);box('#417698',11,8,31,25);
- for(let i=0;i<17;i++)box('#d6fbff',12+i*13%28,9+i*7%23,1,1);
- box('#13324a',26,7,2,28);box('#13324a',9,19,35,2);
- box('#795036',119,35,34,14);box('#dc9961',117,33,38,4);
- for(let i=0;i<Math.min(level,8);i++)box(['#f59383','#ffdf97','#86dfce'][i%3],121+4*i,23+i%3,3,10-i%3);
- box('#4d334e',49,48,62,9);box('#ab5461',52,50,56,5);
- g.save();g.translate(80,52);const n=1+Math.min(level-1,8)*.045;g.scale(n,n);
- const ink='#101125';
- for(const k of [-1,1]){box(ink,k*5-3,-6,7,7);box('#ffc775',k*5-2,-3,5,2);}
- box(ink,-10,-18,20,13);box('#4496a2',-8,-16,16,10);box('#7be0cd',-8,-16,3,9);
- box(ink,-12,-30,24,16);box('#ffd2a1',-10,-27,20,12);
- box('#66394a',-11,-30,22,6);box('#66394a',-10,-25,3,5);box('#66394a',1,-25,6,3);
- for(const x of [-5,4]){box(ink,x,-22,2,4);box('#f78d83',x-1,-18,4,1);}
- box('#9e4954',-1,-17,3,1);box('#fd8756',-10,-15,20,3);box('#ffd47f',5,-14,4,7);
- if(level>=2){box('#4584ba',-12,-33,24,5);box('#91ddfc',-13,-30,26,3);}
- if(level>=4)for(const x of [-7,-1,5])box('#ffda66',x,-36,3,6);
- g.restore();
+function playDuration(ms=0){
+ const n=Math.floor(ms/1000);
+ return (n>=3600?Math.floor(n/3600)+'시간 ':'')+Math.floor(n/60)%60+'분 '+n%60+'초';
 }
-$('raise').onclick=()=>{
- if(active||winterBusy)return;
- const d=atelierDesk('고아 키우기'),root=deskNode(d,'section');root.className='nursery';
- const title=deskNode(root,'strong'),scene=deskNode(root,'canvas'),bubble=deskNode(root,'div'),bar=deskNode(root,'progress'),row=deskNode(root,'div');
- scene.width=160;scene.height=64;bar.max=60;
- const words=['밥 먹기','공놀이','낮잠'],wants=['배고파!','공 던져 줘!','졸려…'];
- const buttons=words.map((label,i)=>deskNode(row,'button',label,()=>act(i)));
- const claim=deskNode(root,'button','30 ◆ 받기 · 다음 1분 시작',()=>act(3));
- const note=deskNode(root,'small','20초 간격으로 세 번 돌봐 주세요. 1분마다 직접 수령 · 자동 적립 없음');
- row.className='careBoard';
- for(const [i,btn] of buttons.entries()){
-   const pic=deskNode(btn,'canvas');pic.width=16;pic.height=13;
-   const g=pic.getContext('2d');
-   const sprites=[['    ww  ww','   w   w','    wwwwww','  wwwwwwwwww',' wwwwwwwwwwww','cccccccccccccc',' cccccccccccc','  cccccccccc','   cccccccc','    bbbbbb'],
-   ['    ooooo','  oooowwooo',' ooooowwoooo',' ooooowwoooo','wwwwwwwwwwwww','wwwwwwwwwwwww',' oooowwooooo',' oooowwooooo','  oowwooooo','    ooooo'],
-   ['   yyyy','  yyyy',' yyyy      y',' yyyy     yyy',' yyyy      y',' yyyy','  yyyy     y','  yyyyyyyyyy','   yyyyyyyy','     yyyy']];
-   sprites[i].forEach((line,y)=>[...line].forEach((v,x)=>{if(v!==' '){g.fillStyle=({w:'#fffbe5',b:'#468dc5',c:'#82e4ef',o:'#ff895d',y:'#ffda69'})[v];g.fillRect(x+1,y+1,1,1)}}));
+$('myRecord').onclick=()=>{
+ if(active||winterBusy||marketBusy)return;
+ const d=openDesk('내 계정');
+ if(loadingCloud&&!account?.expired){deskNode(d,'p','계정 동기화 중…');deskNode(d,'button','다시 확인',()=>$('myRecord').click());return;}
+ const p=profile,hero=deskNode(d,'section');hero.className='pilot';
+ const icon=deskNode(hero,'div');icon.innerHTML=portrait(p.role,1,p.skin);
+ const name=deskNode(hero,'div');
+ deskNode(name,'strong',account?.name||'손님');
+ deskNode(name,'small',(classes[p.role]?.[0]||'개척자')+' · '+(!account?'이 기기에 저장':account.expired?'다시 로그인 필요':pendingSlot||uploading?'동기화 중':'온라인 계정'));
+ deskNode(hero,'b','◆ '+p.cores.toLocaleString());
+ const grid=deskNode(d,'div');grid.className='profileGrid';
+ function field(label,value){
+   const tile=deskNode(grid,'div');deskNode(tile,'small',label);deskNode(tile,'strong',value);
  }
- let busy=false,last=-1,placed='',retry=0;
- function arrange(q){
-   const target=q.spots[q.step],need=q.needs[q.step];
-   const cells=[0,1,2,3,4,5].filter(k=>k!==target);
-   for(const [i,b] of buttons.entries()){
-     const k=i===need?target:cells.splice(Math.floor(Math.random()*cells.length),1)[0];
-     b.dataset.spot=k;b.style.gridArea=(1+Math.floor(k/3))+' / '+(1+k%3);
-   }
+ field('플레이타임',playDuration((p.soloMs||0)+(p.coopMs||0)));
+ field('누적 사용 코어','◆ '+(p.spentTotal||0).toLocaleString());
+ field('개인전',playDuration(p.soloMs));field('협동전',playDuration(p.coopMs));
+ field('노말 · 최고 해금','변이 '+(p.clears+1));field('김준혁용 · 최고 해금','변이 '+((p.easyClears||0)+1));
+ field('장비 '+(p.winterOwned?.length||0)+'종',[p.winter,p.winter2].map(id=>winterKit[id]?.name).filter(Boolean).join(' · ')||'미장착');
+ field('펫 '+(p.pets?.length||0)+'종',flock[p.pet]?.name||'미장착');
+ deskNode(d,'h3','코어 사용 내역');
+ deskNode(d,'small','업데이트 이후 기록 · 최근 100건 · 한국 시간 · 중복 반환분을 뺀 실제 사용액');
+ const list=deskNode(d,'div');list.className='coreLedger';
+ if(!p.spendLog?.length)deskNode(list,'p','아직 사용 내역이 없습니다.');
+ for(const log of p.spendLog||[]){
+   const row=deskNode(list,'div'),detail=deskNode(row,'div'),amount=deskNode(row,'div');
+   deskNode(detail,'b',log.label);deskNode(detail,'small',new Date(log.at+32400000).toISOString().slice(0,16).replace('T',' '));
+   deskNode(amount,'b','−'+log.cost.toLocaleString()+' ◆');deskNode(amount,'small','잔액 '+log.left.toLocaleString());
  }
- function paint(){
-   const q=profile.care,grown=profile.growth||0,level=1+Math.floor(grown/3);
-   if(grown!==last){
-     last=grown;nurseryScene(scene,level);
-     title.textContent='Lv.'+level+'　'+['꼬마','새싹 대원','탐험가','수호대장'][Math.min(3,level-1)]+'　♥ '+grown%3+' / 3';
-     d.querySelector('.workHead').textContent='◆ '+profile.cores.toLocaleString()+' 코어';
-   }
-   const step=q?.step||0,age=q?Math.max(0,(winterNow()-q.start)/1000):0;
-   const wait=Math.ceil(Math.max(step*20-age,(retry-winterNow())/1000));
-   if(q&&step<3&&placed!==q.start+'/'+step){placed=q.start+'/'+step;arrange(q);}
-   claim.style.marginLeft=step===3?(q.start%2?'auto':'0'):'auto';
-   claim.style.marginRight=step===3?(q.start%2?'0':'auto'):'auto';
-   bar.value=Math.min(60,age);
-   bubble.textContent=busy?'기록 중…':!q?'첫 돌봄을 시작해 주세요':wait>0?(step===3?'보상까지 ':'다음 돌봄까지 ')+wait+'초':step===3?'오늘도 고마워!':(step+1)+'/3　'+wants[q.needs[step]];
-   row.hidden=!q||step===3;
-   for(const b of buttons)b.disabled=busy||wait>0;
-   claim.hidden=!!q&&step!==3;claim.disabled=busy||wait>0;
-   claim.textContent=q?'30 ◆ 받기 · 다음 1분 시작':'돌봄 시작';
- }
- async function act(choice){
-   if(busy||winterBusy)return;
-   const q=profile.care;
-   if(q&&q.step<3&&choice!==q.needs[q.step]){retry=winterNow()+1800;paint();note.textContent='다시 골라 줘!　'+wants[q.needs[q.step]];return;}
-   busy=true;root.inert=$('deskClose').disabled=true;paint();
-   try{
-     if(account&&!revision&&!pendingSlot&&!uploading&&!loadingCloud)persist();
-     const r=await winterRun({action:'care',start:q?.start,step:q?.step,choice,spot:Number(buttons[choice]?.dataset.spot??-1)});
-     note.textContent=!r?$('winterStatus').textContent:r.reward?'♥ 성장 +1　◆ +30 코어 지급 완료':r.fed?'잘했어!　돌봄 '+profile.care.step+' / 3':'말풍선에 맞춰 버튼을 눌러 줘!';
-     if(r)scene.animate([{transform:'translateY(-5px)'},{transform:'none'}],{duration:300});
-   }finally{busy=false;root.inert=$('deskClose').disabled=false;paint();}
- }
- paint();const clock=setInterval(paint,250);
- $('desk').addEventListener('close',()=>clearInterval(clock),{once:true});
+ deskNode(d,'small','플레이타임은 업데이트 이후부터 집계합니다. 로비·일시정지·실험실·백그라운드 시간은 제외됩니다.');
 };
 
 </script><dialog id="desk"><header><h2 id="deskTitle"></h2><button id="deskClose">닫기</button></header><div id="deskBody"></div></dialog></body></html>

@@ -1,4 +1,4 @@
-import {mutationPressure,bossTempo,index,loadouts,equipped} from './data.js';
+import {healthFloor,mutationPressure,bossTempo,index,loadouts,equipped} from './data.js';
 const tau=2*Math.PI;
 const disables=['freeze','root','stun','fear','charm'];
 export function slowFactor(t){
@@ -336,10 +336,9 @@ export function advance(b,dt,extra=false){
  if(!extra)for(const t of targets){
    if(t.burn>0||t.acid>0){
      const both=t.burn>0&&t.acid>0;
-     const before=t.hp;
+     const before=t.hp,floor=healthFloor(t,s.time);
      t.hp-=(t.id===-2?1-b.shield():1)*dt*((t.burn>0?6*(m.ember||1):0)+(t.acid>0?4*(m.toxin||1):0))*(both?2:1);
-     if(t.wind?.type==='vanish')t.hp=t.maxHp*.1;
-     if(t.stage===1)t.hp=Math.max(t.hp,t.maxHp/2);
+     if(floor)t.hp=Math.max(t.hp,floor);
      b.credit({owner:t.dotOwner},Math.min(before,before-t.hp));
      t.burn=(t.burn||0)-dt;t.acid=(t.acid||0)-dt;
    }
@@ -415,9 +414,8 @@ export function advance(b,dt,extra=false){
        if(m.blast){
          const radius=m.gravity?80:50;
          for(const other of targets)if(other!==t&&other.hp>0&&dist(t,other)<radius){
-           const previousHP=other.hp;other.hp-=(other.id===-2?1-b.shield():1)*power*.45*m.blast*stBoost*(other.fracture>0?1.2:1);
-           if(other.wind?.type==='vanish')other.hp=other.maxHp*.1;
-           if(other.stage===1)other.hp=Math.max(other.hp,other.maxHp/2);
+           const previousHP=other.hp,floor=healthFloor(other,s.time);other.hp-=(other.id===-2?1-b.shield():1)*power*.45*m.blast*stBoost*(other.fracture>0?1.2:1);
+           if(floor)other.hp=Math.max(other.hp,floor);
            b.credit(h,Math.min(previousHP,previousHP-other.hp));
            if(m.toxin)inflict(other,'acid',5,h);
          }
@@ -644,7 +642,7 @@ function castHostile(b,u,target,dt){
  }
  if(u.wind){
    const w=u.wind;
-   w.left-=dt*tempo;
+   w.left=w.type==='vanish'&&u.gateUntil?u.gateUntil-s.time:w.left-dt*tempo;
    if(w.left>0)return true;
    u.wind=null;u.cool=u.boss?(u.stage===2||u.hp<u.maxHp*.45?.42:.82)/tempo:w.type==='beam'?2.2:1.45;
    if(w.cast&&royalVolley(b,u,w))return true;

@@ -2,7 +2,7 @@ import {winterKit,assistWing} from './wing.js';
 import {crownBoss,throneStep,weather,siege,invasion,crossGate,nightSiege,bossStages} from './frontier.js';
 import {localTargets,inflict,slowFactor,shards,advance,manualWeapons,volley,hostile,enemyFire} from './combat.js';
 import {nextStep} from './routes.js';
-import {signatures,marchWave,citadelTiles,pactStats,curses,relics,loadouts,equipped,expansion,training,frontCount,arsenal,size,width,height,index,inMap,terrainAt,generateMap,buildings,tiles,modules,resources,combos,troops,dimensions,wildMap} from './data.js';
+import {healthFloor,signatures,marchWave,citadelTiles,pactStats,curses,relics,loadouts,equipped,expansion,training,frontCount,arsenal,size,width,height,index,inMap,terrainAt,generateMap,buildings,tiles,modules,resources,combos,troops,dimensions,wildMap} from './data.js';
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const cell=(value)=>Math.floor(value/size);
 const center=(value)=>value*size+size/2;
@@ -672,7 +672,7 @@ export class Battle {
         power*=1-this.shield();
       }
       if(turret&&b.boss)power*=.1;
-      const floor=b.stage===1?b.maxHp*.5:b.boss==='flux'&&b.stage===2&&!b.lastStand?b.maxHp*.1:0;
+      const floor=healthFloor(b,this.state.time);
       const dealt=Math.max(0,Math.min(b.hp-floor,power));b.hp-=dealt;
       if(!allied&&b.hp<=0&&a.type==='cleaner'&&economyTarget(b)&&!b.looted){
         b.looted=true;
@@ -803,7 +803,7 @@ export class Battle {
   }
   bossRecovery(u,dt){
     const s=this.state;
-    if(!u.boss||u.hp<=0||u.wind?.type==='vanish'||u.stage===1&&u.hp<=u.maxHp*.5)return;
+    if(!u.boss||u.hp<=0||u.gateUntil>s.time||u.wind?.type==='vanish'||u.stage===1&&u.hp<=u.maxHp*.5)return;
     if(u.hp<(u.lastHealth??u.maxHp)-.001)u.lastWound=s.time;
     const resting=u.home&&!u.march&&distance(u,u.home)<65&&s.time-(u.lastWound??s.time)>4;
     if(u.hp<u.maxHp){
