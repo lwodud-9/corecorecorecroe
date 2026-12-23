@@ -499,7 +499,7 @@ export class Battle {
       if(kit)for(const k in kit.mods)stats[k]*=1+kit.mods[k]*(power||100)/10000;
     }
     if(!this.state.rules.trial)fieldStats(stats,h);
-    if(m.steelEdge)stats.rate*=.8;
+    if(m.steelEdge){stats.rate*=.5;stats.range=.6*Math.min(118,54+stats.range*.16);}
     return stats;
   }
   reach(b){
@@ -733,12 +733,12 @@ export class Battle {
       hero.cool=blade?1/st.rate:.1;
       hero.arcUntil=s.time+(blade?.17:.115);
       hero.blade=blade;hero.hot=!!m.furnaceJet;
-      hero.arcRange=blade?Math.min(118,54+st.range*.16):Math.min(190,98+st.range*.18);
+      hero.arcRange=blade?st.range:Math.min(190,98+st.range*.18);
       const count=(m.doubleShot||0)+2*(m.tripleShot||0)+3*(m.quadShot||0);
       const power=st.damage*(1+.18*count+.16*(m.ruby||0))*
         (blade?1.67+.21*(m.steelEdge-1)+.3*(m.furnaceJet||0):st.rate*(.163+.02*(m.furnaceJet-1)));
       for(const group of [s.enemies,s.bases])for(const t of group){
-        if(t.hp<=0||distance(hero,t)>hero.arcRange+8)continue;
+        if(t.hp<=0||distance(hero,t)>hero.arcRange+(blade?4.8:8))continue;
         if(Math.cos(Math.atan2(t.y-hero.y,t.x-hero.x)-hero.aim)>=(blade?.38:.87))this.damage(hero,t,power,true,'impact');
       }
       return;

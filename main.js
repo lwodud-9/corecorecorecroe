@@ -3001,7 +3001,7 @@ function forgeTabs(d,k){stationTabs(d,k,{forge:'보관 · 강화',trait:'펫 진
 function snowDay(){
  const d=atelierDesk('성야의 선물　·　12.31까지');
  const now=winterNow(),today=profile.festivalDay>=koreaDay(now);
- const panel=deskNode(d,'div');panel.className='snowBox';
+ const panel=deskNode(d,'div');panel.className='festivalPanel';
  const mount=deskNode(panel,'section');mount.className='snowMount';const ring=deskNode(mount,'div');ring.className='snowWheel';
  const legend=deskNode(panel,'div');
  const colors=['#286464','#a05473','#345b97','#8466b8','#a64056','#ad682e','#eaca61'];

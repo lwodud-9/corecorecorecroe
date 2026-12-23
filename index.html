@@ -741,13 +741,13 @@ body #desk header{display:flex;justify-content:space-between;align-items:center;
 .stationCard b{color:var(--gem)}.stationCard b::before{content:"◆ ";text-shadow:0 0 10px var(--gem)}
 #desk .stationCard button{margin-left:auto}
 #lobbyExtras #xmasDay{color:#fff0b5;background:linear-gradient(120deg,#90233e,#462037);border-color:#fcba73}
-.snowBox{display:flex;align-items:center;justify-content:space-evenly;gap:22px;flex-wrap:wrap;background:radial-gradient(ellipse at top,#263957,#101320);padding:25px 10px;border:1px solid #596585}
+.festivalPanel{display:flex;align-items:center;justify-content:space-evenly;gap:22px;flex-wrap:wrap;background:radial-gradient(ellipse at top,#263957,#101320);padding:25px 10px;border:1px solid #596585}
 .snowWheel{position:relative;width:208px;height:208px;box-sizing:border-box;border-radius:50%;border:5px double #ffdf93;box-shadow:0 0 21px #edae4766}
 .snowWheel b{position:absolute;top:50%;left:50%;margin:-12px;text-align:center;width:24px;line-height:24px;text-shadow:1px 2px #172336;color:white}
 .snowWheel:after{content:"✦";position:absolute;inset:34%;border:3px solid #ffdb91;border-radius:50%;display:grid;place-items:center;color:#ffe39f;font-size:32px;background:#132335}
-.snowBox>section+div>div{display:flex;justify-content:space-between;gap:14px;padding:3px 9px;margin-bottom:3px;background:#151f2e}
-.snowBox strong{color:#ffdf94}
-.snowBox:has(.snowWheel){position:relative}
+.festivalPanel>section+div>div{display:flex;justify-content:space-between;gap:14px;padding:3px 9px;margin-bottom:3px;background:#151f2e}
+.festivalPanel strong{color:#ffdf94}
+.festivalPanel:has(.snowWheel){position:relative}
 .snowWheel{outline:3px solid #916340}
 .snowMount{position:relative}.snowMount:after{content:"▼";color:#fff0b2;position:absolute;top:-20px;left:50%;transform:translateX(-50%);font-size:23px;text-shadow:0 2px #321}
 </style></head>
@@ -975,7 +975,7 @@ function wallPath(from,to){
 
 const expansion={
  furnaceJet:['B','화염방사기','부채꼴 연속 화염. 연료 4초 사용 후 2초 재장전. 검과 결합하면 화염 베기.','081a3a7e5e3c18'],
- steelEdge:['B','근접 검','공속 −20% · 대상당 최대 700 피해. 다중탄은 위력, 사거리는 검 길이로 변환. 나머지 원거리 발사 무효.','03060c58902840'],
+ steelEdge:['B','근접 검','공속 −50% · 베기 거리 −40% · 대상당 최대 700 피해. 다중탄은 위력, 사거리는 검 길이로 변환. 나머지 원거리 발사 무효.','03060c58902840'],
  loom:['B','무지개 베틀','나선으로 교차하는 색실 탄 2발. 파동과 만나면 4발.','81422418244281'],
  sickle:['A','달을 베는 낫','2회마다 다중 관통 초승달. 귀환 장치와 결합하면 매번 발사.','1c3060c060301c'],
  relay:['B','궤도 송신기','세 번째 공격마다 가장 가까운 표적에 광선. 연쇄 시 두 번째 표적도 조준.','1866a55a18183c'],
@@ -3444,7 +3444,7 @@ class Battle {
       if(kit)for(const k in kit.mods)stats[k]*=1+kit.mods[k]*(power||100)/10000;
     }
     if(!this.state.rules.trial)fieldStats(stats,h);
-    if(m.steelEdge)stats.rate*=.8;
+    if(m.steelEdge){stats.rate*=.5;stats.range=.6*Math.min(118,54+stats.range*.16);}
     return stats;
   }
   reach(b){
@@ -3678,12 +3678,12 @@ class Battle {
       hero.cool=blade?1/st.rate:.1;
       hero.arcUntil=s.time+(blade?.17:.115);
       hero.blade=blade;hero.hot=!!m.furnaceJet;
-      hero.arcRange=blade?Math.min(118,54+st.range*.16):Math.min(190,98+st.range*.18);
+      hero.arcRange=blade?st.range:Math.min(190,98+st.range*.18);
       const count=(m.doubleShot||0)+2*(m.tripleShot||0)+3*(m.quadShot||0);
       const power=st.damage*(1+.18*count+.16*(m.ruby||0))*
         (blade?1.67+.21*(m.steelEdge-1)+.3*(m.furnaceJet||0):st.rate*(.163+.02*(m.furnaceJet-1)));
       for(const group of [s.enemies,s.bases])for(const t of group){
-        if(t.hp<=0||distance(hero,t)>hero.arcRange+8)continue;
+        if(t.hp<=0||distance(hero,t)>hero.arcRange+(blade?4.8:8))continue;
         if(Math.cos(Math.atan2(t.y-hero.y,t.x-hero.x)-hero.aim)>=(blade?.38:.87))this.damage(hero,t,power,true,'impact');
       }
       return;
@@ -8548,7 +8548,7 @@ function forgeTabs(d,k){stationTabs(d,k,{forge:'보관 · 강화',trait:'펫 진
 function snowDay(){
  const d=atelierDesk('성야의 선물　·　12.31까지');
  const now=winterNow(),today=profile.festivalDay>=koreaDay(now);
- const panel=deskNode(d,'div');panel.className='snowBox';
+ const panel=deskNode(d,'div');panel.className='festivalPanel';
  const mount=deskNode(panel,'section');mount.className='snowMount';const ring=deskNode(mount,'div');ring.className='snowWheel';
  const legend=deskNode(panel,'div');
  const colors=['#286464','#a05473','#345b97','#8466b8','#a64056','#ad682e','#eaca61'];

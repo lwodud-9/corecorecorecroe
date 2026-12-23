@@ -739,12 +739,12 @@ body #desk header{display:flex;justify-content:space-between;align-items:center;
 .stationCard b{color:var(--gem)}.stationCard b::before{content:"◆ ";text-shadow:0 0 10px var(--gem)}
 #desk .stationCard button{margin-left:auto}
 #lobbyExtras #xmasDay{color:#fff0b5;background:linear-gradient(120deg,#90233e,#462037);border-color:#fcba73}
-.snowBox{display:flex;align-items:center;justify-content:space-evenly;gap:22px;flex-wrap:wrap;background:radial-gradient(ellipse at top,#263957,#101320);padding:25px 10px;border:1px solid #596585}
+.festivalPanel{display:flex;align-items:center;justify-content:space-evenly;gap:22px;flex-wrap:wrap;background:radial-gradient(ellipse at top,#263957,#101320);padding:25px 10px;border:1px solid #596585}
 .snowWheel{position:relative;width:208px;height:208px;box-sizing:border-box;border-radius:50%;border:5px double #ffdf93;box-shadow:0 0 21px #edae4766}
 .snowWheel b{position:absolute;top:50%;left:50%;margin:-12px;text-align:center;width:24px;line-height:24px;text-shadow:1px 2px #172336;color:white}
 .snowWheel:after{content:"✦";position:absolute;inset:34%;border:3px solid #ffdb91;border-radius:50%;display:grid;place-items:center;color:#ffe39f;font-size:32px;background:#132335}
-.snowBox>section+div>div{display:flex;justify-content:space-between;gap:14px;padding:3px 9px;margin-bottom:3px;background:#151f2e}
-.snowBox strong{color:#ffdf94}
-.snowBox:has(.snowWheel){position:relative}
+.festivalPanel>section+div>div{display:flex;justify-content:space-between;gap:14px;padding:3px 9px;margin-bottom:3px;background:#151f2e}
+.festivalPanel strong{color:#ffdf94}
+.festivalPanel:has(.snowWheel){position:relative}
 .snowWheel{outline:3px solid #916340}
 .snowMount{position:relative}.snowMount:after{content:"▼";color:#fff0b2;position:absolute;top:-20px;left:50%;transform:translateX(-50%);font-size:23px;text-shadow:0 2px #321}

@@ -17,5 +17,6 @@ for(let i=0;i<100;i++){
 }
 assert.deepEqual(counts,[50,3,30,2,2,12,1]);
 const b=new Battle(),s=b.state;
-const rate=b.stats().rate;s.items={steelEdge:1,crown:10};assert.equal(b.stats().rate,rate*.8);
+const rate=b.stats().rate;s.items={steelEdge:1,crown:10};assert.equal(b.stats().rate,rate*.5);
 const t={type:'heavy',hp:2000,maxHp:2000,id:12};b.damage(s.hero,t,1600,true,'impact');assert.equal(t.hp,1300);
+assert.equal(b.stats().range,.6*(54+210*.16));
