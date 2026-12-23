@@ -12,7 +12,7 @@ for(let i=0;i<100;i++){
  if(a.index===6){
    winterAction(p,{action:'station',group:'weapon',id:'noel'},time);
    const b=new Battle(null,outfit(p));assert.equal(b.stats().damage,23);
-   assert.equal(b.state.rewards[0].id,'coronaArc');
+   assert.equal(b.state.rewards[0].id,'snowbell');
  }
 }
 assert.deepEqual(counts,[50,3,30,2,2,12,1]);

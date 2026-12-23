@@ -748,3 +748,14 @@ body #desk header{display:flex;justify-content:space-between;align-items:center;
 .festivalPanel:has(.snowWheel){position:relative}
 .snowWheel{outline:3px solid #916340}
 .snowMount{position:relative}.snowMount:after{content:"▼";color:#fff0b2;position:absolute;top:-20px;left:50%;transform:translateX(-50%);font-size:23px;text-shadow:0 2px #321}
+.noelCard{display:flex;gap:18px;align-items:center;padding:16px;margin:12px 0;background:linear-gradient(110deg,#472438,#162c39);border:1px solid #cd9e55;color:#fff1cb}
+.noelCard canvas{width:72px;height:72px;image-rendering:pixelated;filter:drop-shadow(0 0 12px #ffbc5666)}
+.noelCard b{color:#ffd869;font-size:18px}
+.practiceCards,.teamRows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));gap:7px}
+.practiceCards{max-height:38vh;overflow:auto;padding:5px;background:#0c151f}
+#desk .practiceCards button{display:grid;grid-template-columns:38px 1fr;text-align:left;align-items:center;padding:12px 8px;gap:5px;background:linear-gradient(110deg,#203247,#132232);border:1px solid #465c73;border-left:3px solid var(--tier,#92b2bd)}
+.practiceCards [data-grade=C]{--tier:#72eabf}.practiceCards [data-grade=B]{--tier:#bb97ff}.practiceCards [data-grade=A]{--tier:#ffce61}
+.practiceCards b,.practiceCards .glyph{color:var(--tier,#bfccd8)}.practiceCards .glyph{grid-row:span 2;transform:scale(1.45);margin-left:7px}
+.practiceCards small,.noelCard small{color:#c0d4e0;line-height:1.45}
+#desk .practiceCards button:hover{border-color:#fff2c2}
+.teamRows section{padding:10px;background:#13273c;border-top:3px solid #52dcff}.teamRows section+section{background:#341e2a;border-color:#ff657a}.teamRows b{display:block}

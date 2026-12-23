@@ -1,9 +1,9 @@
 import {winterKit,assistWing} from './wing.js';
-import {crownBoss,throneStep,weather,siege,invasion,crossGate,nightSiege,bossStages} from './frontier.js';
+import {monarchs,crownBoss,throneStep,weather,siege,invasion,crossGate,nightSiege,bossStages} from './frontier.js';
 import {fieldStats,starterMods} from './outpost.js';
 import {localTargets,inflict,slowFactor,shards,advance,manualWeapons,volley,hostile,enemyFire} from './combat.js';
 import {nextStep} from './routes.js';
-import {healthFloor,signatures,marchWave,citadelTiles,pactStats,curses,relics,loadouts,equipped,expansion,training,frontCount,arsenal,size,width,height,index,inMap,terrainAt,generateMap,buildings,tiles,modules,resources,combos,troops,dimensions,wildMap} from './data.js';
+import {focusTrees,healthFloor,signatures,marchWave,citadelTiles,pactStats,curses,relics,loadouts,equipped,expansion,training,frontCount,arsenal,size,width,height,index,inMap,terrainAt,generateMap,buildings,tiles,modules,resources,combos,troops,dimensions,wildMap} from './data.js';
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const cell=(value)=>Math.floor(value/size);
 const center=(value)=>value*size+size/2;
@@ -77,7 +77,7 @@ export class Battle {
     const s=this.state;
     s.rules??=options;
     // Legacy runs retain their already acquired lance and class skill.
-    if(saved&&s.hero.role==='pioneer'&&!s.items.riftMaker)s.items.riftMaker=1;
+    if(saved&&!s.hero.focus&&s.hero.role==='pioneer'&&!s.items.riftMaker)s.items.riftMaker=1;
     if(s.rules.beginner||s.rules.trial){s.rules.ultra=false;s.rules.superHard=false;}
     else if(s.rules.ultra)s.rules.superHard=false;
     if(!saved&&!options.trial&&options.clears>=2){
@@ -426,6 +426,7 @@ export class Battle {
     return Object.keys(modules).filter(k=>s.rules.trial?!expansion[k]:unlocked||!modules[k].abyss);
   }
   reward(reason){
+    if(this.state.hero.focus&&!this.state.others?.some(h=>!h.focus))return;
     const s=this.state;
     const roll=this.random();
     const tier=roll<.05?'A':roll<.13?'B':roll<.42?'C':'D';
@@ -435,12 +436,19 @@ export class Battle {
     s.caches.push({id,reason,x:origin.x,y:origin.y});
   }
   cache(){
+    if(this.state.hero.focus||this.state.hero.pendingFocus)return null;
     return this.state.caches.find(c=>distance(c,this.state.hero)<60);
   }
   takeItem(cache){
     const s=this.state,id=cache.id;
     if(s.caches.includes(cache))s.caches.splice(s.caches.indexOf(cache),1);
-    if(id==='heart'){s.hero.maxHp+=40;if(s.hero.hp>0)s.hero.hp+=40;capHearts(s.hero);}
+    if(Object.hasOwn(focusTrees,id)){
+      if(s.hero.focus||s.hero.pendingFocus)return '이미 전용무기를 선택 중입니다';
+      s.hero.pendingFocus=id;return '장착 여부를 선택하세요';
+    }
+    if(s.hero.focus&&signatures[id]?.tree!==s.hero.focus)return '전용 모듈만 사용할 수 있습니다';
+    if(signatures[id]?.tree&&signatures[id].tree!==s.hero.focus)return '먼저 해당 무기를 장착하세요';
+    if(id==='heart'){s.hero.heartBonus=(s.hero.heartBonus||0)+Math.min(40,heartLimit-s.hero.maxHp);s.hero.maxHp+=40;if(s.hero.hp>0)s.hero.hp+=40;capHearts(s.hero);}
     s.items[id]=(s.items[id]??0)+1;
     const completed=loadouts.filter(([, ,ids])=>ids.includes(id)&&s.items[id]===1&&equipped(s.items,ids));
     s.rewards.push({id,reason:cache.reason,formed:completed.map(v=>v[1]).join(' · ')});
@@ -469,10 +477,12 @@ export class Battle {
     s.market={wave:s.wave,x:base.x+26,y:base.y-19,offers};
   }
   trading(){
+    if(this.state.hero.focus)return false;
     const s=this.state;
     return !!(s.wave<=70&&s.market&&s.market.wave===s.wave&&s.status==='playing'&&s.time<s.next&&s.restUntil>s.time);
   }
   purchase(wave,slot){
+    if(this.state.hero.focus||this.state.hero.pendingFocus)return '전용 무장 선택 중에는 일반 모듈을 구매할 수 없습니다';
     const s=this.state;
     if(!this.trading()||s.wave!==wave||!Number.isInteger(slot))return '상인이 떠났습니다';
     const offer=s.market.offers[slot];
@@ -499,7 +509,7 @@ export class Battle {
     }
     if(!this.state.rules.trial)fieldStats(stats,h);
     if(m.amberSlug&&!m.steelEdge&&!m.furnaceJet)stats.rate*=.75;
-    if(m.steelEdge){stats.rate*=.5;stats.range=.6*Math.min(118,54+stats.range*.16);}
+    if(m.steelEdge){stats.rate*=.5*(1+.25*(m.edgeGrip||0));stats.range=.6*Math.min(118,54+stats.range*.16)+16*(m.edgeReach||0);stats.speed*=1+.12*(m.edgeBoot||0);}
     return stats;
   }
   reach(b){
@@ -644,6 +654,7 @@ export class Battle {
   }
   share(n){return this.state.rules.coop?n/(1+(this.state.others?.length||0)):n;}
   fabricate(){
+    if(this.state.hero.focus||this.state.hero.pendingFocus)return '전용 무장 선택 중에는 일반 모듈을 구매할 수 없습니다';
     const s=this.state;
     if(s.status!=='playing'||s.rules.trial||s.hero.hp<=0||s.ore<10000)return '광물 10,000과 생존한 개척자가 필요합니다';
     const r=this.random(),tier=r<.58?'D':r<.87?'C':r<.95?'B':'A';
@@ -726,20 +737,23 @@ export class Battle {
       const blade=!!m.steelEdge,st=this.stats();
       if(!blade){
         if(hero.reload>s.time+1e-7)return;
-        hero.fuel=(hero.fuel||4)-dt;
-        if(hero.fuel<1e-7){hero.fuel=0;hero.reload=s.time+2;}
+        hero.tankSize=4+(m.jetTank||0);hero.reloadSpan=2*.8**(m.jetCool||0);
+        hero.fuel=(hero.fuel||hero.tankSize)-dt;
+        if(hero.fuel<1e-7){hero.fuel=0;hero.reload=s.time+hero.reloadSpan;}
       }
       if(hero.cool>1e-7)return;
       hero.cool=blade?1/st.rate:.1;
-      hero.arcUntil=s.time+(blade?.17:.115);
+      if(blade)hero.swing=-(hero.swing||1);
+      hero.arcUntil=s.time+(blade?.23:.115);
       hero.blade=blade;hero.hot=!!m.furnaceJet;
-      hero.arcRange=blade?st.range:Math.min(190,98+st.range*.18);
+      hero.arcRange=blade?st.range:Math.min(190,98+st.range*.18)+28*(m.jetReach||0);
+      hero.arcWidth=Math.min(Math.PI,blade?1.18+Math.PI/12*(m.edgeFan||0):.516+Math.PI/18*(m.jetFan||0));
       const count=(m.doubleShot||0)+2*(m.tripleShot||0)+3*(m.quadShot||0);
       const power=st.damage*(1+.18*count+.16*(m.ruby||0))*
         (blade?1.67+.21*(m.steelEdge-1)+.3*(m.furnaceJet||0):st.rate*(.163+.02*(m.furnaceJet-1)));
       for(const group of [s.enemies,s.bases])for(const t of group){
         if(t.hp<=0||distance(hero,t)>hero.arcRange+(blade?4.8:8))continue;
-        if(Math.cos(Math.atan2(t.y-hero.y,t.x-hero.x)-hero.aim)>=(blade?.38:.87))this.damage(hero,t,power,true,'impact');
+        if(Math.cos(Math.atan2(t.y-hero.y,t.x-hero.x)-hero.aim)>=Math.cos(hero.arcWidth))this.damage(hero,t,power*(1+.35*(m.edgeHone||0)+.28*(m.jetHeat||0)),true,'impact');
       }
       return;
     }
@@ -771,20 +785,39 @@ export class Battle {
     const posts=this.state.bases.filter(v=>v.type==='outpost'&&v.hp>0).length;
     return .15*Math.min(4,posts)+.036*Math.max(0,posts-4);
   }
+  focusRewards(){
+    const s=this.state,h=s.hero;
+    const pool=Object.keys(focusTrees[h.focus]);
+    while(h.focusCount<Math.floor(s.wave/5)){
+      h.focusCount++;
+      this.takeItem({id:pool[Math.floor(this.random()*pool.length)],reason:h.focusCount*5+'차 전용 보급'});
+    }
+  }
   offerCurse(){
     const h=this.state.hero;
-    if(h.curse||h.hp<=0)return;
+    if(h.focus||h.curse||h.hp<=0)return;
     const pool=Object.keys(curses).filter(k=>!this.state.items[k]);
     if(pool.length)h.curse=pool[Math.floor(this.random()*pool.length)];
   }
   decideCurse(id,yes){
     const h=this.state.hero;
+    if(id&&id===h.pendingFocus&&h.hp>0&&Object.hasOwn(focusTrees,id)){
+      delete h.pendingFocus;
+      if(!yes)return;
+      const s=this.state;
+      delete h.curse;delete h.cursor;delete h.heartBonus;this.shots.length=0;
+      if(s.items.heart){h.maxHp=Math.max(20,h.maxHp-(h.heartBonus??40*s.items.heart));h.hp=Math.min(h.maxHp,h.hp);}
+      for(const k of Object.keys(s.items))delete s.items[k];
+      h.focus=id;h.focusCount=0;s.items[id]=1;s.rewards.length=0;
+      s.rewards.push({id,reason:'전용 무장',formed:''});this.focusRewards();return;
+    }
     if(!id||id!==h.curse||h.hp<=0||!Object.hasOwn(curses,id))return;
     delete h.curse;
     if(yes)this.takeItem({id,reason:'저주 계약'});
   }
   waveItem(){
     const s=this.state;
+    if(s.hero.focus)return this.focusRewards();
     if(!s.rules.trial&&s.wave>0&&s.wave%5===0)this.offerCurse();
     if(!s.wave||s.wave%3)return;
     const roll=s.rules.trial?((s.wave*77+13)%101)/101:this.random();
@@ -1075,15 +1108,31 @@ export class Battle {
     if(!s.rules.practice)return;
     s.enemies=[];s.bolts=[];this.effects=[];this.shots=[];delete s.arena;
   }
-  startArena(left,right,count){
+  startArena(left,right,count,known={}){
     const s=this.state;
-    if(!s.rules.practice||![1,3,5].includes(count)||![left,right].every(id=>['raider','heavy','runner','caster','sniperBot','gyro','boneBlade','boneThrow'].includes(id)))return false;
+    if(!s.rules.practice)return false;
+    const teams=[left,right].map(v=>Array.isArray(v)?v:[{id:v,count}]);
+    const normal=['raider','heavy','runner','caster','sniperBot','gyro','boneBlade','boneThrow'];
+    for(const team of teams){
+      if(!team.length||team.some(({id,count:n})=>!Number.isInteger(n)||n<1||
+        !(normal.includes(id)||Object.hasOwn(monarchs,id)&&known['@'+id]))||team.reduce((n,v)=>n+v.count,0)>100)return false;
+    }
     this.clearPractice();
-    const x=clamp(s.hero.x,180,width*size-180),y=clamp(s.hero.y,120,height*size-120);
-    for(const side of [0,1])for(let i=0;i<count;i++){
-      const px=x+(side?120:-120),py=y+(i-(count-1)/2)*35;
-      if(!this.spawn({x:px,y:py},'enemies',side?right:left)){this.clearPractice();return false;}
-      Object.assign(s.enemies.at(-1),{side,x:px,y:py});
+    const x=clamp(s.hero.x,330,width*size-330),y=clamp(s.hero.y,190,height*size-190);
+    s.hero.x=x;s.hero.y=y;
+    for(const side of [0,1]){
+      const roster=teams[side].flatMap(v=>Array(v.count).fill(v.id)),rows=Math.min(12,Math.ceil(Math.sqrt(roster.length*1.5)));
+      for(const [i,id] of roster.entries()){
+        const px=x+(side?1:-1)*(100+Math.floor(i/rows)*26),py=y+(i%rows-(rows-1)/2)*28;
+        const boss=Object.hasOwn(monarchs,id);
+        if(!this.spawn({x:px,y:py},'enemies',boss?'heavy':id)){this.clearPractice();return false;}
+        const u=s.enemies.at(-1);
+        if(boss){
+          crownBoss(s,u,['flux','riders','umbra','eclipse','omega'].includes(id),id);
+          u.range=205;u.speed=54;u.power*=u.finalForm?12:3;
+        }
+        Object.assign(u,{side,x:px,y:py});
+      }
     }
     s.arena={result:''};return true;
   }
@@ -1099,10 +1148,18 @@ export class Battle {
           const f=Math.min(d-u.range,u.speed*dt)/d;
           u.x+=(v.x-u.x)*f;u.y+=(v.y-u.y)*f;
         }else if(u.cool<=0){
-          hits.push([u,v]);u.cool=u.range>60?1.25:.85;
+          if(u.boss&&++u.cycle%3===0){
+            this.effects.push({kind:'burst',x:v.x,y:v.y,r:82,life:.32,color:u.tint});
+            for(const t of s.enemies)if(t.side!==u.side&&distance(t,v)<82)hits.push([u,t]);
+          }else hits.push([u,v]);
+          u.cool=u.range>60?1.25:.85;
         }
       }
-      for(const [u,v] of hits)this.damage(u,v,u.power,false,'impact');
+      for(const [u,v] of hits){
+        if(u.boss)this.effects.push({kind:'beam',x:u.x,y:u.y,tx:v.x,ty:v.y,r:5,life:.17,color:u.tint});
+        this.damage(u,v,u.power,false,'impact');
+        if(v.finalForm&&v.hp<=v.maxHp*.5&&v.stage===1){v.stage=2;v.lastStand=true;v.power*=1.35;}
+      }
       s.enemies=s.enemies.filter(v=>v.hp>0);
       if(new Set(s.enemies.map(u=>u.side)).size<2)s.arena.result=s.enemies.length?(s.enemies[0].side?'홍팀':'청팀')+' 승리':'무승부';
     }

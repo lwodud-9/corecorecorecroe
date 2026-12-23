@@ -114,8 +114,8 @@ export function wallPath(from,to){
 }
 
 export const expansion={
- furnaceJet:['B','화염방사기','부채꼴 연속 화염. 연료 4초 사용 후 2초 재장전. 검과 결합하면 화염 베기.','081a3a7e5e3c18'],
- steelEdge:['B','근접 검','공속 −50% · 베기 거리 −40% · 대상당 최대 700 피해. 다중탄은 위력, 사거리는 검 길이로 변환. 나머지 원거리 발사 무효.','03060c58902840'],
+ furnaceJet:['B','화염방사기','부채꼴 연속 화염. 연료 4초 사용 후 2초 재장전. 장착 시 화염 전용으로 전환.','081a3a7e5e3c18'],
+ steelEdge:['B','근접 검','공속 −50% · 베기 거리 −40% · 대상당 최대 700 피해. 장착 시 검 전용으로 전환.','03060c58902840'],
  loom:['B','무지개 베틀','나선으로 교차하는 색실 탄 2발. 파동과 만나면 4발.','81422418244281'],
  sickle:['A','달을 베는 낫','2회마다 다중 관통 초승달. 귀환 장치와 결합하면 매번 발사.','1c3060c060301c'],
  relay:['B','궤도 송신기','세 번째 공격마다 가장 가까운 표적에 광선. 연쇄 시 두 번째 표적도 조준.','1866a55a18183c'],
@@ -428,7 +428,7 @@ for(const [i,[id,tier,name,desc,icon]] of breachGear.entries()){
  modules[id]={tier,name,desc,abyss:i>=12};
 }
 export const abyssGear=breachGear.filter(([id])=>modules[id].abyss);
-export const signatures={amberSlug:{tier:'B',name:'중량탄',desc:'탄환 피해 +50% · 사격 속도 −25%',icon:'183c3c7e7e3c18'},riftMaker:{tier:'B',name:'균열 생성기',icon:'183c66db663c18',desc:'심연 개척자 전용 · 6회 사격마다 발밑에 균열을 열고 관통탄을 발사합니다. 이전 균열이 있으면 그곳에서도 한 발 발사합니다.'}};
+export const signatures={amberSlug:{tier:'C',name:'중량탄',desc:'탄환 피해 +50% · 사격 속도 −25%',icon:'183c3c7e7e3c18'},riftMaker:{tier:'B',name:'균열 생성기',icon:'183c66db663c18',desc:'심연 개척자 전용 · 6회 사격마다 발밑에 균열을 열고 관통탄을 발사합니다. 이전 균열이 있으면 그곳에서도 한 발 발사합니다.'}};
 classes.pioneer=['심연 개척자',0,'균열 생성기 하나로 시작 · 6회 사격마다 현재 위치와 직전 균열에서 관통탄 발사'];
 export function awardBreach(profile,s){
  if(s.status!=='won'||!(s.trueEnd||s.darkCleared)||s.dark!==10||s.rules.trial||profile.owned.includes('pioneer'))return false;
@@ -516,4 +516,24 @@ for(const [key,tier,name,desc,icon] of [
  ['novaJaw','A','초신성 파쇄기','3회마다 불타는 대형 관통탄 세 발','42a5db7e3c6618']
 ]){
  arsenal[key]=expansion[key]=[tier,name,desc,icon];modules[key]={tier,name,desc};
+}
+
+export const focusTrees={
+ steelEdge:{
+  edgeHone:['연마석','베기 피해 +35%','081020407e3c18'],
+  edgeGrip:['경량 손잡이','베기 속도 +25%','060c1830603018'],
+  edgeReach:['연장 칼날','베기 거리 +16px','03060c18306040'],
+  edgeFan:['회전 검무','베기 각도 +30°','7e814224181818'],
+  edgeBoot:['검객의 보법','이동속도 +12%','18183c3c666600']
+ },
+ furnaceJet:{
+  jetHeat:['고압 연소','화염 피해 +28%','081c143e7e7e3c'],
+  jetTank:['보조 연료통','연속 분사 +1초','183c667e7e7e3c'],
+  jetCool:['급속 냉각','재장전 시간 ×0.8','245a3cff3c5a24'],
+  jetReach:['장거리 노즐','분사 거리 +28px','40207e7f7e2040'],
+  jetFan:['확산 밸브','분사 각도 +20°','81422418183c3c']
+ }
+};
+for(const [tree,entries] of Object.entries(focusTrees))for(const [id,[name,desc,icon]] of Object.entries(entries)){
+ signatures[id]={tier:'C',tree,name,desc:modules[tree].name+' 전용 · '+desc,icon};
 }

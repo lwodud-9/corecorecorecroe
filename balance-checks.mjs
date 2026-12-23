@@ -42,8 +42,8 @@ const targets=[1,2,3,4].map(id=>({id,x:id*30,y:0,hp:100,maxHp:100}));
 g.tower(rail,targets);assert.deepEqual(targets.map(t=>t.hp),[53,78.85,78.85,100]);assert.equal(rail.cool,2.6);
 let seed=123;g.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
 const tiers={A:0,B:0,C:0,D:0};
-for(v.wave=1;v.wave<=3000;v.wave++)g.waveItem();
-assert.equal(v.rewards.length,1000);
+let skipped=0;for(v.wave=1;v.wave<=3000;v.wave++){g.waveItem();if(v.hero.pendingFocus){skipped++;tiers.B++;g.decideCurse(v.hero.pendingFocus,false);}}
+assert.equal(v.rewards.length+skipped,1000);
 for(const r of v.rewards)tiers[modules[r.id].tier]++;
 assert(tiers.D>tiers.A+tiers.B);
 console.log('Zones, pursuit, clearing, healing locks, rail and rewards passed',tiers);

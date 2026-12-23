@@ -29,6 +29,7 @@ for(const count of [1,4]){
    for(let i=0;i<n;i++){
      v.cool=0;hostile(b,v,s.hero,0);moves.add(v.wind.cast);
      hostile(b,v,s.hero,2);s.bolts.length=0;
+     if(v.sweep>0){assert.equal(v.sweep,3);hostile(b,v,null,3);assert(v.sweep<=0);}
    }
    assert.equal(moves.size,n);
  };

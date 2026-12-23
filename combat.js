@@ -1,4 +1,4 @@
-import {healthFloor,mutationPressure,bossTempo,index,loadouts,equipped} from './data.js';
+import {width,height,size,healthFloor,mutationPressure,bossTempo,index,loadouts,equipped} from './data.js';
 const tau=2*Math.PI;
 const disables=['freeze','root','stun','fear','charm'];
 export function slowFactor(t){
@@ -31,10 +31,10 @@ function turn(p,a,step){
  const angle=t+Math.max(-step,Math.min(step,Math.atan2(Math.sin(a-t),Math.cos(a-t))));
  p.dx=Math.cos(angle);p.dy=Math.sin(angle);
 }
-function ray(b,u,a,len,r,color,power,hostile=false,origin=u){
+function ray(b,u,a,len,r,color,power,hostile=false,origin=u,through=false){
  const s=b.state,dx=Math.cos(a),dy=Math.sin(a);
  const candidates=hostile?[...s.buildings,...s.friends,s.hero,...(s.others||[])]:[...s.enemies,...s.bases];
- for(let d=0;d<len;d+=4){
+ for(let d=0;!through&&d<len;d+=4){
    const x=Math.floor((origin.x+dx*d)/32),y=Math.floor((origin.y+dy*d)/32);
    if(!b.ground(x,y)){len=d;break;}
    if(hostile&&b.byCell.get(index(x,y))?.id>0){len=Math.min(len,d+21);break;}
@@ -541,6 +541,10 @@ export function imperialCast(u,t){
  const cards=script.split(' '),cast=cards[u.cycle++%cards.length];
  const time=cast==='maw'?1.42:cast==='mill'?1.16:cast==='harvest'?1.08:cast==='lattice'?1:late?.74:.98;
  const w=u.wind={type:cast,time,left:time,cast,len:540};
+ if(cast==='maw'){
+   const dx=Math.cos(u.aim),dy=Math.sin(u.aim);
+   w.len=Math.min(dx>0?(width*size-u.x)/dx:dx<0?-u.x/dx:Infinity,dy>0?(height*size-u.y)/dy:dy<0?-u.y/dy:Infinity);
+ }
  if(cast==='maw'||cast==='mill'){
    w.type='beam';w.rays=cast==='maw'?[0]:[0,tau/4,tau/2,tau*.75];w.width=cast==='maw'?39:12;
  }else if(cast==='lattice'){
@@ -555,7 +559,8 @@ function royalVolley(b,u,w){
  };
  switch(w.cast){
  case 'maw':
-   ray(b,u,a,w.len,w.width,'#ff103a',u.power*2.4,true);
+   u.sweep=3;u.cool=3.65;u.mawLen=w.len;u.pulseAt=s.time+.12;
+   ray(b,u,a,w.len,w.width,'#ff103a',u.power*2.4,true,u,true);
    b.effects.push({kind:'burst',x:u.x,y:u.y,r:90,life:.25,color:'#ff2453'});
    break;
  case 'mill':
@@ -616,6 +621,13 @@ function castHostile(b,u,target,dt){
 
  if(u.sweep>0){
    u.sweep-=dt;
+   if(u.boss==='eclipse'&&u.mawLen){
+     if(u.sweep>0&&s.time>=u.pulseAt){
+       ray(b,u,u.aim,u.mawLen,39,'#ff103a',u.power*.10,true,u,true);
+       b.effects.at(-1).life=Math.min(.18,u.sweep);u.pulseAt=s.time+.12;
+     }
+     return true;
+   }
    if(u.boss==='umbra'){
      u.aim+=dt*u.spin*(u.stage===2?1.58:1.22);
      if(u.pulseAt<=s.time){

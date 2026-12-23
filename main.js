@@ -546,7 +546,7 @@ lootElement.addEventListener('focusout',event=>{
   if(!lootElement.contains(event.relatedTarget))itemCard(detail,null);
 });
 const allGear={...modules,...curses,...signatures};
-const glyphs={amberSlug:'183c3c7e7e3c18',
+const glyphs={...Object.fromEntries(Object.entries(signatures).map(([id,v])=>[id,v.icon])),
  riftMaker:signatures.riftMaker.icon,
  ...Object.fromEntries(Object.entries(curses).map(([id,v])=>[id,v.icon])),
  ...Object.fromEntries(Object.entries(arsenal).map(([k,v])=>[k,v[3]])),
@@ -1964,10 +1964,12 @@ function expeditionUI(s){
    return;
  }
  $('gateDialog').close();
- const id=s.hero.curse,entry=curses[id],screen=$('contract');
+ const focus=s.hero.pendingFocus,id=focus||s.hero.curse,entry=focus?modules[id]:curses[id],screen=$('contract');
  if(!entry||s.hero.hp<=0||(s.dark==null&&s.wave>=15&&s.wave<=18&&s.unresolved.length)){screen.close();delete screen.dataset.id;return;}
  if(screen.open||document.querySelector('dialog[open]'))return;
  keys.clear();screen.dataset.id=id;
+ screen.querySelector('small').textContent=focus?'특수 무장　/　장착하시겠습니까?':'금지된 모듈　/　이번 작전 한정';
+ $('takeCurse').textContent=focus?'교체 장착':'저주 수락';
  $('curseName').innerHTML=glyph(id)+entry.tier+' · '+entry.name;
  const [benefit,...cost]=entry.desc.split(' · ');
  const desc=$('curseDesc');
@@ -1976,6 +1978,7 @@ function expeditionUI(s){
    const line=document.createElement('span');
    line.textContent=label+'　'+value;desc.append(line);
  }
+ if(focus)desc.textContent=entry.desc+' 기존 모듈이 모두 사라집니다. 이번 작전은 전용 모듈만 5웨이브마다 1개 지급됩니다. 지금 장착하면 '+Math.floor(s.wave/5)+'개 지급 · 거절 시 기존 모듈 유지.';
  if(online)desc.append('팀 전투는 계속됩니다.');
  screen.showModal();
 }
@@ -2437,14 +2440,28 @@ $('labControl').onclick=()=>{
    if(list===allGear){
      const tier=deskNode(line,'select');line.prepend(tier);
      for(const k of ['D','C','B','A'])tier.add(new Option(k+' 티어',k));
+     const cards=deskNode(d,'div');cards.className='practiceCards';
+     sel.hidden=true;
      tier.onchange=()=>{
+       cards.replaceChildren();
        sel.replaceChildren();
-       for(const [id,v] of Object.entries(list))if(v.tier===tier.value)sel.add(new Option(v.name,id));
+       for(const [id,v] of Object.entries(list))if(v.tier===tier.value){
+         sel.add(new Option(v.name,id));
+         const card=deskNode(cards,'button',null,()=>{
+           sel.value=id;line.querySelector('button').click();
+         });
+         card.dataset.grade=v.tier;
+         card.innerHTML=glyph(id);
+         deskNode(card,'b',v.name);deskNode(card,'small',v.desc);
+         if(v.tree&&v.tree!==battle.state.hero.focus||battle.state.hero.focus&&v.tree!==battle.state.hero.focus){
+           card.disabled=true;deskNode(card,'small',v.tree?'해당 무장 필요':'전용 무장 사용 중');
+         }
+       }
      };
      tier.onchange();
    }else for(const [id,v] of Object.entries(list))if(!practice||list!==monarchs||profile.journal?.['@'+id])sel.add(new Option(v.name||v[0],id));
    if(!sel.length){line.textContent='해금된 보스가 없습니다.';continue;}
-   deskNode(line,'button',label+' 소환',()=>{
+   const summonButton=deskNode(line,'button',label+' 소환',()=>{
      const s=battle.state;
      if(practice&&list===monarchs&&!profile.journal?.['@'+sel.value])return;
      if(s.arena)battle.clearPractice();
@@ -2457,20 +2474,39 @@ $('labControl').onclick=()=>{
      }
      $('desk').close();
    });
+   if(list===allGear){summonButton.hidden=true;deskNode(line,'span',' 카드를 눌러 획득');}
  }
  if(practice){
-   deskNode(d,'h3','투기장 · 청팀 vs 홍팀');
-   const choices=['청','홍'].map(team=>{
-     const sel=deskNode(d,'select');
-     for(const [id,name] of Object.entries({raider:'약탈자',heavy:'중갑병',runner:'질주자',caster:'술사',sniperBot:'저격봇',gyro:'회전병',boneBlade:'해골 검사',boneThrow:'뼈 투척병'}))sel.add(new Option(team+' · '+name,id));
-     return sel;
+   deskNode(d,'button','훈련 무장 초기화',()=>{
+     const s=battle.state;delete s.hero.focus;delete s.hero.pendingFocus;delete s.hero.focusCount;
+     s.items={};s.rewards=[];battle.clearPractice();$('labControl').click();
    });
-   choices[1].value='heavy';
-   const count=deskNode(d,'select');
-   for(const n of [1,3,5])count.add(new Option(n+' vs '+n,n));
+   deskNode(d,'h3','투기장 · 청팀 vs 홍팀');
+   deskNode(d,'p','팀별 최대 100기 · 기록된 보스만 선택 가능 · 투기장 전용 자동 전투');
+   const teams=[[],[]],rows=deskNode(d,'div');rows.className='teamRows';
+   for(const side of [0,1]){
+     const box=deskNode(rows,'section');
+     deskNode(box,'b',side?'홍팀':'청팀');
+     const sel=deskNode(box,'select');
+     for(const [id,name] of Object.entries({raider:'약탈자',heavy:'중갑병',runner:'질주자',caster:'술사',sniperBot:'저격봇',gyro:'회전병',boneBlade:'해골 검사',boneThrow:'뼈 투척병'}))sel.add(new Option(name,id));
+     for(const [id,v] of Object.entries(monarchs))if(profile.journal?.['@'+id])sel.add(new Option('★ '+v[0],id));
+     sel.selectedIndex=side;
+     const qty=deskNode(box,'input');qty.type='number';qty.min=1;qty.max=100;qty.value=1;qty.style.width='76px';
+     const table=deskNode(box,'div');
+     const render=()=>{
+       table.replaceChildren();
+       teams[side].forEach(({name,count},i)=>deskNode(table,'button',name+' × '+count+'  ✕',()=>{teams[side].splice(i,1);render();}));
+     };
+     deskNode(box,'button','편성 추가',()=>{
+       const count=+qty.value;
+       if(!qty.reportValidity()||!count||teams[side].reduce((n,v)=>n+v.count,count)>100){note.textContent='팀별 1~100기를 입력하세요.';return;}
+       teams[side].push({id:sel.value,count,name:sel.selectedOptions[0].text});render();note.textContent='';
+     });
+   }
+   const note=deskNode(d,'p','양쪽에 적을 추가하고 대전을 시작하세요.');
    deskNode(d,'button','대전 시작',()=>{
-     if(battle.startArena(choices[0].value,choices[1].value,+count.value))$('desk').close();
-     else deskNode(d,'p','공간이 부족합니다. 다른 위치에서 시도하세요.');
+     if(battle.startArena(...teams,null,profile.journal||{}))$('desk').close();
+     else note.textContent='두 팀의 편성과 소환 공간을 확인하세요.';
    });
  }
  deskNode(d,'button',practice?'대전 종료 · 적과 탄막 초기화':'적과 탄막 초기화',()=>{
@@ -3021,6 +3057,13 @@ function forgeTabs(d,k){stationTabs(d,k,{forge:'보관 · 강화',trait:'펫 진
 function snowDay(){
  const d=atelierDesk('성야의 선물　·　12.31까지');
  const now=winterNow(),today=profile.festivalDay>=koreaDay(now);
+ const bell=deskNode(d,'div');bell.className='noelCard';
+ const icon=deskNode(bell,'canvas');icon.width=icon.height=16;
+ const pen=icon.getContext('2d');
+ ['.......gg.......','......gyyg......','...rr.g..g.rr...','..rrrgrrrrgrrr..','...rrrggggrrr...','.....gywwyg.....','....gywwyyyg....','....gywyyyyg....','....gyyyyyyg....','...gyyyyoyyyg...','...gyyyoooyyg...','..gyyyyyyyyyyg..','.gwwyyyyyyyyyyg.','.gggggggggggggg.','......goog......','.......gg.......'].forEach((row,y)=>[...row].forEach((k,x)=>{if(k!=='.'){pen.fillStyle=({g:'#9c5929',y:'#ffcf48',o:'#ef8927',w:'#fffac2',r:'#ff3958'})[k];pen.fillRect(x,y,1,1);}}));
+ const info=deskNode(bell,'div');deskNode(info,'b','성야의 종　·　한정 전용무기　1%');
+ deskNode(info,'div','C급 서리꽃　/　6회 사격마다 빙결탄 8발 · 발당 공격력 65%');
+ deskNode(info,'small','동결 0.85초 · 보스 피해 +50% · 빙결 회로와 조합 시 12발 · 상점에서 장착');
  const panel=deskNode(d,'div');panel.className='festivalPanel';
  const mount=deskNode(panel,'section');mount.className='snowMount';const ring=deskNode(mount,'div');ring.className='snowWheel';
  const legend=deskNode(panel,'div');
@@ -3048,7 +3091,7 @@ function snowDay(){
  });
  btn.disabled=today||!winterOpen(now);
  deskNode(d,'p','칸 크기는 동일하며 표시된 확률로 지급됩니다. 공용권은 상점에서 사용하세요. 중복 펫·장비는 100코어, 중복 한정 무기는 2,026코어로 지급됩니다.');
- deskNode(d,'p','성야의 종　작전 시작 시 개기일식 모듈 지급. 상점 → 전용무기에서 장착합니다.');
+
 }
 $('xmasDay').onclick=snowDay;
 $('xmasDay').hidden=!winterOpen(winterNow());

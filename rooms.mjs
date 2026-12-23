@@ -447,7 +447,7 @@ export function rooms(server,allowed,lookup,scoreRun,prefixFor=()=>'' ){
      if(m.action==='give'&&!s.portal&&p.hero.hp>0){
        const to=r.players.find(v=>v!==p&&v.hero.id===m.to&&v.hero.hp>0),id=m.id;
        const items=p.index?p.items:s.items;
-       if(!to||typeof id!=='string'||!Object.hasOwn(modules,id)||!items[id]||modules[id].abyss&&!to.abyss||['heart','reviveKit'].includes(id))return tell(p,'전달할 모듈 또는 동료를 확인하세요');
+       if(!to||p.hero.focus||to.hero.focus||to.hero.pendingFocus||typeof id!=='string'||!Object.hasOwn(modules,id)||!items[id]||modules[id].abyss&&!to.abyss||['heart','reviveKit'].includes(id))return tell(p,'전달할 모듈 또는 동료를 확인하세요');
        if(--items[id]===0)delete items[id];
        asPlayer(b,to,()=>b.takeItem({id,reason:p.name+' 전달'}));
        return tell(p,to.name+'에게 '+modules[id].name+' 전달');
