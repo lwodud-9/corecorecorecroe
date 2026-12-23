@@ -729,3 +729,22 @@ body #desk header{display:flex;justify-content:space-between;align-items:center;
 @keyframes embers{to{background-position:79px -99px,0 -178px}}
 #lobbyExtras :is(#town,#practice,#guild,#versus){color:#ffd380;border-color:#987447}
 [data-visitor].visiting::before{display:inline-block;content:"";background:#5af396;box-shadow:0 0 6px #47e598aa;border-radius:50%;width:8px;height:8px;margin-right:6px;vertical-align:middle}
+[data-visitor]:not(.visiting)::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#030406;box-shadow:0 0 0 1px #58606a;margin-right:6px;vertical-align:middle}
+.haloNick{color:#cfffff;text-shadow:0 0 4px cyan,0 0 10px #77f,0 0 18px #cf6aff;animation:prism 4s linear infinite}
+@keyframes prism{to{filter:hue-rotate(360deg)}}
+#overlay[data-season=polar]::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(109deg,transparent 6%,#39ffd466 16%,#766aff55 23%,transparent 36%);mask-image:linear-gradient(black,transparent 65%);background-size:180% 100%;animation:polarSky 12s ease-in-out infinite alternate}
+@keyframes polarSky{to{background-position:100% 0}}
+.stationTabs{padding:10px;background:linear-gradient(115deg,#123f48,#282048);border-bottom:2px solid #61c6bf;margin-bottom:14px}
+#desk .stationCard{border-left:4px solid var(--gem);background:linear-gradient(115deg,#213442,#121727);padding:14px;margin:8px 0}
+.stationCard b{color:var(--gem)}.stationCard b::before{content:"◆ ";text-shadow:0 0 10px var(--gem)}
+#desk .stationCard button{margin-left:auto}
+#lobbyExtras #xmasDay{color:#fff0b5;background:linear-gradient(120deg,#90233e,#462037);border-color:#fcba73}
+.snowBox{display:flex;align-items:center;justify-content:space-evenly;gap:22px;flex-wrap:wrap;background:radial-gradient(ellipse at top,#263957,#101320);padding:25px 10px;border:1px solid #596585}
+.snowWheel{position:relative;width:208px;height:208px;box-sizing:border-box;border-radius:50%;border:5px double #ffdf93;box-shadow:0 0 21px #edae4766}
+.snowWheel b{position:absolute;top:50%;left:50%;margin:-12px;text-align:center;width:24px;line-height:24px;text-shadow:1px 2px #172336;color:white}
+.snowWheel:after{content:"✦";position:absolute;inset:34%;border:3px solid #ffdb91;border-radius:50%;display:grid;place-items:center;color:#ffe39f;font-size:32px;background:#132335}
+.snowBox>section+div>div{display:flex;justify-content:space-between;gap:14px;padding:3px 9px;margin-bottom:3px;background:#151f2e}
+.snowBox strong{color:#ffdf94}
+.snowBox:has(.snowWheel){position:relative}
+.snowWheel{outline:3px solid #916340}
+.snowMount{position:relative}.snowMount:after{content:"▼";color:#fff0b2;position:absolute;top:-20px;left:50%;transform:translateX(-50%);font-size:23px;text-shadow:0 2px #321}

@@ -63,6 +63,7 @@ export function launch(r){
    b.specialist(h,p.items);
    if(role==='captain'){b.spawn(s.buildings[0],'friends','guard');b.spawn(s.buildings[0],'friends','soldier',1);}
  }
+ for(const p of r.players)asPlayer(b,p,()=>b.noelGift());
  b.clearTeamShots=()=>{for(const p of guests)p.shots=[];};
  b.teamGear=h=>r.players.find(a=>a.hero===h)?.items;
  b.teamItems=()=>guests.filter(p=>!p.left).map(p=>p.items);

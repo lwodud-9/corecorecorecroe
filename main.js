@@ -1,6 +1,6 @@
 import {upgrades,pasture} from './outpost.js';
 import {monarchs,crownBoss} from './frontier.js';
-import {recordSpend,wearGear,weekGoals,weekLog,trackWeek,benchInfo,outfit,questBoard,errands,shopPacks,winterKit,winterAction,winterOpen,koreaDay,flock,pixelPet,recruit} from './wing.js';
+import {festivalPrizes,festivalOdds,recordSpend,wearGear,weekGoals,weekLog,trackWeek,benchInfo,outfit,questBoard,errands,shopPacks,winterKit,winterAction,winterOpen,koreaDay,flock,pixelPet,recruit} from './wing.js';
 import {decodeMotion} from './stream.js';
 import {variant,summary} from './study.js';
 import {tentArt,skyline} from './art.js';
@@ -1275,7 +1275,7 @@ async function readChat(){
       if(row.prefix){const tag=document.createElement('b');tag.className='chatBadges';tag.textContent=row.prefix;line.append(tag);}
       const tag=upgrades.badge[row.badge];
       const nick=deskNode(line,'span',(tag?'['+tag[0]+'] ':'')+row.name);
-      markVisit(nick,row.name);if(tag)nick.style.color=tag[3];line.append(' › '+row.body);
+      markVisit(nick,row.name);if(row.badge==='aurora')nick.className='haloNick';if(tag)nick.style.color=tag[3];line.append(' › '+row.body);
       if(row.image){
         const image=document.createElement('img');image.alt='대기실 사진';image.src=row.image;image.loading='lazy';line.append(image);
       }
@@ -2582,7 +2582,7 @@ async function commitDesk(op,render){
    const result=await winterRun(op);
    if(!result){deskNode(root,'p',$('winterStatus').textContent);return;}
    render();
-   const message=op.action==='farm'?(result.started?'농장 개장':'수확 +'+result.reward):op.action==='station'?result.label+' · 반영 완료':result.power?(op.perfect?'정밀 타격':'강화 완료')+' · ×'+(result.power/100).toFixed(2):result.reward?'의뢰 완료 · +'+result.reward+' 코어':'구매 완료 · 대장간에서 장착하세요';
+   const message=op.action==='voucher'?result.label:op.action==='farm'?(result.started?'농장 개장':'수확 +'+result.reward):op.action==='station'?result.label+' · 반영 완료':result.power?(op.perfect?'정밀 타격':'강화 완료')+' · ×'+(result.power/100).toFixed(2):result.reward?'의뢰 완료 · +'+result.reward+' 코어':'구매 완료 · 대장간에서 장착하세요';
    root.querySelector('.workHead').textContent=message+'　◆ '+profile.cores.toLocaleString();
  }finally{marketBusy=$('deskClose').disabled=root.inert=false}
 }
@@ -2616,7 +2616,7 @@ function questPanel(weekly=false){
  }
 }
 function debutShop(){
- const d=atelierDesk('3.0 기념 상점');
+ const d=atelierDesk('개척 상점');shopTabs(d,'pack');
  deskNode(d,'p','확정 지급 · 각 1회 구매 · 계정 귀속 · 장비 한 칸, 펫 한 칸');
  for(const kind of ['pet','gear']){
    const card=deskNode(d,'section');card.className='offerCard';
@@ -2634,7 +2634,7 @@ function debutShop(){
  deskNode(d,'button','대장간으로',()=>benchPanel());
 }
 function benchPanel(kind='pet',id,enhanced=false){
- const d=atelierDesk('보관함 · 대장간');
+ const d=atelierDesk('보관함 · 대장간');forgeTabs(d,'forge');
  const tabs=deskNode(d,'div');tabs.className='benchTabs';
  for(const k of ['pet','gear'])deskNode(tabs,'button',k==='pet'?'펫':'장비',()=>benchPanel(k)).setAttribute('aria-pressed',String(k===kind));
  if(kind==='gear')gearSlots(deskNode(d,'div'),()=>benchPanel(kind,id,enhanced));
@@ -2821,7 +2821,7 @@ window.addEventListener('online',()=>{retryAt=0;retryTick();});
 
 function decorateCamp(){
  const theme=profile?.station?.theme;
- $('sunset').style.filter=({frost:'hue-rotate(188deg)',mint:'hue-rotate(114deg)',dusk:'saturate(1.7)'})[theme]||'';
+ $('sunset').style.filter=({polar:'hue-rotate(155deg) brightness(.62)',frost:'hue-rotate(188deg)',mint:'hue-rotate(114deg)',dusk:'saturate(1.7)'})[theme]||'';
  $('overlay').dataset.season=theme||'';
 }
 $('practice').onclick=()=>{
@@ -2862,10 +2862,9 @@ async function clanBoard(action='list',extra={}){
 $('town').onclick=()=>townPanel();
 function townPanel(group='farm',pet=profile.pet??profile.pets?.[0],offers){
  decorateCamp();
- const d=atelierDesk('개척 기지'),tabs=deskNode(d,'div');tabs.className='benchTabs';
- for(const [id,label] of Object.entries({farm:'별빛 목장',job:'전직',weapon:'전용무기',trait:'펫 진화',theme:'로비',badge:'닉네임 · 칭호'})){
-   deskNode(tabs,'button',label,()=>townPanel(id)).setAttribute('aria-pressed',String(id===group));
- }
+ const smith=['trait','job'].includes(group);
+ const d=atelierDesk(group==='farm'?'별빛 목장':smith?'대장간':'개척 상점');
+ if(group!=='farm')(smith?forgeTabs:shopTabs)(d,group);
  const update=op=>commitDesk(op,()=>townPanel(group,pet,offers));
  if(group==='farm'){
    const f=profile.pasture,canvas=deskNode(d,'canvas');canvas.width=360;canvas.height=94;canvas.className='valley';
@@ -2898,7 +2897,7 @@ function townPanel(group='farm',pet=profile.pet??profile.pets?.[0],offers){
  const slot=group==='trait'?'pet'+pet:group;
  if(group==='weapon'){
    deskNode(d,'button','후보 3종 무료 뽑기',()=>{
-     const ids=Object.keys(upgrades.weapon),sample=[];
+     const ids=Object.keys(upgrades.weapon).filter(id=>id!=='noel'),sample=[];
      while(sample.length<3)sample.push(ids.splice(Math.floor(Math.random()*ids.length),1)[0]);
      townPanel(group,pet,sample);
    });
@@ -2906,9 +2905,10 @@ function townPanel(group='farm',pet=profile.pet??profile.pets?.[0],offers){
  }
  deskNode(d,'p','항목별 하나만 장착 · 전투 효과는 새 작전부터 적용');
  for(const id of offers||Object.keys(upgrades[group])){
+   if(id==='noel'&&!profile.stationOwned?.includes('weapon/noel'))continue;
    const [name,price,desc,color]=upgrades[group][id],owned=profile.stationOwned?.includes(slot+'/'+id),selected=profile.station?.[slot]===id;
    const row=deskNode(d,'div');row.className='taskCard';
-   deskNode(row,'b',name).style.color=color||'#ffe0a1';deskNode(row,'span',desc);
+   row.classList.add('stationCard');row.style.setProperty('--gem',color||'#ffe0a1');const title=deskNode(row,'b',name);if(id==='aurora')title.className='haloNick';deskNode(row,'span',desc);
    const btn=deskNode(row,'button',selected?'장착 해제':owned?'장착':'구매 · ◆ '+price.toLocaleString(),()=>{
      if(owned||confirm(name+' · '+price.toLocaleString()+'코어로 구매하고 장착할까요?'))update({action:'station',group,pet,id,buy:!owned});
    });
@@ -2985,3 +2985,50 @@ $('versus').onclick=()=>{
    };
  }
 };
+
+function stationTabs(d,current,labels){
+ const row=deskNode(d,'div');row.className='benchTabs stationTabs';
+ for(const [k,label] of Object.entries(labels))deskNode(row,'button',label,()=>k==='pack'?debutShop():k==='forge'?benchPanel():townPanel(k)).setAttribute('aria-pressed',String(k===current));
+}
+function shopTabs(d,k){
+ stationTabs(d,k,{pack:'3.0 특가',weapon:'전용무기',theme:'로비 테마',badge:'닉네임 · 칭호'});
+ if(profile.snowTickets>0){
+   const row=deskNode(d,'div','눈꽃 공용권 × '+profile.snowTickets);
+   for(const kind of ['pet','gear'])deskNode(row,'button',(kind==='pet'?'펫':'장비')+' 1장 사용',()=>commitDesk({action:'voucher',kind},debutShop));
+ }
+}
+function forgeTabs(d,k){stationTabs(d,k,{forge:'보관 · 강화',trait:'펫 진화 · 특성',job:'전직'});}
+function snowDay(){
+ const d=atelierDesk('성야의 선물　·　12.31까지');
+ const now=winterNow(),today=profile.festivalDay>=koreaDay(now);
+ const panel=deskNode(d,'div');panel.className='snowBox';
+ const mount=deskNode(panel,'section');mount.className='snowMount';const ring=deskNode(mount,'div');ring.className='snowWheel';
+ const legend=deskNode(panel,'div');
+ const colors=['#286464','#a05473','#345b97','#8466b8','#a64056','#ad682e','#eaca61'];
+ festivalPrizes.forEach((v,i)=>{
+   const n=deskNode(ring,'b',String(i+1));n.style.transform='rotate('+((i+.5)*360/7)+'deg) translateY(-77px)';
+   const l=deskNode(legend,'div');l.style.borderLeft='5px solid '+colors[i];
+   deskNode(l,'span',(i+1)+'　'+v);deskNode(l,'strong',festivalOdds[i]+'%');
+ });
+ ring.style.background='conic-gradient('+colors.map((c,i)=>c+' '+i*360/7+'deg '+(i+1)*360/7+'deg').join(',')+')';
+ const point=i=>ring.style.transform='rotate('+(1800-(i+.5)*360/7)+'deg)';
+ if(today)point(profile.festivalPrize);
+ const msg=deskNode(d,'h3',today?'오늘 수령 · '+festivalPrizes[profile.festivalPrize]:'한국 시간 자정 갱신 · 하루 한 번 무료');
+ const btn=deskNode(d,'button',today?'수령 완료':'무료 출석 룰렛',async()=>{
+   if(winterBusy||marketBusy)return;
+   marketBusy=btn.disabled=$('deskClose').disabled=true;
+   try{
+     const result=await winterRun({action:'festival'});
+     if(!result){msg.textContent=$('winterStatus').textContent;btn.disabled=false;return;}
+     ring.style.transition='transform 3s cubic-bezier(.13,.68,.16,1)';point(result.index);
+     msg.textContent='선물을 열고 있어요…';await new Promise(r=>setTimeout(r,3050));
+     msg.textContent='획득 · '+result.label;btn.textContent='수령 완료';
+     d.querySelector('.workHead').textContent='◆ '+profile.cores.toLocaleString()+' 코어';
+   }finally{marketBusy=$('deskClose').disabled=false;}
+ });
+ btn.disabled=today||!winterOpen(now);
+ deskNode(d,'p','칸 크기는 동일하며 표시된 확률로 지급됩니다. 공용권은 상점에서 사용하세요. 중복 펫·장비는 100코어, 중복 한정 무기는 2,026코어로 지급됩니다.');
+ deskNode(d,'p','성야의 종　공격력 +30% · 이동속도 +15% · 공격속도 +5% · 작전 시작 시 무작위 C 모듈 1개. 상점 → 전용무기에서 장착합니다.');
+}
+$('xmasDay').onclick=snowDay;
+$('xmasDay').hidden=!winterOpen(winterNow());

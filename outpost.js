@@ -6,10 +6,13 @@ export const upgrades={
   marksman:['저격수',1200,'사거리 +22% · 공격속도 −8%'],
   lancer:['돌격대장',1200,'공격속도 +15% · 공격력 −7%']},
  theme:{
+  polar:['극야의 성채',3000,'별똥별과 오로라가 흐르는 겨울밤'],
   frost:['서리 항구',400,'빙하색 하늘 · 눈발'],dusk:['붉은 황혼',400,'노을빛 하늘 · 불씨'],mint:['별빛 정원',400,'청록빛 하늘 · 반딧불']},
  badge:{
+  aurora:['별을 품은 자',3000,'채팅 닉네임에 오색 아우라','#9affff'],
   moon:['달의 파수꾼',450,'연보라 닉네임','#d5a6ff'],sun:['태양의 후예',450,'금빛 닉네임','#ffce65'],wave:['새벽의 별',450,'민트 닉네임','#69fce3']},
  weapon:{
+  noel:['성야의 종',0,'공격력 +30% · 이속 +15% · 공속 +5% · 시작 C 모듈 1개','#ff486d'],
   glint:['유성단검',7000,'공격력 +9% · 이동속도 +4%','#70ffdf'],
   amber:['호박색 포신',7000,'공격력 +16% · 공속 −4%','#ffac54'],
   sky:['극광 발사기',7000,'공속 +12% · 탄속 +15%','#8ae9ff'],
@@ -46,6 +49,7 @@ export function stationAction(p,o,now){
  const [name,cost]=upgrades[group][id],slot=group==='trait'?'pet'+pet:group;
  const k=slot+'/'+id,owned=p.stationOwned??=[],active=p.station??={};
  if(!owned.includes(k)){
+   if(group==='weapon'&&id==='noel')return {error:'크리스마스 출석 한정입니다.'};
    if(!o.buy||p.cores<cost)return {error:'코어가 부족합니다.'};
    owned.push(k);p.cores-=cost;
  }else if(o.buy)return {error:'이미 구매했습니다.'};
@@ -60,7 +64,7 @@ export function fieldOptions(p){
  }
  return result;
 }
-const boosts={duelist:[1.14,1,.9],scout:[.95,1,1,1.12],marksman:[1,.92,1.22],lancer:[.93,1.15],glint:[1.09,1,1,1.04],amber:[1.16,.96],sky:[1,1.12,1,1,1.15],iris:[1.06,1,1.18],fang:[1.05,1.07],sunfire:[1,1.08,1,1.08]};
+const boosts={noel:[1.3,1.05,1,1.15],duelist:[1.14,1,.9],scout:[.95,1,1,1.12],marksman:[1,.92,1.22],lancer:[.93,1.15],glint:[1.09,1,1,1.04],amber:[1.16,.96],sky:[1,1.12,1,1,1.15],iris:[1.06,1,1.18],fang:[1.05,1.07],sunfire:[1,1.08,1,1.08]};
 export function fieldStats(st,h){
  for(const id of [h.job,h.weapon])if(id&&Object.hasOwn(boosts,id)){
    const [damage,rate,range=1,speed=1,velocity=1]=boosts[id];

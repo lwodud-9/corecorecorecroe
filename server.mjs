@@ -252,7 +252,7 @@ const server=createServer(async(req,res)=>{
       if(last&&now-last.sent<1500)return fail('잠시 후 전송하세요.');
       const entry=db.prepare('INSERT INTO messages(name,body,sent) VALUES(?,?,?)').run(user.name,body,now);
       if(image)db.prepare('INSERT INTO lobby_photos VALUES(?,?)').run(entry.lastInsertRowid,image);
-      if(['moon','sun','wave'].includes(data.badge))db.prepare('INSERT OR REPLACE INTO nickstyles VALUES(?,?)').run(entry.lastInsertRowid,data.badge);
+      if(['moon','sun','wave','aurora'].includes(data.badge))db.prepare('INSERT OR REPLACE INTO nickstyles VALUES(?,?)').run(entry.lastInsertRowid,data.badge);
       db.exec('DELETE FROM nickstyles WHERE id <= (SELECT max(id)-200 FROM messages)');
       db.exec('DELETE FROM lobby_photos WHERE id <= (SELECT max(id)-40 FROM messages)');
       db.exec('DELETE FROM messages WHERE id <= (SELECT max(id)-200 FROM messages)');

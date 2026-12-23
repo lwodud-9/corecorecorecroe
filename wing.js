@@ -107,6 +107,7 @@ export function winterAction(p,op,now,random=Math.random){
 }
 function applyWinter(p,op,now,random){
  if(!p||!Number.isSafeInteger(p.cores))return {error:'저장 상태를 확인하세요'};
+ if(op?.action==='festival'||op?.action==='voucher')return festiveGift(p,op,now,random);
  if(op&&typeof op==='object')return atelier(p,op,now);
  if(op==='claim'){
    const day=koreaDay(now);
@@ -238,4 +239,32 @@ export function trackWeek(profile,s,now){
  const next={week:q.week,kills:s.kills||0,wave:s.wave||0,time:Math.floor(s.time)};
  if(prev?.week===q.week)for(const k of ['kills','wave','time'])q[k]+=Math.max(0,next[k]-prev[k]);
  s.weekMark=next;
+}
+
+export const festivalPrizes=['300 코어','공용 뽑기권 10장','1,000 코어','SSR 장비','SSR 펫','2,026 코어','성야의 종'],festivalOdds=[50,3,30,2,2,12,1];
+function festiveGift(p,op,now,random){
+ const day=koreaDay(now);
+ let index,kind=op.kind;
+ if(op.action==='festival'){
+   if(!winterOpen(now)||p.festivalDay>=day)return {error:'출석 기간과 오늘의 수령 기록을 확인하세요.'};
+   const roll=Math.floor(random()*100);
+   index=[50,53,83,85,87,99,100].findIndex(n=>roll<n);
+   p.festivalDay=day;p.festivalPrize=index;
+   if(index===1)p.snowTickets=(p.snowTickets||0)+10;
+   else if(index===6){
+     const owned=p.stationOwned??=[];
+     if(!owned.includes('weapon/noel'))owned.push('weapon/noel');else {p.cores+=2026;return {index,label:'성야의 종 · 중복 +2,026 코어'};}
+   }else if(index===3||index===4)kind=index===3?'gear':'pet';
+   else p.cores+=[300,0,1000,0,0,2026][index];
+   if(index!==3&&index!==4)return {index,label:festivalPrizes[index]};
+ }else{
+   if(!['gear','pet'].includes(kind)||!(p.snowTickets>0))return {error:'사용 가능한 교환권이 없습니다.'};
+   p.snowTickets--;
+ }
+ const r=index===undefined?random():1,stars=r<.75?1:r<.99?2:3;
+ const pool=(kind==='gear'?winterKit:flock).filter(v=>!v.exclusive&&v.stars===stars);
+ const owned=p[kind==='gear'?'winterOwned':'pets']??=[];
+ const item=pool[Math.floor(random()*pool.length)],duplicate=owned.includes(item.id);
+ if(duplicate)p.cores+=100;else owned.push(item.id);
+ return {index,label:item.name+(duplicate?' · 중복 +100 코어':'')};
 }

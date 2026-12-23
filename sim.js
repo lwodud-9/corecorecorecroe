@@ -199,6 +199,12 @@ export class Battle {
     }
     this.grid();
     this.reveal();
+    if(!saved&&!options.trial&&!options.coop)this.noelGift();
+  }
+  noelGift(){
+    if(this.state.hero.weapon!=='noel')return;
+    const pool=this.pool().filter(id=>modules[id].tier==='C');
+    if(pool.length)this.takeItem({id:pool[Math.floor(this.random()*pool.length)],reason:'성야의 종'});
   }
   specialist(h,items){
     const gift={pioneer:'riftMaker',weaver:'loom',reaper:'sickle',oracle:'relay',pyro:'fuse',nomad:'orbit',wardenX:'duet'}[h.role];
@@ -493,6 +499,7 @@ export class Battle {
       if(kit)for(const k in kit.mods)stats[k]*=1+kit.mods[k]*(power||100)/10000;
     }
     if(!this.state.rules.trial)fieldStats(stats,h);
+    if(m.steelEdge)stats.rate*=.8;
     return stats;
   }
   reach(b){
@@ -680,6 +687,7 @@ export class Battle {
       }
       if(turret&&b.boss)power*=.1;
       const floor=healthFloor(b,this.state.time);
+      if(allied&&source.type==="hero"&&mods.steelEdge)power=Math.min(700,power);
       const dealt=Math.max(0,Math.min(b.hp-floor,power));b.hp-=dealt;
       if(!allied&&b.hp<=0&&a.type==='cleaner'&&economyTarget(b)&&!b.looted){
         b.looted=true;
