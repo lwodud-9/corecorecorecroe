@@ -45,14 +45,14 @@ export function launch(r){
  const [host,...guests]=r.players;
  const clears=Math.min(...r.players.map(p=>p.clears||0));
  const b=r.game=new Battle(null,{coop:true,beginner:!!host.beginner,relaxed:!!host.beginner,expedition:true,abyss:!!host.abyss,ultra:!!host.ultra&&!host.beginner,superHard:!!host.superHard&&!host.beginner&&!host.ultra,wide:true,players:r.players.length,clears,role:host.role,winter:host.winter}),s=b.state;
- s.hero.gearBoost=host.gearBoost;s.hero.petBoost=host.petBoost;s.hero.tag=host.name;s.hero.pet=host.pet;host.hero=s.hero;s.others=[];
+ s.hero.winter2=host.winter2;s.hero.gearBoost2=host.gearBoost2;s.hero.gearBoost=host.gearBoost;s.hero.petBoost=host.petBoost;s.hero.tag=host.name;s.hero.pet=host.pet;host.hero=s.hero;s.others=[];
  s.freeMill=r.players.some(p=>p.role==='hero');
  const spot=b.planSpot('core');
  b.build('core',spot.x,spot.y);
  s.ore+=80*guests.length;
  for(const p of guests){
    const role=p.role,hp=role==='warden'?150:100;
-   const h=p.hero={...host.hero,gearBoost:p.gearBoost,petBoost:p.petBoost,abyss:!!p.abyss,pet:p.pet,winter:p.winter,role,hp,maxHp:hp,id:1000000+p.index,tag:p.name,revive:role==='warden'?1:0};
+   const h=p.hero={...host.hero,winter2:p.winter2,gearBoost2:p.gearBoost2,gearBoost:p.gearBoost,petBoost:p.petBoost,abyss:!!p.abyss,pet:p.pet,winter:p.winter,role,hp,maxHp:hp,id:1000000+p.index,tag:p.name,revive:role==='warden'?1:0};
    for(const [dx,dy] of [[-1,0],[1,0],[0,1],[0,-1],[2,0]]){
      if(b.passable(9+dx,16+dy)&&!s.others.some(v=>v.x===304+32*dx&&v.y===528+32*dy)){h.x+=32*dx;h.y+=32*dy;break;}
    }
@@ -366,8 +366,9 @@ export function rooms(server,allowed,lookup,scoreRun,prefixFor=()=>'' ){
          if(!room.players.length)rooms.delete(code);
          return send(p,{bye:'노말 변이 4단계 이상을 선택해야 참가할 수 있습니다.'});
        }
-       for(const k of ['petBoost','gearBoost'])if(Number.isInteger(m[k])&&m[k]>=120&&m[k]<=200&&m[k]%5===0)p[k]=m[k];
+       for(const k of ['petBoost','gearBoost','gearBoost2'])if(Number.isInteger(m[k])&&m[k]>=120&&m[k]<=200&&m[k]%5===0)p[k]=m[k];
        if(Number.isInteger(m.winter)&&winterKit[m.winter])p.winter=m.winter;
+       if(Number.isInteger(m.winter2)&&winterKit[m.winter2]&&m.winter2!==p.winter)p.winter2=m.winter2;
        if(Number.isInteger(m.pet)&&flock[m.pet])p.pet=m.pet;
        p.beginner=room.players.length?room.players[0].beginner:m.beginner===true;
        if(p.beginner)p.clears=Number.isSafeInteger(m.easyClears)?Math.max(0,Math.min(m.easyClears,999)):0;

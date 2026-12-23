@@ -695,3 +695,26 @@ body #desk header{display:flex;justify-content:space-between;align-items:center;
 #desk .weeklyTask[data-state=done]{opacity:.7;border-left-color:#71dac0}
 #desk .benchTabs button[aria-pressed=true]{color:#091c23;background:#88e6d4}
 @media(max-width:440px){#desk .weeklyTask{padding:9px 6px;gap:6px}#desk .weeklyTask button{font-size:12px;padding:9px 6px}#desk .weeklyTask small{font-size:12px}}
+
+#raise{position:fixed;right:5vw;bottom:3vh;z-index:4;color:#ffdf9a;background:#34233a;border:2px solid #da9767;padding:9px 13px;font:15px Ash,monospace;box-shadow:0 3px #090f1a}
+#raise span{color:#77f4d4}
+#lobby{bottom:calc(3vh + 49px)}
+#gearSlots button[aria-pressed=true]{color:#102032;background:#82e7d7}
+.nursery{margin:auto;text-align:center;max-width:480px;padding:8px;background:#152438;border:1px solid #426280}
+.nursery canvas{display:block;width:100%;height:auto;image-rendering:pixelated;margin:10px 0}
+.nursery strong,.nursery>div:first-of-type{color:#ffe29d;font-size:18px}
+.nursery progress{width:92%;height:10px;accent-color:#72e5bd;margin:10px}
+.nursery small{display:block;color:#c4d5db;margin:8px 0;word-break:keep-all}
+#deskBody .nursery button{min-height:46px;touch-action:manipulation;background:#234056;border:1px solid #6399ac;color:#bbfff3}
+#deskBody .nursery button:disabled{opacity:.45}
+@media(max-width:950px),(max-height:560px){
+ #raise{bottom:8px;right:10px;padding:8px;font-size:13px}
+ #lobby{bottom:8px;right:132px;width:min(255px,calc(100vw - 142px))}
+ #lobby:has(#chatBody:not([hidden])){right:10px;bottom:53px;width:min(94vw,315px)}
+ #chatBody{max-height:48dvh;overflow:auto}
+}
+@media(max-height:500px){.nursery canvas{max-width:196px;margin:3px auto}.nursery{padding:2px}}
+.careBoard:not([hidden]){display:grid;grid-template:repeat(2,65px)/repeat(3,1fr);background:#101d2b}
+#deskBody .careBoard button{display:flex;align-items:center;justify-content:center;flex-direction:column-reverse;font-size:14px;line-height:1.1;padding:1px;gap:4px}
+#deskBody .careBoard canvas{width:28px;margin:0}
+.nursery>button:not([hidden]){display:block}

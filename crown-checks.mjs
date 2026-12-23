@@ -6,7 +6,7 @@ for(const players of [1,4])for(const kind of ['umbra','eclipse','riders','omega'
  const b=new Battle(null,{players,clears:5,expedition:true}),s=b.state,h=s.hero;b.map.fill(0);
  const u={x:660,y:520,id:900};h.x=850;h.y=520;
  crownBoss(s,u,true,kind);u.stage=stage;
- if(kind==='umbra'&&players===1)assert.equal(u.maxHp,115973);
+ if(kind==='umbra'&&players===1)assert.equal(u.maxHp,156563);
  assert.equal(u.power,65);
  const seen=new Set;
  for(let k=0;k<14;k++){

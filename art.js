@@ -388,8 +388,12 @@ function actor(ctx,u){
   if(u.type==='rotSpit')rect('#b7ff35',-4,-6,8,6);
   if(u.type==='runner')rect(trim,-2,-18,4,6);
   if(u.type==='caster')rect(visor,-1,-18,2,3);
-  if(u.type==='hero'&&Number.isInteger(u.winter)){
-    const id=u.winter,c=['#69ffc5','#ffc851','#88dcff','#ce9cff','#ffd6ec'][id%5],light='#fff6cf';
+  if(u.type==='hero')for(const id of [u.winter,u.winter2]){
+    if(!Number.isInteger(id))continue;
+    const second=id===u.winter2;
+    ctx.save();
+    if(second){ctx.translate(0,-3);ctx.scale(-1,1);}
+    const c=['#69ffc5','#ffc851','#88dcff','#ce9cff','#ffd6ec'][id%5],light='#fff6cf';
     if([2,9].includes(id))for(const side of [-1,1]){
       rect(c,side*4-3,7+stride*side,6,3);rect(light,side*4-2,6+stride*side,4,1);
     }else if([3,10].includes(id)){
@@ -407,14 +411,18 @@ function actor(ctx,u){
       rect(ink,-15,-8,7,12);rect(c,-14,-7,5,9);rect(light,-13,-6,3,4);
       rect(c,-7,0,14,3);rect(light,-2,0,4,4);
     }
-    if(u.gearBoost>100)for(const k of [-1,1])rect('#fff791',k*13,-18+stride*k,3,3);
+    if(second){rect(ink,-18,-14,7,7);rect(c,-17,-13,5,5);rect(light,-16,-12,2,2);}
+    if((second?u.gearBoost2:u.gearBoost)>100)for(const k of [-1,1])rect('#fff791',k*13,-18+stride*k,3,3);
+    ctx.restore();
   }
   ctx.translate(0,1);ctx.rotate(angle);
   rect(ink,5,-2,12,6);rect('#9daeb4',7,-1,9,2);
-  if(u.type==='hero'&&[0,7,11,12,18,20].includes(u.winter)){
+  if(u.type==='hero')for(const gun of [u.winter,u.winter2])if([0,7,11,12,18,20].includes(gun)){
+    ctx.save();if(gun===u.winter2)ctx.translate(-3,7);
     rect(ink,7,-3,15,7);rect('#ffd06e',9,-2,12,4);rect('#fff6d1',11,-2,10,1);
-    if([0,7].includes(u.winter))for(let k=-2;k<=2;k++)rect('#8cebdc',20-Math.abs(k)*2,k*4,3,4);
+    if([0,7].includes(gun))for(let k=-2;k<=2;k++)rect('#8cebdc',20-Math.abs(k)*2,k*4,3,4);
     else rect('#8cebdc',19,-3,5,6);
+    ctx.restore();
   }
   if(u.cool>.29&&u.type==='hero')rect('#fff1ac',17,-2,5,5);
   ctx.restore();

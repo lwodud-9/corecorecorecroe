@@ -1,4 +1,4 @@
-import {bossTempo,index,loadouts,equipped} from './data.js';
+import {mutationPressure,bossTempo,index,loadouts,equipped} from './data.js';
 const tau=2*Math.PI;
 const disables=['freeze','root','stun','fear','charm'];
 export function slowFactor(t){
@@ -609,7 +609,7 @@ export function hostile(b,u,target,dt){
  return action;
 }
 function castHostile(b,u,target,dt){
- const pace=u.boss&&b.state.rules.ultra?1.3:1;
+ const pace=u.boss?(b.state.rules.ultra?1.3:1)*(1+mutationPressure(b.state.rules)/250):1;
  const tempo=(u.finalForm?bossTempo(b.state.rules.players):1)*pace;
  // Cooldown is decremented by tick. Scale telegraphs and recovery, not projectile counts.
 

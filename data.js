@@ -485,7 +485,8 @@ export const bossScale=players=>[1,2,3.2,4.5][(players||1)-1]||1;
 export const bossTempo=players=>[1.15,1.2,1.25,1.3][(players||1)-1]||1.15;
 export const marchWave=rules=>rules?.ultra?30:40;
 export const bossInterval=rules=>rules.ultra?5:7;
-export const bossHealth=rules=>bossScale(rules.players)*(rules.ultra?2:rules.beginner?.70:1);
+export const mutationPressure=rules=>[0,0,0,15,25,35][Math.min(5,rules.clears||0)]||0;
+export const bossHealth=rules=>(1+mutationPressure(rules)/100)*bossScale(rules.players)*(rules.ultra?2:rules.beginner?.70:1);
 export const creditsAllowed=s=>!!s.trueEnd&&!s.rules.beginner&&(s.rules.clears||0)>=3;
 export function hardReward(s){
  if(s.status!=='won'||s.rules.trial||s.rules.beginner)return 0;

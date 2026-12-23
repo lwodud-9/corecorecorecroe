@@ -23,7 +23,7 @@ for(const count of [1,4]){
  for(let i=0;i<77;i++)count===1?tick(b):stepRoom(r);
  const parts=s.enemies.filter(v=>v.part);assert.equal(parts.length,3);
  const [head,left,right]=parts;
- assert.equal(head.maxHp,Math.round(23500*1.81*(count===1?1:4.5))*(count===1?1:2));
+ assert.equal(head.maxHp,Math.round(23500*1.81*1.15*(count===1?1:4.5))*(count===1?1:2));
  const cast=(v,n)=>{
    const moves=new Set();
    for(let i=0;i<n;i++){

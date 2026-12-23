@@ -1,5 +1,5 @@
 import {monarchs,crownBoss} from './frontier.js';
-import {weekGoals,weekLog,trackWeek,benchInfo,outfit,questBoard,errands,shopPacks,winterKit,winterAction,winterOpen,koreaDay,flock,pixelPet,recruit} from './wing.js';
+import {wearGear,weekGoals,weekLog,trackWeek,benchInfo,outfit,questBoard,errands,shopPacks,winterKit,winterAction,winterOpen,koreaDay,flock,pixelPet,recruit} from './wing.js';
 import {decodeMotion} from './stream.js';
 import {variant,summary} from './study.js';
 import {tentArt,skyline} from './art.js';
@@ -641,12 +641,12 @@ function portrait(type,level=1,skin){
   return '<img class="portrait" alt="" src="'+portraits.get(key)+'">';
 }
 function production(b){
-  const job=b.queue[0];
+  const job=b.queue[0],reserved=battle.armySize();
   const choices=Object.entries(troops).map(([type,d])=>{
     const [wood,metal]=training[type],price={cost:d.price,wood,metal};
-    return     '<button data-action="train" data-type="'+type+'" '+(!battle.canPay(price)||b.queue.length>=6?'disabled':'')+'>'+portrait(type)+d.name+'<small>'+costLabel(price)+'</small>사거리 '+d.stats[3]+' · '+d.time+'초<br><small>'+d.hint+'</small></button>';}).join('');
+    return     '<button data-action="train" data-type="'+type+'" '+(reserved>=300||!battle.canPay(price)||b.queue.length>=6?'disabled':'')+'>'+portrait(type)+d.name+'<small>'+costLabel(price)+'</small>사거리 '+d.stats[3]+' · '+d.time+'초<br><small>'+d.hint+'</small></button>';}).join('');
   const queue=b.queue.map((j,i)=>'<button title="생산 취소" data-action="cancelJob" data-slot="'+i+'">'+portrait(j.type)+'</button>').join('');
-  return '<div class="train">'+choices+'</div>생산 '+b.queue.length+'/6'+
+  return '<div class="train">'+choices+'</div>병력 '+battle.state.friends.length+' / 300 · 예약 '+(reserved-battle.state.friends.length)+'　생산 '+b.queue.length+'/6'+
     (job?'<progress max="'+troops[job.type].time+'" value="'+Math.floor(troops[job.type].time-job.left)+'"></progress><div class="jobs">'+queue+'</div>눌러 취소':'')+
     '<button data-action="rally">집결지</button>';
 }
@@ -816,7 +816,7 @@ function update(){
   }
   const [roleName,,ability]=classes[s.hero.role]||classes.hero;
   let inspect=portrait(s.hero.role||'hero',1,s.hero.skin)+roleName+' · 사거리 '+battle.stats().range+'<br>'+(s.rules.trial?'동아리 공통 장비':ability)+(s.hero.role==='warden'?'<br>부활 '+(s.hero.revive?'가능':'소진'):'');
-  if(winterKit[s.hero.winter])inspect+='<br>장비 · '+winterKit[s.hero.winter].name;
+  for(const id of [s.hero.winter,s.hero.winter2])if(winterKit[id])inspect+='<br>장비 · '+winterKit[id].name;
   if(b){
     const d=buildings[b.type];
     const upgrade=battle.upgradePrice(b);
@@ -2122,6 +2122,25 @@ function drawKit(g,kit,x,y){
  }
  g.restore();
 }
+let secondGear=false;
+function gearSlots(host,redraw){
+ if(!profile.dual)secondGear=false;
+ host.replaceChildren();host.className='benchTabs';
+ for(const i of [false,true]){
+   const locked=i&&!profile.dual,id=profile[i?'winter2':'winter'];
+   const label=locked?'Ⅱ 영구 해금 · 10,000 ◆':(i?'Ⅱ ':'Ⅰ ')+(winterKit[id]?.name||'비어 있음');
+   const btn=deskNode(host,'button',label,async()=>{
+     if(locked){
+       if(profile.cores<10000)return alert('10,000코어가 필요해요. 보유 '+profile.cores.toLocaleString()+' ◆');
+       if(!confirm('10,000코어를 사용해 두 번째 장비 칸을 영구 해금할까요?'))return;
+       const res=await winterRun({action:'dual'});
+       if(!res)return alert($('winterStatus').textContent);
+     }
+     secondGear=i;redraw();
+   });
+   btn.disabled=winterBusy;btn.setAttribute('aria-pressed',String(secondGear===i));
+ }
+}
 function winterUI(){
  const now=winterNow(),day=koreaDay(now),done=profile.attended>=day,n=profile.stamps||0;
  const count=n===7&&!done?0:n,owned=profile.winterOwned||[],live=winterOpen(now);
@@ -2138,18 +2157,20 @@ function winterUI(){
  $('winterClose').disabled=winterBusy;
  $('kitOne').disabled=winterBusy||!live||profile.cores<300;
  $('kitTen').disabled=winterBusy||!live||profile.cores<3000;
- $('wearing').textContent=(live?'':'픽업 종료 · ')+owned.length+'/24　장착 중 · '+(winterKit[profile.winter]?.name||'없음')+'　|　한 개 선택 · 다음 새 작전부터 적용';
+ gearSlots($('gearSlots'),winterUI);
+ const slot=secondGear?'winter2':'winter',other=secondGear?'winter':'winter2';
+ $('wearing').textContent=(live?'':'픽업 종료 · ')+owned.length+'/24　장착 중 · '+(winterKit[profile[slot]]?.name||'없음')+'　|　칸 선택 후 장착 · 다음 새 작전부터 적용';
  $('wardrobe').replaceChildren();
  for(const g of winterKit){
    const el=document.createElement('button'),pic=document.createElement('canvas'),skill=document.createElement('small');
    pic.width=36;pic.height=32;drawKit(pic.getContext('2d'),g,18,17);
    skill.textContent=g.skill;
-   el.disabled=winterBusy||!owned.includes(g.id);
-   el.setAttribute('aria-pressed',String(profile.winter===g.id));
-   el.append(pic,'★'.repeat(g.stars)+' '+g.name,skill,el.disabled?'미보유':profile.winter===g.id?'해제':'장착');
+   el.disabled=winterBusy||!owned.includes(g.id)||profile[other]===g.id;
+   el.setAttribute('aria-pressed',String(profile[slot]===g.id));
+   el.append(pic,'★'.repeat(g.stars)+' '+g.name,skill,profile[other]===g.id?'다른 칸 장착 중':!owned.includes(g.id)?'미보유':profile[slot]===g.id?'해제':'장착');
    el.onclick=()=>{
      if(account&&loadingCloud)return;
-     if(profile.strong)delete profile.strong.gear;profile.winter=profile.winter===g.id?null:g.id;
+     wearGear(profile,g.id,profile[slot]===g.id&&profile.strong?.[secondGear?'gear2':'gear']==='gear-'+g.id,secondGear);
      persist();winterUI();
    };
    $('wardrobe').append(el);
@@ -2171,12 +2192,13 @@ async function winterRun(op){
      localStorage.setItem(saveKey,JSON.stringify({version:1,profile,state:saved}));
    }else{
      const current=JSON.parse(localStorage.getItem(saveKey))?.profile;
+     if(current&&typeof op==='object'&&['dual','care'].includes(op.action)&&(current.cores!==profile.cores||current.dual!==profile.dual||JSON.stringify(current.care)!==JSON.stringify(profile.care)))throw Error('다른 창에서 기록이 변경됐어요. 새로고침하세요.');
      if(current&&current.attended!==profile.attended)throw Error('다른 창의 출석 기록이 있습니다. 새로고침하세요');
      result=winterAction(profile,op,winterNow());
      if(result.error)throw Error(result.error);
      persist();
    }
-   $('winterStatus').textContent=result.reward?'출석 완료 · +'+result.reward+' 코어':'장비 보관함에 반영했습니다';
+   $('winterStatus').textContent=result.reward?'지급 완료 · +'+result.reward+' 코어':'장비 보관함에 반영했습니다';
    return result;
  }catch(e){$('winterStatus').textContent=e.message;}
  finally{winterBusy=false;winterUI();}
@@ -2405,7 +2427,7 @@ function pillScreen(s){
 }
 
 let marketBusy=false;
-$('desk').addEventListener('cancel',e=>{if(marketBusy)e.preventDefault()});
+$('desk').addEventListener('cancel',e=>{if(marketBusy||winterBusy)e.preventDefault()});
 $('exchange').onclick=()=>tradeDesk();
 async function tradeDesk(action='list',args={}){
  if(marketBusy||active)return;
@@ -2438,11 +2460,11 @@ async function tradeDesk(action='list',args={}){
        const bound=v.exclusive||profile.smith?.[token];
        if(i!==wear&&!bound)sel.add(new Option(stock(kind,i),token));
        const card=deskNode(inventory,'button',null,()=>{sel.value=token;sel.onchange()});
-       card.dataset.token=token;card.dataset.rarity=v.stars;card.disabled=i===wear||!!bound;card.title=v.skill;
+       card.dataset.token=token;card.dataset.rarity=v.stars;card.disabled=(i===wear||kind==='gear'&&i===profile.winter2)||!!bound;card.title=v.skill;
        const pic=deskNode(card,'canvas');pic.width=36;pic.height=34;
        if(kind==='pet')pixelPet(pic.getContext('2d'),i,18,18,0);else drawKit(pic.getContext('2d'),v,18,17);
        deskNode(card,'b','★'.repeat(v.stars));deskNode(card,'span',v.name);
-       deskNode(card,'small',i===wear?'장착 중':bound?'귀속':kind==='pet'?'펫':'장비');
+       deskNode(card,'small',(i===wear||kind==='gear'&&i===profile.winter2)?'장착 중':bound?'귀속':kind==='pet'?'펫':'장비');
      }
    }
    if(!inventory.children.length)deskNode(inventory,'span','보관함이 비어 있습니다.');
@@ -2558,11 +2580,14 @@ function benchPanel(kind='pet',id,enhanced=false){
  const d=atelierDesk('보관함 · 대장간');
  const tabs=deskNode(d,'div');tabs.className='benchTabs';
  for(const k of ['pet','gear'])deskNode(tabs,'button',k==='pet'?'펫':'장비',()=>benchPanel(k)).setAttribute('aria-pressed',String(k===kind));
+ if(kind==='gear')gearSlots(deskNode(d,'div'),()=>benchPanel(kind,id,enhanced));
  const ids=kind==='pet'?profile.pets:profile.winterOwned;
  if(!ids?.length){deskNode(d,'p','보관 중인 '+(kind==='pet'?'펫':'장비')+'이 없습니다.');return;}
  id??=ids[0];
  const entry=benchInfo(profile,kind,id);if(!entry)return;
- const {key,slot,item,level,power,cost}=entry;
+ const {key,item,level,power,cost}=entry;
+ const extra=kind==='gear'&&secondGear,slot=extra?'winter2':entry.slot,boost=extra?'gear2':kind;
+ const other=kind==='gear'?profile[extra?'winter':'winter2']:null;
  const grid=deskNode(d,'div');grid.className='cargo';
  for(const n of ids){
    const it=benchInfo(profile,kind,n);if(!it)continue;
@@ -2570,16 +2595,16 @@ function benchPanel(kind='pet',id,enhanced=false){
      const card=deskNode(grid,'button',null,()=>benchPanel(kind,n,plus));
      card.dataset.rarity=it.item.stars;card.setAttribute('aria-pressed',String(id===n&&enhanced===plus));
      relicImage(card,it.item);deskNode(card,'span',it.item.name);
-     const using=profile[slot]===n&&(profile.strong?.[kind]===it.key)===plus;
+     const using=profile[slot]===n&&(profile.strong?.[boost]===it.key)===plus;
      deskNode(card,'b',(plus?'+'+it.level:'원본')+(using?' · 장착':''));
    }
  }
- const using=profile[slot]===id&&(profile.strong?.[kind]===key)===enhanced;
+ const using=profile[slot]===id&&(profile.strong?.[boost]===key)===enhanced;
  const stage=deskNode(d,'section');stage.className='smithStage';
  deskNode(stage,'strong','★'.repeat(item.stars)+' '+item.name+'　×'+(enhanced?power/100:1).toFixed(2));
  deskNode(stage,'p',item.skill);
- deskNode(stage,'button',using?'장착 해제':'장착',()=>{
-   profile[slot]=using?null:id;(profile.strong??={})[kind]=enhanced&&!using?key:null;
+ if(other===id)deskNode(stage,'p','다른 칸에 장착 중');else deskNode(stage,'button',using?'장착 해제':'장착',()=>{
+   if(kind==='gear')wearGear(profile,id,enhanced,extra);else{profile[slot]=using?null:id;(profile.strong??={})[kind]=enhanced&&!using?key:null;}
    persist();benchPanel(kind,id,enhanced);
  });
  if(!enhanced&&level){deskNode(stage,'button','강화본 +'+level+' 보기',()=>benchPanel(kind,id,true));return;}
@@ -2600,7 +2625,7 @@ function benchPanel(kind='pet',id,enhanced=false){
      const spark=deskNode(line,'em');spark.animate([{opacity:1},{transform:'translate('+(i-6)*14+'px,'+(-20-i%5*10)+'px)',opacity:0}],340).onfinish=()=>spark.remove();
    }},175);
    await new Promise(f=>setTimeout(f,490));marketBusy=$('deskClose').disabled=d.inert=false;
-   await commitDesk({action:'strike',kind,id,level,perfect},()=>benchPanel(kind,id,true));
+   await commitDesk({action:'strike',kind,id,level,perfect,second:extra},()=>benchPanel(kind,id,true));
    if(hit.isConnected){hit.disabled=false;sweep.play();}
  });
  hit.disabled=profile.cores<cost;
@@ -2618,3 +2643,91 @@ for(const [id,pixels] of Object.entries({
  const url='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 7" shape-rendering="crispEdges"><path fill="'+(id==='launchShop'||id==='start'?'#ae4b27':'#80e6d9')+'" d="'+Array.from({length:56},(_,i)=>parseInt(pixels.slice((i>>3)*2,(i>>3)*2+2),16)&(128>>(i%8))?'M'+i%8+' '+(i>>3)+'h1v1h-1Z':'').join('')+'"/></svg>');
  btn.classList.add('badgeIcon');btn.style.setProperty('--badge','url("'+url+'")');
 }
+
+// One round stays open until collected. Time away never banks extra rounds.
+function nurseryScene(canvas,level){
+ const g=canvas.getContext('2d');
+ const box=(c,...a)=>{g.fillStyle=c;g.fillRect(...a)};
+ box('#192541',0,0,160,64);
+ for(let i=0;i<25;i++)box('#507094',i*43%160,i*19%44,1,1);
+ box('#10192d',0,43,160,21);
+ for(let i=0;i<8;i++)box('#344863',i*22,49+i%3*6,19,1);
+ box('#254564',9,6,35,29);box('#417698',11,8,31,25);
+ for(let i=0;i<17;i++)box('#d6fbff',12+i*13%28,9+i*7%23,1,1);
+ box('#13324a',26,7,2,28);box('#13324a',9,19,35,2);
+ box('#795036',119,35,34,14);box('#dc9961',117,33,38,4);
+ for(let i=0;i<Math.min(level,8);i++)box(['#f59383','#ffdf97','#86dfce'][i%3],121+4*i,23+i%3,3,10-i%3);
+ box('#4d334e',49,48,62,9);box('#ab5461',52,50,56,5);
+ g.save();g.translate(80,52);const n=1+Math.min(level-1,8)*.045;g.scale(n,n);
+ const ink='#101125';
+ for(const k of [-1,1]){box(ink,k*5-3,-6,7,7);box('#ffc775',k*5-2,-3,5,2);}
+ box(ink,-10,-18,20,13);box('#4496a2',-8,-16,16,10);box('#7be0cd',-8,-16,3,9);
+ box(ink,-12,-30,24,16);box('#ffd2a1',-10,-27,20,12);
+ box('#66394a',-11,-30,22,6);box('#66394a',-10,-25,3,5);box('#66394a',1,-25,6,3);
+ for(const x of [-5,4]){box(ink,x,-22,2,4);box('#f78d83',x-1,-18,4,1);}
+ box('#9e4954',-1,-17,3,1);box('#fd8756',-10,-15,20,3);box('#ffd47f',5,-14,4,7);
+ if(level>=2){box('#4584ba',-12,-33,24,5);box('#91ddfc',-13,-30,26,3);}
+ if(level>=4)for(const x of [-7,-1,5])box('#ffda66',x,-36,3,6);
+ g.restore();
+}
+$('raise').onclick=()=>{
+ if(active||winterBusy)return;
+ const d=atelierDesk('고아 키우기'),root=deskNode(d,'section');root.className='nursery';
+ const title=deskNode(root,'strong'),scene=deskNode(root,'canvas'),bubble=deskNode(root,'div'),bar=deskNode(root,'progress'),row=deskNode(root,'div');
+ scene.width=160;scene.height=64;bar.max=60;
+ const words=['밥 먹기','공놀이','낮잠'],wants=['배고파!','공 던져 줘!','졸려…'];
+ const buttons=words.map((label,i)=>deskNode(row,'button',label,()=>act(i)));
+ const claim=deskNode(root,'button','30 ◆ 받기 · 다음 1분 시작',()=>act(3));
+ const note=deskNode(root,'small','20초 간격으로 세 번 돌봐 주세요. 1분마다 직접 수령 · 자동 적립 없음');
+ row.className='careBoard';
+ for(const [i,btn] of buttons.entries()){
+   const pic=deskNode(btn,'canvas');pic.width=16;pic.height=13;
+   const g=pic.getContext('2d');
+   const sprites=[['    ww  ww','   w   w','    wwwwww','  wwwwwwwwww',' wwwwwwwwwwww','cccccccccccccc',' cccccccccccc','  cccccccccc','   cccccccc','    bbbbbb'],
+   ['    ooooo','  oooowwooo',' ooooowwoooo',' ooooowwoooo','wwwwwwwwwwwww','wwwwwwwwwwwww',' oooowwooooo',' oooowwooooo','  oowwooooo','    ooooo'],
+   ['   yyyy','  yyyy',' yyyy      y',' yyyy     yyy',' yyyy      y',' yyyy','  yyyy     y','  yyyyyyyyyy','   yyyyyyyy','     yyyy']];
+   sprites[i].forEach((line,y)=>[...line].forEach((v,x)=>{if(v!==' '){g.fillStyle=({w:'#fffbe5',b:'#468dc5',c:'#82e4ef',o:'#ff895d',y:'#ffda69'})[v];g.fillRect(x+1,y+1,1,1)}}));
+ }
+ let busy=false,last=-1,placed='',retry=0;
+ function arrange(q){
+   const target=q.spots[q.step],need=q.needs[q.step];
+   const cells=[0,1,2,3,4,5].filter(k=>k!==target);
+   for(const [i,b] of buttons.entries()){
+     const k=i===need?target:cells.splice(Math.floor(Math.random()*cells.length),1)[0];
+     b.dataset.spot=k;b.style.gridArea=(1+Math.floor(k/3))+' / '+(1+k%3);
+   }
+ }
+ function paint(){
+   const q=profile.care,grown=profile.growth||0,level=1+Math.floor(grown/3);
+   if(grown!==last){
+     last=grown;nurseryScene(scene,level);
+     title.textContent='Lv.'+level+'　'+['꼬마','새싹 대원','탐험가','수호대장'][Math.min(3,level-1)]+'　♥ '+grown%3+' / 3';
+     d.querySelector('.workHead').textContent='◆ '+profile.cores.toLocaleString()+' 코어';
+   }
+   const step=q?.step||0,age=q?Math.max(0,(winterNow()-q.start)/1000):0;
+   const wait=Math.ceil(Math.max(step*20-age,(retry-winterNow())/1000));
+   if(q&&step<3&&placed!==q.start+'/'+step){placed=q.start+'/'+step;arrange(q);}
+   claim.style.marginLeft=step===3?(q.start%2?'auto':'0'):'auto';
+   claim.style.marginRight=step===3?(q.start%2?'0':'auto'):'auto';
+   bar.value=Math.min(60,age);
+   bubble.textContent=busy?'기록 중…':!q?'첫 돌봄을 시작해 주세요':wait>0?(step===3?'보상까지 ':'다음 돌봄까지 ')+wait+'초':step===3?'오늘도 고마워!':(step+1)+'/3　'+wants[q.needs[step]];
+   row.hidden=!q||step===3;
+   for(const b of buttons)b.disabled=busy||wait>0;
+   claim.hidden=!!q&&step!==3;claim.disabled=busy||wait>0;
+   claim.textContent=q?'30 ◆ 받기 · 다음 1분 시작':'돌봄 시작';
+ }
+ async function act(choice){
+   if(busy||winterBusy)return;
+   const q=profile.care;
+   if(q&&q.step<3&&choice!==q.needs[q.step]){retry=winterNow()+1800;paint();note.textContent='다시 골라 줘!　'+wants[q.needs[q.step]];return;}
+   busy=true;root.inert=$('deskClose').disabled=true;paint();
+   try{
+     if(account&&!revision&&!pendingSlot&&!uploading&&!loadingCloud)persist();
+     const r=await winterRun({action:'care',start:q?.start,step:q?.step,choice,spot:Number(buttons[choice]?.dataset.spot??-1)});
+     note.textContent=!r?$('winterStatus').textContent:r.reward?'♥ 성장 +1　◆ +30 코어 지급 완료':r.fed?'잘했어!　돌봄 '+profile.care.step+' / 3':'말풍선에 맞춰 버튼을 눌러 줘!';
+     if(r)scene.animate([{transform:'translateY(-5px)'},{transform:'none'}],{duration:300});
+   }finally{busy=false;root.inert=$('deskClose').disabled=false;paint();}
+ }
+ paint();const clock=setInterval(paint,250);
+ $('desk').addEventListener('close',()=>clearInterval(clock),{once:true});
+};

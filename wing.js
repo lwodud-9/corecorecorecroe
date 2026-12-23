@@ -124,8 +124,22 @@ export const benchInfo=(p,kind,id)=>{
  const piece=p.smith?.[key],level=piece?.level||0;
  return {key,item,slot:pet?'pet':'winter',level,power:piece?.power||100,cost:[0,100,600,1000][item.stars]*(level+1)};
 };
+export function wearGear(p,id,plus,second){
+ const entry=benchInfo(p,'gear',id);
+ if(!entry||second&&!p.dual||plus&&!entry.level)return;
+ const slot=second?'winter2':'winter',other=second?'winter':'winter2';
+ if(p[other]===id)return;
+ const k=second?'gear2':'gear',strong=p.strong??={};
+ const remove=p[slot]===id&&!!plus===(strong[k]===entry.key);
+ p[slot]=remove?null:id;strong[k]=!remove&&plus?entry.key:null;
+}
 export function outfit(p){
  const result={};
+ const extra=p.dual&&p.winter2!==p.winter&&benchInfo(p,'gear',p.winter2);
+ if(extra){
+   result.winter2=p.winter2;
+   if(extra.level&&p.strong?.gear2===extra.key)result.gearBoost2=extra.power;
+ }
  for(const kind of ['pet','gear']){
    const slot=kind==='pet'?'pet':'winter',entry=benchInfo(p,kind,p[slot]);
    if(entry&&entry.level&&p.strong?.[kind]===entry.key)result[kind+'Boost']=entry.power;
@@ -150,6 +164,36 @@ export function questBoard(p,day){
 }
 export function atelier(p,op,now){
  const fail=error=>({error});
+ if(op.action==='dual'){
+   if(p.dual||p.cores<10000)return fail('이미 해금했거나 코어가 부족합니다.');
+   p.cores-=10000;p.dual=true;p.winter2=null;return {opened:true};
+ }
+ if(op.action==='care'){
+   const prev=p.care;
+   const next=()=>{
+     const needs=[],spots=[];
+     for(let i=0;i<3;i++){
+       const last=needs.at(-1);
+       needs.push(last==null?Math.floor(Math.random()*3):(last+1+Math.floor(Math.random()*2))%3);
+       const previous=spots.at(-1)??prev?.spots?.at(-1);
+       spots.push(previous==null?Math.floor(Math.random()*6):(1-Math.floor(previous/3))*3+Math.floor(Math.random()*3));
+     }
+     return {start:now,step:0,needs,spots};
+   };
+   if(!prev){
+     if(op.start!=null)return fail('돌봄 기록을 확인하세요.');
+     p.care=next();return {started:true};
+   }
+   if(op.start!==prev.start||op.step!==prev.step)return fail('다른 창에서 돌봤어요. 새로고침하세요.');
+   if(now<prev.start+prev.step*20000)return fail('아직 다음 돌봄 시간이 아니에요.');
+   if(prev.step===3){
+     if(op.choice!==3)return fail('보상 버튼을 눌러 주세요.');
+     p.care=next();p.growth=(p.growth||0)+1;p.cores+=30;
+     return {reward:30};
+   }
+   if(prev.spots[prev.step]!==op.spot||prev.needs[prev.step]!==op.choice)return fail('말풍선과 같은 그림을 찾아 주세요.');
+   prev.step++;return {fed:true};
+ }
  if(op.action==='claimWeek'){
    const q=weekLog(p,now),i=op.id;
    if(op.week!==q.week||!Number.isInteger(i)||!weekGoals[i]||q.taken.includes(i))return fail('이미 지급됐거나 만료된 주간 의뢰입니다.');
@@ -175,7 +219,10 @@ export function atelier(p,op,now){
  if(op.action!=='strike'||!entry||entry.level>=4||entry.level!==op.level||p.cores<entry.cost)return fail('강화 조건을 확인하세요.');
  const power=entry.power+(op.perfect===true?25:20);
  p.cores-=entry.cost;(p.smith??={})[entry.key]={level:entry.level+1,power};
- p[entry.slot]=id;(p.strong??={})[kind]=entry.key;
+ if(kind==='gear'){
+   const secondary=p.dual&&(p.winter2===id||p.winter!==id&&op.second===true);
+   p[secondary?'winter2':'winter']=id;(p.strong??={})[secondary?'gear2':'gear']=entry.key;
+ }else{p.pet=id;(p.strong??={}).pet=entry.key;}
  return {power};
 }
 

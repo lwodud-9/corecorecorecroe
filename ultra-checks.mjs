@@ -50,7 +50,7 @@ for(const beginner of [true,false]){
  for(let i=1;i<=10;i++){
    v.next=0;tick(u);assert.equal(v.dark,i);assert.equal(hardReward(v),0);
    const boss=v.enemies.find(e=>e.boss);
-   if(i===10)assert.equal(boss.maxHp,Math.round(72000*1.72*(beginner?.7:2)));
+   if(i===10)assert.equal(boss.maxHp,Math.round(72000*1.72*1.25*(beginner?.7:2)));
    for(const e of v.enemies)e.hp=0;
    tick(u);
  }

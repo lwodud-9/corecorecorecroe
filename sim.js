@@ -97,6 +97,7 @@ export class Battle {
     s.pocket??=[];
     s.effectsUntil??={};
     for(const b of s.buildings)b.queue=b.queue.map(q=>typeof q==='number'?{type:'soldier',left:q}:q);
+    if(saved&&s.friends.length>300)s.friends.length=300;
     if(!saved){
       const rand=n=>Math.floor(rng()*n);
       const slots=[[30+rand(9),6+rand(6)],[16+rand(10),height-8],[width-7,Math.floor(height/2)+rand(7)]];
@@ -157,7 +158,7 @@ export class Battle {
       }
       for(let i=0;i<this.map.length;i++)if(!visited.has(i)&&[0,4,5].includes(this.map[i]))this.map[i]=2;
       this.specialist({role:options.role},s.items);
-      s.hero.skin=options.skin;s.hero.pet=options.pet;s.hero.winter=options.winter;s.hero.gearBoost=options.gearBoost;s.hero.petBoost=options.petBoost;
+      s.hero.skin=options.skin;s.hero.pet=options.pet;s.hero.winter=options.winter;s.hero.winter2=options.winter2;s.hero.gearBoost2=options.gearBoost2;s.hero.gearBoost=options.gearBoost;s.hero.petBoost=options.petBoost;
       s.hero.abyss=!!options.abyss;
       s.hero.role=options.role||'hero';
       if(options.role==='chemist')s.pocket.push('알약');
@@ -345,10 +346,13 @@ export class Battle {
     this.state.ore-=10;this.state.metrics.spent+=10;b.hp=Math.min(b.maxHp,b.hp+heal);
     return true;
   }
+  armySize(){
+    return this.state.buildings.reduce((n,b)=>n+(b.type==='barracks'&&b.hp>0?b.queue.length:0),this.state.friends.length);
+  }
   queue(b,type='soldier'){
     const def=troops[type];
     const [wood,metal]=training[type]||[];
-    if(!def||b.type!=='barracks'||!this.canPay({cost:def.price,wood,metal})||b.queue.length>=6)return false;
+    if(this.armySize()>=300||!def||b.type!=='barracks'||!this.canPay({cost:def.price,wood,metal})||b.queue.length>=6)return false;
     this.state.wood-=wood;this.state.metal-=metal;
     this.state.ore-=def.price;this.state.metrics.spent+=def.price;
     b.queue.push({owner:this.state.hero.id,type,left:def.time,wood,metal});
@@ -479,8 +483,11 @@ export class Battle {
       rate:(m.milkFog?4:1)*(m.tilt?1.5:1)*(m.duskCrown?.7:1)*(1+(this.state.hero.haste||0)/100)*(this.state.hero.hp<this.state.hero.maxHp/2?1+.7*(m.reserve||0):1)*(this.state.effectsUntil.rapid>this.state.time?2:1)*(1+.35*(m.pulse||0)+(moving?.4:0)+(!this.state.hero.moving&&m.static&&m.pulse?.5:0))/.37,
       range:(m.riftEye?.75:1)*(m.shortSun?.6:1)*(210+(this.state.hero.reachPlus||0)+40*(m.needle||0)+(this.state.hero.role==='tracker'?90:0)+75*(m.lens||0)),velocity:320*(1+.25*(m.needle||0)+.3*(m.feather||0))
     });
-    const kit=winterKit[this.state.hero.winter];
-    if(kit&&!this.state.rules.trial)for(const k in kit.mods)stats[k]*=1+kit.mods[k]*(this.state.hero.gearBoost||100)/10000;
+    const h=this.state.hero;
+    if(!this.state.rules.trial)for(const [id,power] of [[h.winter,h.gearBoost],[h.winter2,h.gearBoost2]]){
+      const kit=winterKit[id];
+      if(kit)for(const k in kit.mods)stats[k]*=1+kit.mods[k]*(power||100)/10000;
+    }
     return stats;
   }
   reach(b){
@@ -752,6 +759,7 @@ export class Battle {
     this.takeItem({id,reason:s.wave+'차 공세'});
   }
   spawn(base,side,type,offset=0){
+    if(side==='friends'&&this.state.friends.length>=300)return false;
     if(side==='enemies'&&base.home)base=base.home;
     const s=this.state,dx=side==='friends'?1:-1;
     const places=[[dx,0],[0,1],[0,-1],[-dx,0],[dx,1],[dx,-1]];
@@ -876,6 +884,15 @@ export class Battle {
     if(!s.rules.trial&&s.wave%7===0&&s.unresolved.includes(s.wave)){s.next=Math.max(s.next,s.time+1);}
     
     if(s.wave===18&&s.unresolved.length&&s.dark==null)s.next=Math.max(s.next,s.time+1);
+    // Outpost retaliation skips the ballot but uses the normal wave pipeline.
+    // Keep the timed scavenger sequence and the final assault intact.
+    if(s.retaliation>0&&!s.march&&s.dark==null&&!s.throne&&!s.portal&&
+       (s.wave<15||s.wave>18||s.wave===18&&!s.unresolved.length)&&
+       s.time>=(s.retaliationAt||0)){
+      s.retaliation--;s.retaliationAt=s.time+3;
+      s.next=s.time;s.restUntil=0;s.vote=null;
+      this.floatText(s.hero,'기지 파괴 · '+(s.wave+1)+'차 보복 공세','#ff956c');
+    }
     if(!s.march&&s.time>=s.next&&(!s.vote||s.vote.locked)){
       s.market=null;
       const wave=++s.wave;
@@ -901,7 +918,7 @@ export class Battle {
       if(s.hero.role==='chemist')s.pocket.push('알약');
       if(s.hero.hp>0)this.healHero(s.hero,30*(s.items.spring||0));
       s.wood+=this.share(22*(s.items.spruce||0));
-      if(home)for(let k=0;k<(s.items.nestegg||0);k++)this.spawn(home,'friends',s.items.squad?'guard':'soldier',k);
+      if(home)for(let k=0;k<(s.items.nestegg||0)&&this.armySize()<300;k++)this.spawn(home,'friends',s.items.squad?'guard':'soldier',k);
       if(s.rules.adaptive&&wave>1&&home){
         const loss=(s.lastHP??home.maxHp)-home.hp;
         const fast=s.kills-(s.lastKills||0)>=.75*(s.lastCount||1);
@@ -1050,14 +1067,14 @@ export class Battle {
         }
       }
       if(b.type==='workshop')this.support(b,s.buildings,this.reach(b),12*b.level,dt);
-      if(b.type==='barracks'&&b.queue.length){
+      if(b.type==='barracks'&&b.queue.length&&s.friends.length<300){
         const job=b.queue[0];
         job.left-=dt*(1+((hero.role==='captain'||s.others?.some(h=>h.role==='captain'))?.5:0)+.25*(b.level-1)+.35*(s.items.gear||0)+(s.items.gear&&s.items.reactor?.5:0));
         if(job.left<=0&&this.spawn(b,'friends',job.type)){
           s.friends.at(-1).owner=job.owner;
           b.queue.shift();
           if(s.items.bloom)for(const v of s.friends)if(distance(v,b)<150)v.hp=Math.min(v.maxHp,v.hp+18*s.items.bloom);
-          for(let n=0;n<(s.items.twin??0);n++)this.spawn(b,'friends',job.type,n+1);
+          for(let n=0;n<(s.items.twin??0)&&this.armySize()<300;n++)this.spawn(b,'friends',job.type,n+1);
         }
       }
     }
@@ -1214,6 +1231,9 @@ export class Battle {
         this.floatText(u,'4초 후 소생','#bafca7');continue;
       }
       if(u.type==='outpost'&&!u.rebuilt&&s.wave<20)(s.ruins??=[]).push({id:u.id,x:u.x,y:u.y,maxHp:u.maxHp});
+      if(u.type==='outpost'&&s.dark==null&&!s.march&&!s.throne&&!s.portal){
+        s.retaliation=(s.retaliation||0)+1;
+      }
       if(u.type==='outpost'){s.ore+=this.share(105);this.reward('전초기지 점령');}
       if(u.id>0&&s.enemies.includes(u)&&(!u.guardBase||s.bases.some(v=>v.id===u.guardBase&&v.hp>0))){
         if(this.random()<.07)s.drops.push({x:u.x,y:u.y,part:this.random()<.5?'알약':'기어'});

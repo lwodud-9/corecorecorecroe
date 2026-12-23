@@ -31,7 +31,7 @@ const loaded=new Battle(save);
 assert.equal(loaded.state.deadline,25);
 console.log('ok');
 // Fixed campaign map for the assault and pursuit regression.
-for(const equipped of [false,true]){
+for(const [equipped,defend] of [[false,true],[true,false],[true,true]]){
 let seed=402;Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
 const end=new Battle(null,{relaxed:true});
 // Freeze the v2.4 seed-402 battlefield and combat RNG for the original assault.
@@ -39,15 +39,18 @@ const fixture={"bases":[{"id":-1,"x":1200,"y":304,"hp":1450,"maxHp":1450,"type":
 end.state.bases=fixture.bases;end.state.drops=fixture.drops;
 end.map=end.state.land=Array.from(fixture.land,Number);end.grid();end.reveal();seed=3945563838;
 end.build('core',10,16);
+for(let i=0;i<(defend?16:0);i++)end.spawn(end.state.buildings[0],'friends','lancer',i);
+const guard=new Set(end.state.friends.map(t=>t.id));
 if(equipped)Object.assign(end.state.items,{squad:3,medic:2,twin:1});
-for(let i=0;i<40;i++)end.spawn(end.state.buildings[0],'friends',i%3?'lancer':'soldier',i);
+for(let i=0;i<(defend&&equipped?80:40);i++)end.spawn(end.state.buildings[0],'friends',i%3?'lancer':'soldier',i);
 for(const id of [-3,-1,-4,-5,-2]){
   const base=end.state.bases.find(v=>v.id===id);
   if(!base)continue;
-  for(const u of end.state.friends)u.order={x:base.x,y:base.y,target:id};
+  for(const u of end.state.friends.filter(t=>!guard.has(t.id)))u.order={x:base.x,y:base.y,target:id};
   for(let j=0;j<3600&&base.hp>0;j++)end.tick(1/30,keys);
   console.log(id,base.hp,end.state.time,end.state.status,end.state.friends.length);
 }
+if(!defend){assert.equal(end.state.status,'lost');assert(end.state.wave>=2);continue;}
 if(!equipped){assert.equal(end.state.status,'lost');assert(end.state.bases.find(t=>t.id===-2)?.boss);continue;}
 assert.equal(end.state.status,'won');
 assert.equal(end.state.caches.length,4);
