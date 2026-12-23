@@ -10,7 +10,7 @@ for(const p of [a,b]){
    if(v.packed.reset)p.structures=new Map();
    for(const row of v.packed.buildings)p.structures.set(row[0],row);
    for(const id of v.packed.removed||[])p.structures.delete(id);
- }else console.log(v);});});
+ }else if(!v.ticket)console.log(v);});});
  await p.goto('http://localhost:8787');
 }
 await a.click('#rank');await a.fill('#nick','테스트');await a.fill('#secret','Testing_249');await a.click('[value=register]');await a.waitForSelector('#logout');await a.click('#logout');await a.fill('#secret','Testing_249');await a.click('[value=login]');await a.waitForSelector('#logout');await a.click('#dismiss');
@@ -25,6 +25,6 @@ await a.keyboard.press('3');await a.click('#quick');await b.waitForTimeout(500);
 await a.click('#pause');await a.click('#summon');
 await b.click('#ping');await b.click('#talk');await b.fill('#line','공격!');await b.click('#radioForm button');await b.click('#mute');
 for(let i=0;i<100&&(!a.latest.state.enemyCount||b.latest.state.wave!==1);i++)await a.waitForTimeout(100);assert(a.latest.state.enemyCount);assert.equal(b.latest.state.wave,1);assert((await a.textContent('#log')).includes('공격!'));
-console.log('passed');await a.click('#menu');await b.waitForSelector('#overlay');
+console.log('passed');await a.click('#menu');await a.click('#quitRoom');await b.waitForSelector('#overlay');
 }finally{await c.close()}
 })()

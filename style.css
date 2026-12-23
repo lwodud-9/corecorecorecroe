@@ -696,23 +696,29 @@ body #desk header{display:flex;justify-content:space-between;align-items:center;
 #desk .benchTabs button[aria-pressed=true]{color:#091c23;background:#88e6d4}
 @media(max-width:440px){#desk .weeklyTask{padding:9px 6px;gap:6px}#desk .weeklyTask button{font-size:12px;padding:9px 6px}#desk .weeklyTask small{font-size:12px}}
 
-#myRecord{position:fixed;right:5vw;bottom:3vh;z-index:4;color:#ffdf9a;background:#34233a;border:2px solid #da9767;padding:9px 13px;font:15px Ash,monospace;box-shadow:0 3px #090f1a}
-#myRecord span{color:#77f4d4}
-#lobby{bottom:calc(3vh + 49px)}
 #gearSlots button[aria-pressed=true]{color:#102032;background:#82e7d7}
 @media(max-width:950px),(max-height:560px){
- #myRecord{bottom:8px;right:10px;padding:8px;font-size:13px}
- #lobby{bottom:8px;right:132px;width:min(255px,calc(100vw - 142px))}
- #lobby:has(#chatBody:not([hidden])){right:10px;bottom:53px;width:min(94vw,315px)}
  #chatBody{max-height:48dvh;overflow:auto}
 }
 .pilot,.coreLedger>div{display:flex;align-items:center;gap:10px;padding:12px;border-bottom:1px solid #355061}
 .pilot{background:linear-gradient(110deg,#214455,#132635);border:1px solid #437784}
 .pilot img.portrait{width:46px;height:46px;image-rendering:pixelated}
 .pilot>b,.coreLedger>div>div:last-child{margin-left:auto;color:#ffcf78;text-align:right;white-space:nowrap}
-#deskBody :is(.pilot,.coreLedger,.profileGrid) small{display:block;color:#a6bec8;font-size:13px}
+#recordBody :is(.pilot,.coreLedger,.profileGrid) small{display:block;color:#a6bec8;font-size:13px}
 .profileGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:9px}
 .profileGrid>div{background:#192f3e;padding:9px;color:#a7efdf;word-break:keep-all}
 .coreLedger{margin:8px 0;background:#0c1621}
 .coreLedger>div>div:last-child{color:#ffa28c}
 @media(max-width:480px){.profileGrid,.coreLedger,.pilot{font-size:14px}.pilot,.coreLedger>div{gap:5px;padding:7px}.pilot img.portrait{width:34px;height:34px}}
+#board{width:min(610px,94vw);max-height:91dvh;overflow:auto;overscroll-behavior:contain}
+#board h2{margin:4px 0 14px}
+#board #dismiss{float:right;position:sticky;top:0;z-index:1}
+#recordBody{clear:both;margin-top:12px;line-height:1.45;color:#d4e6ea}
+#recordBody .pilot>div{min-width:0;overflow-wrap:anywhere}
+#recordBody .coreLedger{max-height:38dvh;overflow:auto}
+#recordBody>small{color:#a7c5cb}
+#restore,#leaveChoice{width:min(420px,94vw);border:2px solid #568993;background:#101d2b;color:#e8f5ee;padding:20px;line-height:1.5}
+#restore::backdrop,#leaveChoice::backdrop{background:#060d18cf}
+#restore button,#leaveChoice button{padding:11px;margin:3px}
+#returnGame:not([hidden]){grid-column:1/-1;color:#a8ffe3;border-color:#60c9ae}
+#returnGame[hidden]{display:none}

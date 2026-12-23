@@ -1,5 +1,5 @@
 import {WebSocketServer} from 'ws';
-import {randomInt} from 'node:crypto';
+import {randomBytes,randomInt} from 'node:crypto';
 import {Battle} from './sim.js';
 import {encodeMotion} from './stream.js';
 import {winterKit,flock,assistWing} from './wing.js';
@@ -192,7 +192,7 @@ function snapshot(r,p){
    const reward=rewards[0];
    if(reward){reward.until??=s.time+2.6;if(reward.until<=s.time)rewards.shift();}
    delete state.ruins;
-   const view={...state,queuedCount:pending.length,pending:pending.length?[1]:[],rewards:rewards.slice(0,1),suspended:!!r.paused};
+   const view={...state,queuedCount:pending.length,pending:pending.length?[1]:[],rewards:rewards.slice(0,1),suspended:!!(r.paused||r.waiting),reconnectWait:r.waiting||null};
    if(p.stream){
      for(const k of ['enemies','buildings','friends','bolts','bases','drops'])delete view[k];
      if(p.ready)for(const k of ['rules','metrics','seed','cols','deadline'])delete view[k];
@@ -338,21 +338,47 @@ export function rooms(server,allowed,lookup,scoreRun,prefixFor=()=>'' ){
  const wss=new WebSocketServer({server,path:'/coop',maxPayload:4096,perMessageDeflate:{zlibDeflateOptions:{level:3}},verifyClient:i=>allowed(i.origin)});
  const rooms=new Map();
  const end=r=>{rooms.delete(r.code);for(const p of r.players){p.room=null;p.ws.close();}};
+ function remove(p){
+   const r=p.room;if(!r)return;
+   p.room=null;p.left=true;p.ticket=null;r.players=r.players.filter(a=>a!==p);
+   if(!p.index){broadcast(r,{bye:'방장이 방을 닫았습니다'});return end(r);}
+   if(r.game){
+     r.game.state.others=r.game.state.others.filter(h=>h!==p.hero);
+     r.dirty=true;broadcast(r,{msg:p.name+' 퇴장'});
+   }else roster(r);
+ }
  wss.on('connection',ws=>{
-   const p={ws,keys:new Set(),last:0,count:0,alive:true};
+   let p={ws,keys:new Set(),last:0,count:0,alive:true};
    ws.on('error',()=>ws.terminate());ws.on('pong',()=>p.alive=true);ws.player=p;
-   ws.on('close',()=>{
-     const r=p.room;if(!r)return;
-     p.left=true;r.players=r.players.filter(a=>a!==p);
-     if(!p.index){broadcast(r,{bye:'방장이 방을 닫았습니다'});return end(r);}
-     if(r.game){r.game.state.others=r.game.state.others.filter(h=>h!==p.hero);broadcast(r,{msg:p.name+' 퇴장'});}
-     else roster(r);
+   ws.on('close',code=>{
+     if(p.ws!==ws||!p.room)return;
+     if(p.ticket&&p.room.game&&code!==4000&&code!==4001){
+       p.keys.clear();p.away=Date.now()+60000;p.room.dirty=true;
+       return;
+     }
+     remove(p);
    });
    ws.on('message',buf=>{
     try{
+     if(p.ws!==ws)return;
      if(++p.count>90)return ws.close();
      const m=JSON.parse(buf.toString()),r=p.room;
      if(!r){
+       if(m.action==='resume'){
+         const room=rooms.get(m.code);
+         const seat=typeof m.ticket==='string'&&room?.game&&room.players.find(v=>v.ticket===m.ticket);
+         const user=typeof m.token==='string'&&lookup(m.token);
+         if(!seat||seat.away&&Date.now()>=seat.away||seat.logged&&user?.name!==seat.name||!seat.logged&&m.token){
+           send(p,{bye:'복구할 수 없는 방이거나 재접속 시간이 지났습니다.'});return ws.close(4001);
+         }
+         const old=seat.ws;
+         p=ws.player=seat;
+         Object.assign(p,{ws,away:0,alive:true,ready:false,frame:-1,landRev:-1,inflight:[],seq:0,held:0,last:0,count:0});
+         p.keys.clear();room.dirty=true;
+         if(old.readyState===1)old.close(4002);
+         send(p,{self:p.name,host:!p.index,resumed:true});
+         broadcast(room,{msg:p.name+' 재접속'});return;
+       }
        if(m.action!=='join'||rooms.size>=40||typeof m.code!=='string')return ws.close();
        const user=typeof m.token==='string'&&lookup(m.token);
        if(m.token&&!user)return send(p,{bye:'로그인이 만료됐습니다. 다시 로그인하세요.'});
@@ -360,7 +386,7 @@ export function rooms(server,allowed,lookup,scoreRun,prefixFor=()=>'' ){
        if(!code){do{code=String(randomInt(100000,1000000));}while(rooms.has(code));rooms.set(code,{code,players:[]});}
        const room=rooms.get(code);
        if(!room||room.game||room.players.length>=4||user&&room.players.some(v=>v.name===user.name))return send(p,{bye:'코드, 정원, 중복 접속 또는 진행 여부를 확인하세요.'});
-       p.compact=m.compact===1;p.stream=p.compact&&m.stream===2;p.logged=!!user;p.clears=Number.isSafeInteger(m.clears)?Math.max(0,Math.min(m.clears,999)):0;
+       p.canResume=m.canResume===true;p.compact=m.compact===1;p.stream=p.compact&&m.stream===2;p.logged=!!user;p.clears=Number.isSafeInteger(m.clears)?Math.max(0,Math.min(m.clears,999)):0;
        const leader=room.players[0]||m;
        if(!leader.beginner&&(leader.superHard||leader.ultra)&&p.clears<3){
          if(!room.players.length)rooms.delete(code);
@@ -377,6 +403,7 @@ export function rooms(server,allowed,lookup,scoreRun,prefixFor=()=>'' ){
        p.name=user?.name||'손님#'+randomInt(1000,10000);room.players.push(p);
        send(p,{host:!p.index,self:p.name});return roster(room);
      }
+     if(m.action==='leave'){remove(p);return ws.close(4000);}
      if(m.action==='chat'&&typeof m.body==='string'&&m.body.trim()&&Date.now()-(p.sent||0)>700){
        p.sent=Date.now();
        const body=m.body.trim().replace(/[\x00-\x1f]/g,' ').slice(0,90);
@@ -387,9 +414,16 @@ export function rooms(server,allowed,lookup,scoreRun,prefixFor=()=>'' ){
        return;
      }
      if(!r.game){
-       if(!p.index&&m.action==='start'&&r.players.length>1)launch(r);
+       if(!p.index&&m.action==='start'&&r.players.length>1){
+         launch(r);
+         for(const member of r.players)if(member.canResume){
+           member.ticket=randomBytes(24).toString('hex');
+           send(member,{ticket:member.ticket,code:r.code});
+         }
+       }
        return;
      }
+     if(r.waiting&&!['keys','resync'].includes(m.action))return;
      if(m.action==='keys'&&Array.isArray(m.keys)){
        if(p.stream&&Number.isSafeInteger(m.frame)&&m.frame>0&&m.frame<=r.frame){
          p.inflight??=[];
@@ -429,12 +463,18 @@ export function rooms(server,allowed,lookup,scoreRun,prefixFor=()=>'' ){
      if(!r.game)continue;
      try{
        for(const p of r.players)if(Date.now()-p.last>650)p.keys.clear();
-       stepRoom(r);
+       const now=Date.now();
+       for(const p of [...r.players])if(p.away&&p.away<=now)remove(p);
+       if(!rooms.has(r.code))continue;
+       const lost=r.players.find(p=>p.away);
+       const waiting=lost?lost.name+' 재접속 대기 · '+Math.ceil((lost.away-now)/1000)+'초':null;
+       if(waiting!==r.waiting){r.waiting=waiting;r.dirty=true;}
+       if(!waiting)stepRoom(r);
        const done=r.game.state.status!=='playing';
        if(done||ticks%3===0){
          r.common=r.world=null;
          for(const p of r.players){
-           if(p.stream&&r.paused&&!r.dirty&&p.ready&&ticks%30!==0)continue;
+           if(p.stream&&(r.paused||r.waiting)&&!r.dirty&&p.ready&&ticks%30!==0)continue;
            snapshot(r,p);
          }
          r.dirty=false;
@@ -454,10 +494,11 @@ export function rooms(server,allowed,lookup,scoreRun,prefixFor=()=>'' ){
      return names;
    },
    disconnect(name,reason){
+     for(const r of rooms.values())for(const p of r.players)if(p.away&&p.logged&&p.name===name)remove(p);
      for(const ws of wss.clients){
        const p=ws.player;
        if(p?.logged&&p.name===name){
-         send(p,{bye:reason});ws.close(4001);
+         send(p,{bye:reason});p.ticket=null;remove(p);ws.close(4001);
        }
      }
    }
