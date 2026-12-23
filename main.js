@@ -1050,10 +1050,10 @@ requestAnimationFrame(frame);
 const API_ORIGIN='https://goa-ashland-9.onrender.com';
 $('scores').hidden=$('coop').hidden=!API_ORIGIN;
 if(account)loadCloud();
-async function api(path,payload={}){
+async function api(path,payload={},anonymous=false){
   if(!API_ORIGIN)throw Error('순위 서버 연결 전입니다. 개인 플레이가 가능합니다.');
   const headers={'Content-Type':'application/json'};
-  if(account)headers.Authorization='Bearer '+account.session;
+  if(account&&!anonymous)headers.Authorization='Bearer '+account.session;
   const owner=account;
   const response=await fetch(API_ORIGIN+'/'+path,{method:'POST',headers,body:JSON.stringify(payload),signal:AbortSignal.timeout(85000)});
   const result=await response.json().catch(()=>{throw Error('서버가 응답하지 않습니다. 잠시 후 다시 시도하세요.');});
@@ -1097,12 +1097,25 @@ async function fetchWeekly(){
  }catch{$('weekName').textContent='집계 연결 대기';$('weekPoints').textContent='';}
 }
 fetchWeekly();setInterval(fetchWeekly,60000);
-let rankMode='cores',rankRequest=0;
+let rankMode='cores',rankRequest=0,visitors=new Set(),presenceRequest=0;
+function rankNames(parent,names){
+ const parts=String(names).split(' · ');
+ for(const [i,part] of parts.entries()){
+   if(i)parent.append(' · ');
+   const match=part.match(/^([가-힣A-Za-z0-9_]+)(.*)$/);
+   if(!match){parent.append(part);continue;}
+   const player=document.createElement('span');player.className='rankPlayer';
+   player.append(document.createElement('i'),match[1]);
+   markVisit(player,match[1]);parent.append(player,match[2]);
+ }
+}
 function rankLine(v,unit='점'){
  const li=document.createElement('li'),score=document.createElement('b');if(v.pos)li.dataset.pos=v.pos;
  score.textContent=v.score.toLocaleString()+unit;
- li.append((v.pos?v.pos+'위　':'')+v.name,score);markVisit(li,v.name);
- if(account?.name===v.name)li.className='myScore';
+ const names=document.createElement('span');names.className='rankNames';
+ if(v.pos)names.append(v.pos+'위　');rankNames(names,v.name);
+ li.append(names,score);
+ if([...names.querySelectorAll('[data-visitor]')].some(el=>el.dataset.visitor===account?.name))li.className='myScore';
  $('leaders').append(li);
 }
 let coreList=[];
@@ -1139,15 +1152,16 @@ async function rankings(){
      ['고아의 왕','스피드스터','패배자','돌연변이'].forEach((title,i)=>{
        const row=rows[i],card=document.createElement('li'),head=document.createElement('strong'),val=document.createElement('span');
        head.textContent=title;
-       val.textContent=row?row.name+'　'+(i===3?row.score+'단계':i?Math.floor(row.score/60)+'분 '+row.score%60+'초':row.score.toLocaleString()+'점'):'기록 대기 중';
-       if(row)markVisit(val,row.name);card.append(head,val,['최고 점수','최단 승리','최단 패배','노말 최고 변이 클리어'][i]);$('leaders').append(card);
+       if(row){rankNames(val,row.name);val.append('　'+(i===3?row.score+'단계':i?Math.floor(row.score/60)+'분 '+row.score%60+'초':row.score.toLocaleString()+'점'));}
+       else val.textContent='기록 대기 중';
+       card.append(head,val,['최고 점수','최단 승리','최단 패배','노말 최고 변이 클리어'][i]);$('leaders').append(card);
      });return;
    }
    if(!rows.length)$('scoreStatus').textContent='아직 등록된 기록이 없습니다.';
    rows.forEach((v,i)=>rankLine({...v,pos:v.pos||i+1},mutations?'단계':'점'));
  }catch(error){if(request===rankRequest)$('scoreStatus').textContent=error.message;}
 }
-$('scores').onclick=()=>{$('ranking').showModal();rankings();};
+$('scores').onclick=()=>{$('ranking').showModal();heartbeat();rankings();};
 $('closeScores').onclick=()=>$('ranking').close();
 for(const button of document.querySelectorAll('#rankModes [data-mode]'))button.onclick=()=>{rankMode=button.dataset.mode;rankings();};
 $('rank').onclick=()=>{$('board').showModal();accountUI();$('board').scrollTop=0;};
@@ -1169,7 +1183,7 @@ $('auth').onsubmit=async event=>{
     try{sessionStorage.removeItem('frontier-account');localStorage.removeItem('frontier-account');
     ($('keepLogin').checked?localStorage:sessionStorage).setItem('frontier-account',JSON.stringify(account));}catch{}
     saveKey=guestKey+'-'+account.name;pendingSlot=null;revision=0;
-    $('secret').value='';await loadCloud();accountUI();
+    $('secret').value='';await loadCloud();accountUI();heartbeat();
     if(loadingCloud&&!account.expired)$('result').textContent='로그인 완료 · 저장 동기화가 중단됐습니다. 다시 로그인하세요.';
   }catch(error){$('result').textContent=error.message;}
   finally{
@@ -1188,6 +1202,7 @@ $('logout').onclick=async()=>{
   try{sessionStorage.removeItem('frontier-account');localStorage.removeItem('frontier-account');}catch{}
   accountUI();
   try{await pending;}catch{$('result').textContent='이 기기에서 로그아웃했습니다. 서버 세션 만료 대기 중';}
+  heartbeat();
 };
 async function startRun(state){
   if(!account||account.expired)return;
@@ -1275,7 +1290,7 @@ async function readChat(){
       if(row.prefix){const tag=document.createElement('b');tag.className='chatBadges';tag.textContent=row.prefix;line.append(tag);}
       const tag=upgrades.badge[row.badge];
       const nick=deskNode(line,'span',(tag?'['+tag[0]+'] ':'')+row.name);
-      markVisit(nick,row.name);if(row.badge==='aurora')nick.className='haloNick';if(tag)nick.style.color=tag[3];line.append(' › '+row.body);
+      markVisit(nick,row.name);if(row.badge==='aurora')nick.classList.add('haloNick');if(tag)nick.style.color=tag[3];line.append(' › '+row.body);
       if(row.image){
         const image=document.createElement('img');image.alt='대기실 사진';image.src=row.image;image.loading='lazy';line.append(image);
       }
@@ -2488,7 +2503,7 @@ $('labControl').onclick=()=>{
      const box=deskNode(rows,'section');
      deskNode(box,'b',side?'홍팀':'청팀');
      const sel=deskNode(box,'select');
-     for(const [id,name] of Object.entries({raider:'약탈자',heavy:'중갑병',runner:'질주자',caster:'술사',sniperBot:'저격봇',gyro:'회전병',boneBlade:'해골 검사',boneThrow:'뼈 투척병'}))sel.add(new Option(name,id));
+     for(const [id,name] of Object.entries({raider:'약탈자',heavy:'중갑병',runner:'질주자',caster:'술사',sniperBot:'저격봇',gyro:'회전병',boneBlade:'해골 검사',boneThrow:'뼈 투척병',siegebot:'공성병',medusa:'메두사',stalker:'추적자',forker:'갈래술사',echoBot:'메아리',cleaner:'청소부',rotRush:'돌진 좀비',rotSpit:'구토 좀비'}))sel.add(new Option(name,id));
      for(const [id,v] of Object.entries(monarchs))if(profile.journal?.['@'+id])sel.add(new Option('★ '+v[0],id));
      sel.selectedIndex=side;
      const qty=deskNode(box,'input');qty.type='number';qty.min=1;qty.max=100;qty.value=1;qty.style.width='76px';
@@ -2972,19 +2987,23 @@ function townPanel(group='farm',pet=profile.pet??profile.pets?.[0]){
  }
 }
 
-let visitors=new Set();
 function markVisit(el,name){
- el.dataset.visitor=name;el.classList.toggle('visiting',visitors.has(name));
+ el.dataset.visitor=name;setPresence(el);
+}
+function setPresence(el){
+ const present=visitors.has(el.dataset.visitor);
+ el.classList.toggle('visiting',present);
+ el.setAttribute('data-status',present?'온라인':'오프라인');
+ if(el.classList.contains('rankPlayer'))el.title=present?'온라인':'오프라인';
 }
 async function heartbeat(){
- const owner=account;
+ const owner=account,request=++presenceRequest;
+ if((!owner||owner.expired)&&!$('ranking').open)return;
  let names=[];
- if(owner&&!owner.expired){
-   try{names=(await api('presence')).online||[];}catch{}
- }
- if(account!==owner)return;
+ try{names=(await api('presence',{},!!owner?.expired)).online||[];}catch{}
+ if(account!==owner||request!==presenceRequest)return;
  visitors=new Set(names);
- for(const el of document.querySelectorAll('[data-visitor]'))el.classList.toggle('visiting',visitors.has(el.dataset.visitor));
+ for(const el of document.querySelectorAll('[data-visitor]'))setPresence(el);
 }
 heartbeat();setInterval(heartbeat,15000);
 $('versus').onclick=()=>{

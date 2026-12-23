@@ -72,6 +72,11 @@ function titlePrefix(name,leaders){
  return badges.map(t=>'['+t+'] ').join('');
 }
 const lastVisit=new Map();
+function onlinePlayers(now){
+ const names=party.active();
+ for(const [name,time] of lastVisit)if(now-time>45000)lastVisit.delete(name);else names.add(name);
+ return [...names];
+}
 const server=createServer(async(req,res)=>{
   if(req.method==='GET'&&['/','/index.html'].includes(req.url)){
     res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
@@ -94,9 +99,11 @@ const server=createServer(async(req,res)=>{
     const data=JSON.parse(body);
     const now=Date.now();
     if(req.url==='/wake')return send({ok:true,now});
+    if(req.url==='/presence'&&(!req.headers.authorization||/^Bearer\s*$/i.test(req.headers.authorization)))return send({online:onlinePlayers(now)});
     if(req.url==='/rank'){
       const mode=['cores','honors','coop','mutation','easyMutation','weekly'].includes(data.mode)?data.mode:'solo';
       const me=db.prepare('SELECT name FROM sessions WHERE token=? AND expires>?').get(digest((req.headers.authorization||'').replace(/^Bearer /,'')),now)?.name||'';
+      if(me)lastVisit.set(me,now);
       if(remote)return send(await record('rank',me,{mode}));
       if(mode==='weekly')return send(db.prepare('SELECT name,score FROM weekly WHERE week=? ORDER BY score DESC,name LIMIT 1').all(koreaWeek()));
       if(mode==='mutation'||mode==='easyMutation'){
@@ -140,17 +147,14 @@ const server=createServer(async(req,res)=>{
       if(access.blocked)return fail('관리자가 이용을 정지한 계정입니다.');
       const session=token();
       db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(digest(session),name,now+(data.remember===true?30:1)*86400000);
+      lastVisit.set(name,now);
       return send({name,session,admin:access.admin===true});
     }
     const auth=digest((req.headers.authorization||'').replace(/^Bearer /,''));
     const user=db.prepare('SELECT name FROM sessions WHERE token=? AND expires>?').get(auth,now);
     if(!user)return send({error:'세션이 만료됐습니다. 다시 로그인하세요.'},401);
-    if(req.url==='/presence'){
-      lastVisit.set(user.name,now);
-      const names=party.active();
-      for(const [name,time] of lastVisit)if(now-time>45000)lastVisit.delete(name);else names.add(name);
-      return send({online:[...names]});
-    }
+    lastVisit.set(user.name,now);
+    if(req.url==='/presence')return send({online:onlinePlayers(now)});
     if(req.url==='/clan'){
       if(remote){
         const out=await record('clan',user.name,data);
@@ -259,7 +263,7 @@ const server=createServer(async(req,res)=>{
       return send({});
     }
     if(req.url==='/logout'){
-      db.prepare('DELETE FROM sessions WHERE token=?').run(auth);return send({});
+      db.prepare('DELETE FROM sessions WHERE token=?').run(auth);lastVisit.delete(user.name);return send({});
     }
     if(req.url==='/start'){
       const id=token();

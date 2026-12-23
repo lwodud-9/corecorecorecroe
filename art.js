@@ -659,7 +659,7 @@ export function draw(ctx,mini,terrain,battle,cam,ui){
         const range=buildings[o.type]?.range;
         if(range){ctx.strokeStyle='#8dd6b77a';ctx.beginPath();ctx.arc(o.x,o.y,battle.reach(o),0,2*Math.PI);ctx.stroke();}
       }
-      if(s.arena&&o.side!=null)block(ctx,o.side?'#ff6256':'#4cdfff',o.x-11,o.y-25,22,4);
+      if(s.arena&&o.arenaTeam!=null)block(ctx,o.arenaTeam?'#ff6256':'#4cdfff',o.x-11,o.y-25,22,4);
       if(o.hp<o.maxHp&&o.hp>0&&o.type!=='hero'){
         block(ctx,'#272c2c',o.x-12,o.y-19,24,3);
         block(ctx,o.id<0||hostileSet.has(o)?'#e97d6c':'#82cfac',o.x-12,o.y-19,Math.round(24*o.hp/o.maxHp),3);

@@ -759,3 +759,11 @@ body #desk header{display:flex;justify-content:space-between;align-items:center;
 .practiceCards small,.noelCard small{color:#c0d4e0;line-height:1.45}
 #desk .practiceCards button:hover{border-color:#fff2c2}
 .teamRows section{padding:10px;background:#13273c;border-top:3px solid #52dcff}.teamRows section+section{background:#341e2a;border-color:#ff657a}.teamRows b{display:block}
+
+/* Ranking entries may represent several tied players. Each name owns a dot. */
+#leaders .rankNames{display:inline;min-width:0;overflow-wrap:anywhere}
+#leaders .rankPlayer{display:inline-flex;align-items:center;gap:5px;margin:0;vertical-align:baseline;font-size:inherit;color:inherit}
+#leaders .rankPlayer::before{display:none}
+#leaders .rankPlayer i{display:inline-block;flex:0 0 9px;width:9px;height:9px;border-radius:50%;background:#050608;border:1px solid #626d77;box-shadow:none}
+#leaders .rankPlayer.visiting i{background:#55f59c;border-color:#70ffb4;box-shadow:0 0 6px #46e694}
+#leaders.honors .rankPlayer{display:inline-flex;font-size:inherit;margin:0}

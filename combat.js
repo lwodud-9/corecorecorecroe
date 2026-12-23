@@ -19,7 +19,7 @@ export function inflict(t,kind,duration,source){
  t[kind]=Math.max(t[kind]||0,duration);
  return 1;
 }
-function ageEffects(t,dt){
+export function ageEffects(t,dt){
  for(const key of disables)if(t[key]>0)t[key]=t.boss?0:Math.max(0,t[key]-dt);
  if(t.chill>0)t.chill=Math.max(0,t.chill-dt);
  if(t.fracture>0)t.fracture=Math.max(0,t.fracture-dt);
@@ -31,13 +31,17 @@ function turn(p,a,step){
  const angle=t+Math.max(-step,Math.min(step,Math.atan2(Math.sin(a-t),Math.cos(a-t))));
  p.dx=Math.cos(angle);p.dy=Math.sin(angle);
 }
+// Target the opposing roster in an arena, preserving the campaign target list.
+function enemyTargets(s,u){
+ return s.arena&&u.arenaTeam!=null?s.enemies.filter(v=>v.arenaTeam!==u.arenaTeam&&v.hp>0):[...s.buildings,...s.friends,s.hero,...(s.others||[])];
+}
 function ray(b,u,a,len,r,color,power,hostile=false,origin=u,through=false){
  const s=b.state,dx=Math.cos(a),dy=Math.sin(a);
- const candidates=hostile?[...s.buildings,...s.friends,s.hero,...(s.others||[])]:[...s.enemies,...s.bases];
+ const candidates=hostile?enemyTargets(s,u):[...s.enemies,...s.bases];
  for(let d=0;!through&&d<len;d+=4){
    const x=Math.floor((origin.x+dx*d)/32),y=Math.floor((origin.y+dy*d)/32);
    if(!b.ground(x,y)){len=d;break;}
-   if(hostile&&b.byCell.get(index(x,y))?.id>0){len=Math.min(len,d+21);break;}
+   if(hostile&&!(s.arena&&u.arenaTeam!=null)&&b.byCell.get(index(x,y))?.id>0){len=Math.min(len,d+21);break;}
  }
  for(const v of candidates){
    const x=v.x-origin.x,y=v.y-origin.y,t=x*dx+y*dy;
@@ -504,7 +508,7 @@ function resolveFace(b,u,w){
  if(w.type==='vanish'){
    for(let i=0;i<3;i++)for(let j=0;j<16;j++)bolt(u.x,u.y,angle+j*tau/16+i*.13,110+i*15,'#ff85de',{delay:i*.26});
  }else if(['stomp','pillars','minefield'].includes(w.type)){
-   const targets=[s.hero,...(s.others||[]),...s.friends,...s.buildings];
+   const targets=enemyTargets(s,u);
    for(const [x,y] of w.points){
      const kind=w.type==='stomp'?'heel':w.type==='pillars'?'pillar':'burst';
      b.effects.push({kind,x,y,r:w.r,life:kind==='burst'?.25:.34,color:'#ff9963'});
@@ -603,12 +607,17 @@ function royalVolley(b,u,w){
  return true;
 }
 export function hostile(b,u,target,dt){
- const from=b.state.bolts.length;
+ const s=b.state,from=s.bolts.length,units=s.enemies.length;
  const action=castHostile(b,u,target,dt);
- if(u.finalForm||u.part)for(let i=from;i<b.state.bolts.length;i++){
-   const p=b.state.bolts[i];p.royal=true;
-   if(u.boss!=='flux')p.delay=0;
+ for(let i=from;i<s.bolts.length;i++){
+   const p=s.bolts[i];
+   if(s.arena&&u.arenaTeam!=null)p.arenaTeam=u.arenaTeam;
+   if(u.finalForm||u.part){
+     p.royal=true;
+     if(u.boss!=='flux')p.delay=0;
+   }
  }
+ if(s.arena&&u.arenaTeam!=null)for(let i=units;i<s.enemies.length;i++)s.enemies[i].arenaTeam=u.arenaTeam;
  return action;
 }
 function castHostile(b,u,target,dt){
@@ -647,7 +656,7 @@ function castHostile(b,u,target,dt){
    const step=dt*350*slowFactor(u);
    b.move(u,Math.cos(u.aim)*step,Math.sin(u.aim)*step);
    u.dash-=dt;
-   const v=b.nearest(u,[...s.buildings,s.hero,...(s.others||[]),...s.friends],23);
+   const v=b.nearest(u,enemyTargets(s,u),23);
    if(v){b.damage(u,v,u.power*1.35,false,'red');u.dash=0;}
    if(Math.hypot(u.x-ox,u.y-oy)<2)u.dash=0;
    return true;
@@ -775,11 +784,13 @@ export function enemyFire(b,dt){
  const s=b.state;
  if(!s.bolts.length)return;
  const targets=localTargets(s.buildings.concat(s.friends,s.hero,s.others||[]),28,s.bolts.length);
+ const teams=s.arena?.result===''?[0,1].map(side=>s.enemies.filter(u=>u.arenaTeam===side&&u.hp>0)):null;
+ const teamTargets=teams?.map(list=>localTargets(list,64,s.bolts.length));
  for(const p of s.bolts){
    if(p.delay>0){p.delay-=dt;continue;}
    if(p.homeTime>0){
      p.homeTime-=dt;
-     const mark=b.nearest(p,[s.hero,...(s.others||[])],400);
+     const mark=b.nearest(p,teams&&p.arenaTeam!=null?teams[1-p.arenaTeam]:[s.hero,...(s.others||[])],400);
      if(mark)turn(p,Math.atan2(mark.y-p.y,mark.x-p.x),dt*1.18);
    }
    if(p.zig){
@@ -793,11 +804,13 @@ export function enemyFire(b,dt){
    p.x+=p.dx*dt*p.speed;p.y+=p.dy*dt*p.speed;p.left-=dt*p.speed;
    if(!b.ground(Math.floor(p.x/32),Math.floor(p.y/32))){p.left=0;continue;}
    const radius=Math.max(13,(p.r||0)+8);
-   const v=b.nearest(p,targets(p,radius),radius);
+   const v=teams&&p.arenaTeam!=null?
+     b.nearest(p,teamTargets[1-p.arenaTeam](p,radius+16),radius+6):
+     b.nearest(p,targets(p,radius),radius);
    if(p.children&&((p.split-=dt*p.speed)<=0||v)){
      for(let j=0;j<p.children&&s.bolts.length<400;j++){
        const a=j*tau/p.children+Math.atan2(p.dy,p.dx);
-       s.bolts.push({x:p.x,y:p.y,dx:Math.cos(a),dy:Math.sin(a),left:355,speed:j%2?179:132,royal:true,power:p.power*.64,color:j%2?'#ff4769':'#ffab59'});
+       s.bolts.push({x:p.x,y:p.y,dx:Math.cos(a),dy:Math.sin(a),left:355,speed:j%2?179:132,royal:true,arenaTeam:p.arenaTeam,power:p.power*.64,color:j%2?'#ff4769':'#ffab59'});
      }
      b.effects.push({kind:'burst',x:p.x,y:p.y,r:57,life:.25,color:p.color});p.left=0;
    }

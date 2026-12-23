@@ -761,6 +761,14 @@ body #desk header{display:flex;justify-content:space-between;align-items:center;
 .practiceCards small,.noelCard small{color:#c0d4e0;line-height:1.45}
 #desk .practiceCards button:hover{border-color:#fff2c2}
 .teamRows section{padding:10px;background:#13273c;border-top:3px solid #52dcff}.teamRows section+section{background:#341e2a;border-color:#ff657a}.teamRows b{display:block}
+
+/* Ranking entries may represent several tied players. Each name owns a dot. */
+#leaders .rankNames{display:inline;min-width:0;overflow-wrap:anywhere}
+#leaders .rankPlayer{display:inline-flex;align-items:center;gap:5px;margin:0;vertical-align:baseline;font-size:inherit;color:inherit}
+#leaders .rankPlayer::before{display:none}
+#leaders .rankPlayer i{display:inline-block;flex:0 0 9px;width:9px;height:9px;border-radius:50%;background:#050608;border:1px solid #626d77;box-shadow:none}
+#leaders .rankPlayer.visiting i{background:#55f59c;border-color:#70ffb4;box-shadow:0 0 6px #46e694}
+#leaders.honors .rankPlayer{display:inline-flex;font-size:inherit;margin:0}
 </style></head>
 <body>
 <header><div class="brand"><i>▰</i><div><small>ASHLAND • 01</small><h1>고아지키기</h1></div></div><div class="resources"><div><small><i id="res-ore"></i>광물</small><strong id="ore">0</strong><em id="income"></em></div><div><small><i id="res-wood"></i>목재</small><strong id="wood"></strong><em id="woodRate"></em></div><div><small><i id="res-metal"></i>합금</small><strong id="metal"></strong><em id="metalRate"></em></div><div><small>개척자</small><strong id="health">5 / 5</strong></div><div><small>웨이브</small><strong id="wave">대기 중</strong></div></div><div class="actions"><button id="speed">1×</button><button id="pause">일시정지</button><button id="help">조작법 · H</button><button id="labControl" hidden>소환</button><button id="menu">메뉴</button></div></header>
@@ -1836,13 +1844,17 @@ function turn(p,a,step){
  const angle=t+Math.max(-step,Math.min(step,Math.atan2(Math.sin(a-t),Math.cos(a-t))));
  p.dx=Math.cos(angle);p.dy=Math.sin(angle);
 }
+// Target the opposing roster in an arena, preserving the campaign target list.
+function enemyTargets(s,u){
+ return s.arena&&u.arenaTeam!=null?s.enemies.filter(v=>v.arenaTeam!==u.arenaTeam&&v.hp>0):[...s.buildings,...s.friends,s.hero,...(s.others||[])];
+}
 function ray(b,u,a,len,r,color,power,hostile=false,origin=u,through=false){
  const s=b.state,dx=Math.cos(a),dy=Math.sin(a);
- const candidates=hostile?[...s.buildings,...s.friends,s.hero,...(s.others||[])]:[...s.enemies,...s.bases];
+ const candidates=hostile?enemyTargets(s,u):[...s.enemies,...s.bases];
  for(let d=0;!through&&d<len;d+=4){
    const x=Math.floor((origin.x+dx*d)/32),y=Math.floor((origin.y+dy*d)/32);
    if(!b.ground(x,y)){len=d;break;}
-   if(hostile&&b.byCell.get(index(x,y))?.id>0){len=Math.min(len,d+21);break;}
+   if(hostile&&!(s.arena&&u.arenaTeam!=null)&&b.byCell.get(index(x,y))?.id>0){len=Math.min(len,d+21);break;}
  }
  for(const v of candidates){
    const x=v.x-origin.x,y=v.y-origin.y,t=x*dx+y*dy;
@@ -2309,7 +2321,7 @@ function resolveFace(b,u,w){
  if(w.type==='vanish'){
    for(let i=0;i<3;i++)for(let j=0;j<16;j++)bolt(u.x,u.y,angle+j*tau/16+i*.13,110+i*15,'#ff85de',{delay:i*.26});
  }else if(['stomp','pillars','minefield'].includes(w.type)){
-   const targets=[s.hero,...(s.others||[]),...s.friends,...s.buildings];
+   const targets=enemyTargets(s,u);
    for(const [x,y] of w.points){
      const kind=w.type==='stomp'?'heel':w.type==='pillars'?'pillar':'burst';
      b.effects.push({kind,x,y,r:w.r,life:kind==='burst'?.25:.34,color:'#ff9963'});
@@ -2408,12 +2420,17 @@ function royalVolley(b,u,w){
  return true;
 }
 function hostile(b,u,target,dt){
- const from=b.state.bolts.length;
+ const s=b.state,from=s.bolts.length,units=s.enemies.length;
  const action=castHostile(b,u,target,dt);
- if(u.finalForm||u.part)for(let i=from;i<b.state.bolts.length;i++){
-   const p=b.state.bolts[i];p.royal=true;
-   if(u.boss!=='flux')p.delay=0;
+ for(let i=from;i<s.bolts.length;i++){
+   const p=s.bolts[i];
+   if(s.arena&&u.arenaTeam!=null)p.arenaTeam=u.arenaTeam;
+   if(u.finalForm||u.part){
+     p.royal=true;
+     if(u.boss!=='flux')p.delay=0;
+   }
  }
+ if(s.arena&&u.arenaTeam!=null)for(let i=units;i<s.enemies.length;i++)s.enemies[i].arenaTeam=u.arenaTeam;
  return action;
 }
 function castHostile(b,u,target,dt){
@@ -2452,7 +2469,7 @@ function castHostile(b,u,target,dt){
    const step=dt*350*slowFactor(u);
    b.move(u,Math.cos(u.aim)*step,Math.sin(u.aim)*step);
    u.dash-=dt;
-   const v=b.nearest(u,[...s.buildings,s.hero,...(s.others||[]),...s.friends],23);
+   const v=b.nearest(u,enemyTargets(s,u),23);
    if(v){b.damage(u,v,u.power*1.35,false,'red');u.dash=0;}
    if(Math.hypot(u.x-ox,u.y-oy)<2)u.dash=0;
    return true;
@@ -2580,11 +2597,13 @@ function enemyFire(b,dt){
  const s=b.state;
  if(!s.bolts.length)return;
  const targets=localTargets(s.buildings.concat(s.friends,s.hero,s.others||[]),28,s.bolts.length);
+ const teams=s.arena?.result===''?[0,1].map(side=>s.enemies.filter(u=>u.arenaTeam===side&&u.hp>0)):null;
+ const teamTargets=teams?.map(list=>localTargets(list,64,s.bolts.length));
  for(const p of s.bolts){
    if(p.delay>0){p.delay-=dt;continue;}
    if(p.homeTime>0){
      p.homeTime-=dt;
-     const mark=b.nearest(p,[s.hero,...(s.others||[])],400);
+     const mark=b.nearest(p,teams&&p.arenaTeam!=null?teams[1-p.arenaTeam]:[s.hero,...(s.others||[])],400);
      if(mark)turn(p,Math.atan2(mark.y-p.y,mark.x-p.x),dt*1.18);
    }
    if(p.zig){
@@ -2598,11 +2617,13 @@ function enemyFire(b,dt){
    p.x+=p.dx*dt*p.speed;p.y+=p.dy*dt*p.speed;p.left-=dt*p.speed;
    if(!b.ground(Math.floor(p.x/32),Math.floor(p.y/32))){p.left=0;continue;}
    const radius=Math.max(13,(p.r||0)+8);
-   const v=b.nearest(p,targets(p,radius),radius);
+   const v=teams&&p.arenaTeam!=null?
+     b.nearest(p,teamTargets[1-p.arenaTeam](p,radius+16),radius+6):
+     b.nearest(p,targets(p,radius),radius);
    if(p.children&&((p.split-=dt*p.speed)<=0||v)){
      for(let j=0;j<p.children&&s.bolts.length<400;j++){
        const a=j*tau/p.children+Math.atan2(p.dy,p.dx);
-       s.bolts.push({x:p.x,y:p.y,dx:Math.cos(a),dy:Math.sin(a),left:355,speed:j%2?179:132,royal:true,power:p.power*.64,color:j%2?'#ff4769':'#ffab59'});
+       s.bolts.push({x:p.x,y:p.y,dx:Math.cos(a),dy:Math.sin(a),left:355,speed:j%2?179:132,royal:true,arenaTeam:p.arenaTeam,power:p.power*.64,color:j%2?'#ff4769':'#ffab59'});
      }
      b.effects.push({kind:'burst',x:p.x,y:p.y,r:57,life:.25,color:p.color});p.left=0;
    }
@@ -3542,6 +3563,11 @@ class Battle {
   }
   move(actor,dx,dy,hero=actor===this.state.hero){
     if(!dx&&!dy)return;
+    if(this.state.arena&&actor.arenaTeam!=null){
+      actor.x=clamp(actor.x+dx,12,width*size-12);
+      actor.y=clamp(actor.y+dy,12,height*size-12);
+      actor.heading=Math.atan2(dy,dx);actor.step=(actor.step??0)+Math.hypot(dx,dy);return;
+    }
     if(dx&&this.fits(actor.x+dx,actor.y,hero))actor.x+=dx;
     if(dy&&this.fits(actor.x,actor.y+dy,hero))actor.y+=dy;
     actor.heading=Math.atan2(dy,dx);
@@ -3652,6 +3678,7 @@ class Battle {
     return this.takeItem({id:pool[Math.floor(this.random()*pool.length)],reason:'모듈 조립'});
   }
   damage(source,target,damage,allied,impact){
+    if(this.state.arena&&source.arenaTeam!=null&&(target.arenaTeam==null||source.arenaTeam===target.arenaTeam))return;
     if(target.type==='core'&&this.state.throne?.troops!=null&&!this.state.afterMask)return;
     const mods=this.state.items;
     if(target.type==='hero'&&!this.hurtHero(target,source.finalForm||source.part||source.royal))return;
@@ -3822,6 +3849,7 @@ class Battle {
   }
   spawn(base,side,type,offset=0){
     if(side==='friends'&&this.state.friends.length>=300)return false;
+    if(side==='enemies'&&this.state.arena&&this.state.enemies.length>=240)return false;
     if(side==='enemies'&&base.home)base=base.home;
     const s=this.state,dx=side==='friends'?1:-1;
     const places=[[dx,0],[0,1],[0,-1],[-dx,0],[dx,1],[dx,-1]];
@@ -3830,7 +3858,7 @@ class Battle {
     const [x,y]=options[offset%options.length];
     const stats=troops[type]?.stats??{cleaner:[9,10,103,35],boneThrow:[43,12,58,186],boneBlade:[60,14,72,34],rotSpit:[65,10,49,149],rotRush:[78,17,54,115],forker:[85,12,61,210],gyro:[115,14,51,174],echoBot:[96,12,65,185],raider:[50,13,70,28],runner:[36,10,112,26],heavy:[170,30,49,35],caster:[68,13,54,164],medusa:[88,14,62,180],siegebot:[220,38,41,190],stalker:[67,19,124,90],sniperBot:[79,24,55,192]}[type];
     s[side].push({id:s.id++,type,x:center(x),y:center(y),hp:stats[0],maxHp:stats[0],power:stats[1],speed:stats[2],range:stats[3],cool:0,order:null});
-    const unit=s[side].at(-1);if(side==='friends')unit.owner=base.owner??s.hero.id;
+    const unit=s[side].at(-1);if(this.state.arena&&base.arenaTeam!=null)unit.arenaTeam=base.arenaTeam;if(side==='friends')unit.owner=base.owner??s.hero.id;
     if(side==='enemies'&&!s.rules.trial){
       unit.hp=unit.maxHp=Math.ceil(unit.hp*1.3);
       if(s.rules.ultra)unit.hp=unit.maxHp=Math.round(unit.hp*1.5);
@@ -4101,7 +4129,7 @@ class Battle {
     const s=this.state;
     if(!s.rules.practice)return false;
     const teams=[left,right].map(v=>Array.isArray(v)?v:[{id:v,count}]);
-    const normal=['raider','heavy','runner','caster','sniperBot','gyro','boneBlade','boneThrow'];
+    const normal=['raider','heavy','runner','caster','sniperBot','gyro','boneBlade','boneThrow','siegebot','medusa','stalker','forker','echoBot','cleaner','rotRush','rotSpit'];
     for(const team of teams){
       if(!team.length||team.some(({id,count:n})=>!Number.isInteger(n)||n<1||
         !(normal.includes(id)||Object.hasOwn(monarchs,id)&&known['@'+id]))||team.reduce((n,v)=>n+v.count,0)>100)return false;
@@ -4120,37 +4148,60 @@ class Battle {
           crownBoss(s,u,['flux','riders','umbra','eclipse','omega'].includes(id),id);
           u.range=205;u.speed=54;u.power*=u.finalForm?12:3;
         }
-        Object.assign(u,{side,x:px,y:py});
+        Object.assign(u,{arenaTeam:side,x:px,y:py});
       }
     }
-    s.arena={result:''};return true;
+    s.arena={result:'',since:s.time};return true;
   }
   arenaStep(dt){
     const s=this.state;
     if(!s.arena.result){
-      const hits=[];
-      for(const u of s.enemies){
-        const v=this.nearest(u,s.enemies.filter(t=>t.side!==u.side),9999);
+      // Use the normal wind-up, dash, beam, summon and projectile code.
+      // Team membership is independent of the emperor's left/right-hand marker.
+      bossStages(this);
+      const roster=s.enemies.slice(),teams=[0,1].map(side=>roster.filter(t=>t.arenaTeam===side&&t.hp>0));
+      // Alternate which team acts first, so simultaneous volleys share the cap.
+      const first=Math.floor(s.time*30)%2,ordered=[];
+      for(let i=0;i<Math.max(teams[0].length,teams[1].length);i++){
+        if(teams[first][i])ordered.push(teams[first][i]);
+        if(teams[1-first][i])ordered.push(teams[1-first][i]);
+      }
+      for(const u of ordered){
+        if(u.hp<=0)continue;
+        u.cool-=dt;ageEffects(u,dt);
+        if(u.type==='remains'){
+          if(u.riseAt<=s.time){u.type=u.original;u.hp=u.maxHp=u.fullHealth;u.cool=.65;this.floatText(u,'소생','#a9ff90');}
+          continue;
+        }
+        const v=this.nearest(u,teams[1-u.arenaTeam],Infinity);
         if(!v)continue;
-        const d=distance(u,v);u.cool-=dt;u.aim=Math.atan2(v.y-u.y,v.x-u.x);
-        if(d>u.range){
-          const f=Math.min(d-u.range,u.speed*dt)/d;
-          u.x+=(v.x-u.x)*f;u.y+=(v.y-u.y)*f;
-        }else if(u.cool<=0){
-          if(u.boss&&++u.cycle%3===0){
-            this.effects.push({kind:'burst',x:v.x,y:v.y,r:82,life:.32,color:u.tint});
-            for(const t of s.enemies)if(t.side!==u.side&&distance(t,v)<82)hits.push([u,t]);
-          }else hits.push([u,v]);
-          u.cool=u.range>60?1.25:.85;
+        if(u.boss)this.bossRecovery(u,dt);
+        const d=distance(u,v),range=Math.max(20,u.range||35);
+        const melee=u.type==='boneBlade'||u.type==='cleaner';
+        if(!melee&&hostile(this,u,d<=range+1?v:null,dt))continue;
+        if(melee&&d<=range+1){this.hit(u,v,u.power,.85);continue;}
+        if(d>range-1){
+          // Leave a small margin inside range; exact floating-point boundary
+          // comparisons previously trapped stationary units just outside it.
+          const step=Math.min(d-Math.max(8,range-6),u.speed*slowFactor(u)*dt);
+          if(step>0)this.move(u,(v.x-u.x)*step/d,(v.y-u.y)*step/d);
         }
       }
-      for(const [u,v] of hits){
-        if(u.boss)this.effects.push({kind:'beam',x:u.x,y:u.y,tx:v.x,ty:v.y,r:5,life:.17,color:u.tint});
-        this.damage(u,v,u.power,false,'impact');
-        if(v.finalForm&&v.hp<=v.maxHp*.5&&v.stage===1){v.stage=2;v.lastStand=true;v.power*=1.35;}
+      enemyFire(this,dt);
+      bossStages(this);
+      for(const u of s.enemies)if(u.hp<=0){
+        if(['rotRush','rotSpit'].includes(u.type)){
+          u.original=u.type;u.type='remains';u.fullHealth=u.maxHp;u.hp=u.maxHp=Math.ceil(u.fullHealth*.22);u.riseAt=s.time+4;u.wind=null;u.dash=0;
+          this.floatText(u,'4초 후 소생','#bafca7');
+        }else this.effects.push({kind:'debris',x:u.x,y:u.y,life:.55});
       }
       s.enemies=s.enemies.filter(v=>v.hp>0);
-      if(new Set(s.enemies.map(u=>u.side)).size<2)s.arena.result=s.enemies.length?(s.enemies[0].side?'홍팀':'청팀')+' 승리':'무승부';
+      const sides=new Set(s.enemies.map(u=>u.arenaTeam));
+      const doubleDown=sides.size===2&&!s.bolts.length&&s.enemies.every(u=>u.type==='remains');
+      if(sides.size<2||doubleDown){
+        s.arena.result=s.enemies.length&&!doubleDown?(s.enemies[0].arenaTeam?'홍팀':'청팀')+' 승리':'무승부';
+        s.bolts=[];for(const u of s.enemies){u.wind=null;u.dash=0;u.sweep=0;}
+      }
     }
     this.finishFrame(dt);
   }
@@ -5123,7 +5174,7 @@ function draw(ctx,mini,terrain,battle,cam,ui){
         const range=buildings[o.type]?.range;
         if(range){ctx.strokeStyle='#8dd6b77a';ctx.beginPath();ctx.arc(o.x,o.y,battle.reach(o),0,2*Math.PI);ctx.stroke();}
       }
-      if(s.arena&&o.side!=null)block(ctx,o.side?'#ff6256':'#4cdfff',o.x-11,o.y-25,22,4);
+      if(s.arena&&o.arenaTeam!=null)block(ctx,o.arenaTeam?'#ff6256':'#4cdfff',o.x-11,o.y-25,22,4);
       if(o.hp<o.maxHp&&o.hp>0&&o.type!=='hero'){
         block(ctx,'#272c2c',o.x-12,o.y-19,24,3);
         block(ctx,o.id<0||hostileSet.has(o)?'#e97d6c':'#82cfac',o.x-12,o.y-19,Math.round(24*o.hp/o.maxHp),3);
@@ -6765,10 +6816,10 @@ requestAnimationFrame(frame);
 const API_ORIGIN='https://goa-ashland-9.onrender.com';
 $('scores').hidden=$('coop').hidden=!API_ORIGIN;
 if(account)loadCloud();
-async function api(path,payload={}){
+async function api(path,payload={},anonymous=false){
   if(!API_ORIGIN)throw Error('순위 서버 연결 전입니다. 개인 플레이가 가능합니다.');
   const headers={'Content-Type':'application/json'};
-  if(account)headers.Authorization='Bearer '+account.session;
+  if(account&&!anonymous)headers.Authorization='Bearer '+account.session;
   const owner=account;
   const response=await fetch(API_ORIGIN+'/'+path,{method:'POST',headers,body:JSON.stringify(payload),signal:AbortSignal.timeout(85000)});
   const result=await response.json().catch(()=>{throw Error('서버가 응답하지 않습니다. 잠시 후 다시 시도하세요.');});
@@ -6812,12 +6863,25 @@ async function fetchWeekly(){
  }catch{$('weekName').textContent='집계 연결 대기';$('weekPoints').textContent='';}
 }
 fetchWeekly();setInterval(fetchWeekly,60000);
-let rankMode='cores',rankRequest=0;
+let rankMode='cores',rankRequest=0,visitors=new Set(),presenceRequest=0;
+function rankNames(parent,names){
+ const parts=String(names).split(' · ');
+ for(const [i,part] of parts.entries()){
+   if(i)parent.append(' · ');
+   const match=part.match(/^([가-힣A-Za-z0-9_]+)(.*)$/);
+   if(!match){parent.append(part);continue;}
+   const player=document.createElement('span');player.className='rankPlayer';
+   player.append(document.createElement('i'),match[1]);
+   markVisit(player,match[1]);parent.append(player,match[2]);
+ }
+}
 function rankLine(v,unit='점'){
  const li=document.createElement('li'),score=document.createElement('b');if(v.pos)li.dataset.pos=v.pos;
  score.textContent=v.score.toLocaleString()+unit;
- li.append((v.pos?v.pos+'위　':'')+v.name,score);markVisit(li,v.name);
- if(account?.name===v.name)li.className='myScore';
+ const names=document.createElement('span');names.className='rankNames';
+ if(v.pos)names.append(v.pos+'위　');rankNames(names,v.name);
+ li.append(names,score);
+ if([...names.querySelectorAll('[data-visitor]')].some(el=>el.dataset.visitor===account?.name))li.className='myScore';
  $('leaders').append(li);
 }
 let coreList=[];
@@ -6854,15 +6918,16 @@ async function rankings(){
      ['고아의 왕','스피드스터','패배자','돌연변이'].forEach((title,i)=>{
        const row=rows[i],card=document.createElement('li'),head=document.createElement('strong'),val=document.createElement('span');
        head.textContent=title;
-       val.textContent=row?row.name+'　'+(i===3?row.score+'단계':i?Math.floor(row.score/60)+'분 '+row.score%60+'초':row.score.toLocaleString()+'점'):'기록 대기 중';
-       if(row)markVisit(val,row.name);card.append(head,val,['최고 점수','최단 승리','최단 패배','노말 최고 변이 클리어'][i]);$('leaders').append(card);
+       if(row){rankNames(val,row.name);val.append('　'+(i===3?row.score+'단계':i?Math.floor(row.score/60)+'분 '+row.score%60+'초':row.score.toLocaleString()+'점'));}
+       else val.textContent='기록 대기 중';
+       card.append(head,val,['최고 점수','최단 승리','최단 패배','노말 최고 변이 클리어'][i]);$('leaders').append(card);
      });return;
    }
    if(!rows.length)$('scoreStatus').textContent='아직 등록된 기록이 없습니다.';
    rows.forEach((v,i)=>rankLine({...v,pos:v.pos||i+1},mutations?'단계':'점'));
  }catch(error){if(request===rankRequest)$('scoreStatus').textContent=error.message;}
 }
-$('scores').onclick=()=>{$('ranking').showModal();rankings();};
+$('scores').onclick=()=>{$('ranking').showModal();heartbeat();rankings();};
 $('closeScores').onclick=()=>$('ranking').close();
 for(const button of document.querySelectorAll('#rankModes [data-mode]'))button.onclick=()=>{rankMode=button.dataset.mode;rankings();};
 $('rank').onclick=()=>{$('board').showModal();accountUI();$('board').scrollTop=0;};
@@ -6884,7 +6949,7 @@ $('auth').onsubmit=async event=>{
     try{sessionStorage.removeItem('frontier-account');localStorage.removeItem('frontier-account');
     ($('keepLogin').checked?localStorage:sessionStorage).setItem('frontier-account',JSON.stringify(account));}catch{}
     saveKey=guestKey+'-'+account.name;pendingSlot=null;revision=0;
-    $('secret').value='';await loadCloud();accountUI();
+    $('secret').value='';await loadCloud();accountUI();heartbeat();
     if(loadingCloud&&!account.expired)$('result').textContent='로그인 완료 · 저장 동기화가 중단됐습니다. 다시 로그인하세요.';
   }catch(error){$('result').textContent=error.message;}
   finally{
@@ -6903,6 +6968,7 @@ $('logout').onclick=async()=>{
   try{sessionStorage.removeItem('frontier-account');localStorage.removeItem('frontier-account');}catch{}
   accountUI();
   try{await pending;}catch{$('result').textContent='이 기기에서 로그아웃했습니다. 서버 세션 만료 대기 중';}
+  heartbeat();
 };
 async function startRun(state){
   if(!account||account.expired)return;
@@ -6990,7 +7056,7 @@ async function readChat(){
       if(row.prefix){const tag=document.createElement('b');tag.className='chatBadges';tag.textContent=row.prefix;line.append(tag);}
       const tag=upgrades.badge[row.badge];
       const nick=deskNode(line,'span',(tag?'['+tag[0]+'] ':'')+row.name);
-      markVisit(nick,row.name);if(row.badge==='aurora')nick.className='haloNick';if(tag)nick.style.color=tag[3];line.append(' › '+row.body);
+      markVisit(nick,row.name);if(row.badge==='aurora')nick.classList.add('haloNick');if(tag)nick.style.color=tag[3];line.append(' › '+row.body);
       if(row.image){
         const image=document.createElement('img');image.alt='대기실 사진';image.src=row.image;image.loading='lazy';line.append(image);
       }
@@ -8203,7 +8269,7 @@ $('labControl').onclick=()=>{
      const box=deskNode(rows,'section');
      deskNode(box,'b',side?'홍팀':'청팀');
      const sel=deskNode(box,'select');
-     for(const [id,name] of Object.entries({raider:'약탈자',heavy:'중갑병',runner:'질주자',caster:'술사',sniperBot:'저격봇',gyro:'회전병',boneBlade:'해골 검사',boneThrow:'뼈 투척병'}))sel.add(new Option(name,id));
+     for(const [id,name] of Object.entries({raider:'약탈자',heavy:'중갑병',runner:'질주자',caster:'술사',sniperBot:'저격봇',gyro:'회전병',boneBlade:'해골 검사',boneThrow:'뼈 투척병',siegebot:'공성병',medusa:'메두사',stalker:'추적자',forker:'갈래술사',echoBot:'메아리',cleaner:'청소부',rotRush:'돌진 좀비',rotSpit:'구토 좀비'}))sel.add(new Option(name,id));
      for(const [id,v] of Object.entries(monarchs))if(profile.journal?.['@'+id])sel.add(new Option('★ '+v[0],id));
      sel.selectedIndex=side;
      const qty=deskNode(box,'input');qty.type='number';qty.min=1;qty.max=100;qty.value=1;qty.style.width='76px';
@@ -8687,19 +8753,23 @@ function townPanel(group='farm',pet=profile.pet??profile.pets?.[0]){
  }
 }
 
-let visitors=new Set();
 function markVisit(el,name){
- el.dataset.visitor=name;el.classList.toggle('visiting',visitors.has(name));
+ el.dataset.visitor=name;setPresence(el);
+}
+function setPresence(el){
+ const present=visitors.has(el.dataset.visitor);
+ el.classList.toggle('visiting',present);
+ el.setAttribute('data-status',present?'온라인':'오프라인');
+ if(el.classList.contains('rankPlayer'))el.title=present?'온라인':'오프라인';
 }
 async function heartbeat(){
- const owner=account;
+ const owner=account,request=++presenceRequest;
+ if((!owner||owner.expired)&&!$('ranking').open)return;
  let names=[];
- if(owner&&!owner.expired){
-   try{names=(await api('presence')).online||[];}catch{}
- }
- if(account!==owner)return;
+ try{names=(await api('presence',{},!!owner?.expired)).online||[];}catch{}
+ if(account!==owner||request!==presenceRequest)return;
  visitors=new Set(names);
- for(const el of document.querySelectorAll('[data-visitor]'))el.classList.toggle('visiting',visitors.has(el.dataset.visitor));
+ for(const el of document.querySelectorAll('[data-visitor]'))setPresence(el);
 }
 heartbeat();setInterval(heartbeat,15000);
 $('versus').onclick=()=>{

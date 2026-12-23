@@ -20,6 +20,7 @@ try{
    assert.equal(g.members.length,i+1);
    if(i)assert((await post('clan',{action:'kick',target:'test0'},session)).error);
    assert((await post('presence',{},session)).online.includes('test0'));
+   assert((await post('presence',{})).online.includes('test'+i));
    const w=new WebSocket('ws://localhost:19064/coop',{origin});
    players.push(w);
    w.on('message',raw=>w.frame=JSON.parse(raw));

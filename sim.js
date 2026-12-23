@@ -1,7 +1,7 @@
 import {winterKit,assistWing} from './wing.js';
 import {monarchs,crownBoss,throneStep,weather,siege,invasion,crossGate,nightSiege,bossStages} from './frontier.js';
 import {fieldStats,starterMods} from './outpost.js';
-import {localTargets,inflict,slowFactor,shards,advance,manualWeapons,volley,hostile,enemyFire} from './combat.js';
+import {ageEffects,localTargets,inflict,slowFactor,shards,advance,manualWeapons,volley,hostile,enemyFire} from './combat.js';
 import {nextStep} from './routes.js';
 import {focusTrees,healthFloor,signatures,marchWave,citadelTiles,pactStats,curses,relics,loadouts,equipped,expansion,training,frontCount,arsenal,size,width,height,index,inMap,terrainAt,generateMap,buildings,tiles,modules,resources,combos,troops,dimensions,wildMap} from './data.js';
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -553,6 +553,11 @@ export class Battle {
   }
   move(actor,dx,dy,hero=actor===this.state.hero){
     if(!dx&&!dy)return;
+    if(this.state.arena&&actor.arenaTeam!=null){
+      actor.x=clamp(actor.x+dx,12,width*size-12);
+      actor.y=clamp(actor.y+dy,12,height*size-12);
+      actor.heading=Math.atan2(dy,dx);actor.step=(actor.step??0)+Math.hypot(dx,dy);return;
+    }
     if(dx&&this.fits(actor.x+dx,actor.y,hero))actor.x+=dx;
     if(dy&&this.fits(actor.x,actor.y+dy,hero))actor.y+=dy;
     actor.heading=Math.atan2(dy,dx);
@@ -663,6 +668,7 @@ export class Battle {
     return this.takeItem({id:pool[Math.floor(this.random()*pool.length)],reason:'모듈 조립'});
   }
   damage(source,target,damage,allied,impact){
+    if(this.state.arena&&source.arenaTeam!=null&&(target.arenaTeam==null||source.arenaTeam===target.arenaTeam))return;
     if(target.type==='core'&&this.state.throne?.troops!=null&&!this.state.afterMask)return;
     const mods=this.state.items;
     if(target.type==='hero'&&!this.hurtHero(target,source.finalForm||source.part||source.royal))return;
@@ -833,6 +839,7 @@ export class Battle {
   }
   spawn(base,side,type,offset=0){
     if(side==='friends'&&this.state.friends.length>=300)return false;
+    if(side==='enemies'&&this.state.arena&&this.state.enemies.length>=240)return false;
     if(side==='enemies'&&base.home)base=base.home;
     const s=this.state,dx=side==='friends'?1:-1;
     const places=[[dx,0],[0,1],[0,-1],[-dx,0],[dx,1],[dx,-1]];
@@ -841,7 +848,7 @@ export class Battle {
     const [x,y]=options[offset%options.length];
     const stats=troops[type]?.stats??{cleaner:[9,10,103,35],boneThrow:[43,12,58,186],boneBlade:[60,14,72,34],rotSpit:[65,10,49,149],rotRush:[78,17,54,115],forker:[85,12,61,210],gyro:[115,14,51,174],echoBot:[96,12,65,185],raider:[50,13,70,28],runner:[36,10,112,26],heavy:[170,30,49,35],caster:[68,13,54,164],medusa:[88,14,62,180],siegebot:[220,38,41,190],stalker:[67,19,124,90],sniperBot:[79,24,55,192]}[type];
     s[side].push({id:s.id++,type,x:center(x),y:center(y),hp:stats[0],maxHp:stats[0],power:stats[1],speed:stats[2],range:stats[3],cool:0,order:null});
-    const unit=s[side].at(-1);if(side==='friends')unit.owner=base.owner??s.hero.id;
+    const unit=s[side].at(-1);if(this.state.arena&&base.arenaTeam!=null)unit.arenaTeam=base.arenaTeam;if(side==='friends')unit.owner=base.owner??s.hero.id;
     if(side==='enemies'&&!s.rules.trial){
       unit.hp=unit.maxHp=Math.ceil(unit.hp*1.3);
       if(s.rules.ultra)unit.hp=unit.maxHp=Math.round(unit.hp*1.5);
@@ -1112,7 +1119,7 @@ export class Battle {
     const s=this.state;
     if(!s.rules.practice)return false;
     const teams=[left,right].map(v=>Array.isArray(v)?v:[{id:v,count}]);
-    const normal=['raider','heavy','runner','caster','sniperBot','gyro','boneBlade','boneThrow'];
+    const normal=['raider','heavy','runner','caster','sniperBot','gyro','boneBlade','boneThrow','siegebot','medusa','stalker','forker','echoBot','cleaner','rotRush','rotSpit'];
     for(const team of teams){
       if(!team.length||team.some(({id,count:n})=>!Number.isInteger(n)||n<1||
         !(normal.includes(id)||Object.hasOwn(monarchs,id)&&known['@'+id]))||team.reduce((n,v)=>n+v.count,0)>100)return false;
@@ -1131,37 +1138,60 @@ export class Battle {
           crownBoss(s,u,['flux','riders','umbra','eclipse','omega'].includes(id),id);
           u.range=205;u.speed=54;u.power*=u.finalForm?12:3;
         }
-        Object.assign(u,{side,x:px,y:py});
+        Object.assign(u,{arenaTeam:side,x:px,y:py});
       }
     }
-    s.arena={result:''};return true;
+    s.arena={result:'',since:s.time};return true;
   }
   arenaStep(dt){
     const s=this.state;
     if(!s.arena.result){
-      const hits=[];
-      for(const u of s.enemies){
-        const v=this.nearest(u,s.enemies.filter(t=>t.side!==u.side),9999);
+      // Use the normal wind-up, dash, beam, summon and projectile code.
+      // Team membership is independent of the emperor's left/right-hand marker.
+      bossStages(this);
+      const roster=s.enemies.slice(),teams=[0,1].map(side=>roster.filter(t=>t.arenaTeam===side&&t.hp>0));
+      // Alternate which team acts first, so simultaneous volleys share the cap.
+      const first=Math.floor(s.time*30)%2,ordered=[];
+      for(let i=0;i<Math.max(teams[0].length,teams[1].length);i++){
+        if(teams[first][i])ordered.push(teams[first][i]);
+        if(teams[1-first][i])ordered.push(teams[1-first][i]);
+      }
+      for(const u of ordered){
+        if(u.hp<=0)continue;
+        u.cool-=dt;ageEffects(u,dt);
+        if(u.type==='remains'){
+          if(u.riseAt<=s.time){u.type=u.original;u.hp=u.maxHp=u.fullHealth;u.cool=.65;this.floatText(u,'소생','#a9ff90');}
+          continue;
+        }
+        const v=this.nearest(u,teams[1-u.arenaTeam],Infinity);
         if(!v)continue;
-        const d=distance(u,v);u.cool-=dt;u.aim=Math.atan2(v.y-u.y,v.x-u.x);
-        if(d>u.range){
-          const f=Math.min(d-u.range,u.speed*dt)/d;
-          u.x+=(v.x-u.x)*f;u.y+=(v.y-u.y)*f;
-        }else if(u.cool<=0){
-          if(u.boss&&++u.cycle%3===0){
-            this.effects.push({kind:'burst',x:v.x,y:v.y,r:82,life:.32,color:u.tint});
-            for(const t of s.enemies)if(t.side!==u.side&&distance(t,v)<82)hits.push([u,t]);
-          }else hits.push([u,v]);
-          u.cool=u.range>60?1.25:.85;
+        if(u.boss)this.bossRecovery(u,dt);
+        const d=distance(u,v),range=Math.max(20,u.range||35);
+        const melee=u.type==='boneBlade'||u.type==='cleaner';
+        if(!melee&&hostile(this,u,d<=range+1?v:null,dt))continue;
+        if(melee&&d<=range+1){this.hit(u,v,u.power,.85);continue;}
+        if(d>range-1){
+          // Leave a small margin inside range; exact floating-point boundary
+          // comparisons previously trapped stationary units just outside it.
+          const step=Math.min(d-Math.max(8,range-6),u.speed*slowFactor(u)*dt);
+          if(step>0)this.move(u,(v.x-u.x)*step/d,(v.y-u.y)*step/d);
         }
       }
-      for(const [u,v] of hits){
-        if(u.boss)this.effects.push({kind:'beam',x:u.x,y:u.y,tx:v.x,ty:v.y,r:5,life:.17,color:u.tint});
-        this.damage(u,v,u.power,false,'impact');
-        if(v.finalForm&&v.hp<=v.maxHp*.5&&v.stage===1){v.stage=2;v.lastStand=true;v.power*=1.35;}
+      enemyFire(this,dt);
+      bossStages(this);
+      for(const u of s.enemies)if(u.hp<=0){
+        if(['rotRush','rotSpit'].includes(u.type)){
+          u.original=u.type;u.type='remains';u.fullHealth=u.maxHp;u.hp=u.maxHp=Math.ceil(u.fullHealth*.22);u.riseAt=s.time+4;u.wind=null;u.dash=0;
+          this.floatText(u,'4초 후 소생','#bafca7');
+        }else this.effects.push({kind:'debris',x:u.x,y:u.y,life:.55});
       }
       s.enemies=s.enemies.filter(v=>v.hp>0);
-      if(new Set(s.enemies.map(u=>u.side)).size<2)s.arena.result=s.enemies.length?(s.enemies[0].side?'홍팀':'청팀')+' 승리':'무승부';
+      const sides=new Set(s.enemies.map(u=>u.arenaTeam));
+      const doubleDown=sides.size===2&&!s.bolts.length&&s.enemies.every(u=>u.type==='remains');
+      if(sides.size<2||doubleDown){
+        s.arena.result=s.enemies.length&&!doubleDown?(s.enemies[0].arenaTeam?'홍팀':'청팀')+' 승리':'무승부';
+        s.bolts=[];for(const u of s.enemies){u.wind=null;u.dash=0;u.sweep=0;}
+      }
     }
     this.finishFrame(dt);
   }
