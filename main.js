@@ -1050,6 +1050,18 @@ requestAnimationFrame(frame);
 const API_ORIGIN='https://goa-ashland-9.onrender.com';
 $('scores').hidden=$('coop').hidden=!API_ORIGIN;
 if(account)loadCloud();
+// Warm the sleeping host without sending credentials or requiring a CORS preflight.
+// Only retry the harmless wake request, never a registration that may have succeeded.
+async function prepareAccountServer(){
+  for(let attempt=0;attempt<2;attempt++){
+    try{
+      const response=await fetch(API_ORIGIN+'/wake',{method:'POST',body:'{}',signal:AbortSignal.timeout(attempt?65000:45000)});
+      if(response.ok&&(await response.json()).ok===true)return;
+    }catch{}
+    if(!attempt)await new Promise(resolve=>setTimeout(resolve,1200));
+  }
+  throw Error('서버 연결이 지연되고 있습니다. 인터넷 연결을 확인하고 잠시 뒤 다시 시도하세요.');
+}
 async function api(path,payload={},anonymous=false){
   if(!API_ORIGIN)throw Error('순위 서버 연결 전입니다. 개인 플레이가 가능합니다.');
   const headers={'Content-Type':'application/json'};
@@ -1179,7 +1191,17 @@ $('auth').onsubmit=async event=>{
   for(const button of form.querySelectorAll('button'))button.disabled=true;
   form.dataset.busy='yes';$('result').textContent='계정 확인 중… 서버가 처음 깨어나는 데 시간이 걸릴 수 있어요.';
   try{
-    account=await api(event.submitter?.value||'login',{name,password,remember:$('keepLogin').checked});
+    const action=event.submitter?.value||'login';
+    await prepareAccountServer();
+    $('result').textContent=action==='register'?'회원가입 처리 중…':'로그인 처리 중…';
+    try{
+      account=await api(action,{name,password,remember:$('keepLogin').checked},true);
+    }catch(error){
+      if(error instanceof TypeError||error.name==='TimeoutError'||error.name==='AbortError'){
+        throw Error(action==='register'?'서버 연결이 끊겼습니다. 가입이 완료됐을 수도 있으니 먼저 로그인을 시도해 보세요.':'서버 연결이 끊겼습니다. 잠시 후 다시 로그인하세요.');
+      }
+      throw error;
+    }
     try{sessionStorage.removeItem('frontier-account');localStorage.removeItem('frontier-account');
     ($('keepLogin').checked?localStorage:sessionStorage).setItem('frontier-account',JSON.stringify(account));}catch{}
     saveKey=guestKey+'-'+account.name;pendingSlot=null;revision=0;
