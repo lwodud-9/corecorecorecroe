@@ -1,7 +1,7 @@
 import {upgrades} from './outpost.js';
 import {pixelPet} from './wing.js';
 import {size,width,height,index,buildings,resources,wallPath,troops} from './data.js';
-const colors=['#304b44','#11354b','#282f3e','#203937','#2c4543','#413c41'];
+const colors=['#304b44','#11354b','#282f3e','#203937','#2c4543','#413c41','#07152b'];
 const hash=(x,y,n=0)=>((Math.imul(x+31,1597334677)^Math.imul(y+61,3812015801)^Math.imul(n+15,2654435761))>>>0)%997;
 const block=(ctx,c,x,y,w,h)=>{ctx.fillStyle=c;ctx.fillRect(x|0,y|0,w,h);};
 function stone(ctx,x,y,c='#676861'){
@@ -61,6 +61,12 @@ export function terrainArt(map,region){
     ctx.fillStyle='rgba(85,176,248,.29)';ctx.fillRect(0,0,canvas.width,canvas.height);
     for(let i=0;i<map.length;i++){
       const x=i%width*32,y=Math.floor(i/width)*32;
+      if(map[i]===6){
+        for(let j=0;j<8;j++){
+          const fx=x+10+(j*7%12);
+          block(ctx,'#91d4ec',fx-5,y+j*4,4,4);block(ctx,'#517aa4',fx+3,y+j*4,5,4);
+        }
+      }
       if(map[i]===1){block(ctx,'#95d9ef',x,y,32,4);block(ctx,'#dafaff',x+5,y+4,4,7);block(ctx,'#c3efff',x+20,y+4,3,4);}
       else if(i%3===0)block(ctx,'#cdfaff',x+i%23,y+i%19,4,2);
     }
@@ -519,6 +525,32 @@ export function draw(ctx,mini,terrain,battle,cam,ui){
   ctx.drawImage(terrain,cam.x,cam.y,cam.w,cam.h,0,0,ctx.canvas.width,ctx.canvas.height);
   ctx.save();ctx.scale(cam.zoom,cam.zoom);ctx.translate(-cam.x,-cam.y);
   landscape(ctx,battle,cam);
+  if(s.rules.training32&&s.step32!=null){
+    const focus=ui.place?battle.planSpot(ui.place):null;
+    const mark=focus?{x:focus.x*32+16,y:focus.y*32+16}:s.step32<3?s.drops.find(v=>v.resource==='ore'):s.step32===8?s.buildings.find(v=>v.type==='barracks'):s.step32===9?s.friends[0]:null;
+    if(mark){
+      const ax=mark.x,ay=mark.y-36+Math.round(4*Math.sin(s.time*5));
+      block(ctx,'#373043',ax-5,ay-9,10,17);block(ctx,'#ffe05f',ax-3,ay-8,6,13);
+      for(let j=0;j<4;j++)block(ctx,'#ffed83',ax-10+j*2,ay+3*j,20-j*4,3);
+    }
+  }
+  if(s.rules.ultra||s.rules.superHard){
+    const ultra=s.rules.ultra;
+    ctx.fillStyle=ultra?'#27132f85':'#410b1c70';ctx.fillRect(cam.x,cam.y,cam.w,cam.h);
+    for(let ty=Math.floor(cam.y/32);ty<(cam.y+cam.h)/32;ty++)for(let tx=Math.floor(cam.x/32);tx<(cam.x+cam.w)/32;tx++){
+      const k=Math.abs(tx*179+ty*53+tx*ty);
+      if(k%11)continue;
+      const x=tx*32,y=ty*32;
+      for(let j=0;j<5;j++)block(ctx,ultra?'#8d6b9355':'#f469415c',x+j*5,y+3*(j*k%4),6,3);
+      block(ctx,ultra?'#dbaafc96':'#ffb26ba1',x+8,y-((s.time*14+k)%36|0),3,4);
+    }
+  }
+  if(s.rules.region==='ice'){
+    for(let i=0;i<(s.sky==='폭설'?185:55);i++){
+      const x=cam.x+(i*71+s.time*(s.sky==='폭설'?96:16))%cam.w,y=cam.y+(i*139+s.time*(24+i%18))%cam.h;
+      block(ctx,'#efffffbd',x|0,y|0,2+i%3,2);
+    }
+  }
   const dark=s.dark!=null?.56:.36*(1-Math.cos(s.time*Math.PI/60))/2;
   ctx.fillStyle='rgba(8,17,55,'+dark+')';
   ctx.fillRect(cam.x,cam.y,cam.w,cam.h);
@@ -650,6 +682,17 @@ export function draw(ctx,mini,terrain,battle,cam,ui){
         block(ctx,'#060d1c56',o.x-r+6,o.y+11,r*2-3,3);
       }
       if(o.boss)monarchArt(ctx,o,s.time);else if(o.level||o.id<0)structure(ctx,o,battle);else drawUnit(ctx,o);
+      if(o.frozenKind){
+        const c=o.iceShield>s.time?'#fff792':'#a0eeff';
+        for(let j=-1;j<=1;j++)block(ctx,c,o.x+j*5-2,o.y-22+(j?3:0),4,4+o.frozenKind%5);
+        block(ctx,'#508bc4',o.x-8,o.y-16,16,3);
+        if(o.frozenKind===6)block(ctx,'#ff837d',o.x-3,o.y-7,6,6);
+        if(o.frozenKind===5){block(ctx,'#5a7198',o.x+11,o.y-18,3,26);block(ctx,c,o.x+9,o.y-20,7,7);}
+        if(o.frozenKind===7||o.frozenKind===3){block(ctx,'#335588',o.x-15,o.y-10,9,16);block(ctx,c,o.x-14,o.y-9,7,10);}
+        if(o.frozenKind===2||o.frozenKind===1)for(let j=-1;j<=1;j++)block(ctx,c,o.x+12-Math.abs(j)*3,o.y-7+j*5,3,6);
+        if(o.frozenKind===8||o.frozenKind===4)for(const k of [-1,1])block(ctx,c,o.x+k*6-1,o.y-7,3,7);
+
+      }
       if(o.level&&o.type!=='wall'){
         const col=o.hp<o.maxHp*.32?'#ff603d':o.level===3?'#ffe299':'#68ebcf';
         for(let k=0;k<o.level;k++)block(ctx,col,o.x-11+k*5,o.y+10,3,2);

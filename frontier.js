@@ -135,12 +135,22 @@ export function weather(b,dt){
  if(s.rules.trial)return;
  s.nextSky??=100;s.strikes??=[];
  if(s.time>=s.nextSky){
-   const list=skies.filter(v=>v!==s.lastSky);
-   s.sky=s.lastSky=list[Math.floor(b.random()*list.length)];s.skyEnd=s.time+22;s.nextSky=s.time+105;s.nextStrike=s.time+2;
+   const ice=s.rules.region==='ice';
+   const list=(ice?['폭설','우박','혹한','자기 폭풍']:skies).filter(v=>v!==s.lastSky);
+   s.sky=s.lastSky=ice&&s.lastSky!=="크레바스"&&b.random()<.07?"크레바스":list[Math.floor(b.random()*list.length)];s.skyEnd=s.time+22;s.nextSky=s.time+105;s.nextStrike=s.time+2;
  }
  if(s.time>=s.skyEnd)s.sky=null;
  if(s.sky&&s.time>=s.nextStrike){
    s.nextStrike+=4;
+   if(s.sky==='혹한')for(const f of s.friends)if(f.hp>1)f.hp=Math.max(1,f.hp*.96);
+   if(s.sky==='크레바스'){
+     s.nextStrike=s.skyEnd+1;
+     const candidates=s.buildings.filter(t=>t.type!=='core'&&t.hp>0);
+     if(candidates.length){
+       const t=candidates[Math.floor(b.random()*candidates.length)];
+       s.strikes.push({x:t.x,y:t.y,r:20,at:s.time+3,quake:t.id,rift:true});
+     }
+   }
    if(s.sky==='지진'){
      s.nextStrike=s.skyEnd+1;
      const pool=s.buildings.filter(v=>v.type!=='core'&&v.hp>0);
@@ -149,8 +159,8 @@ export function weather(b,dt){
        s.strikes.push({x:t.x,y:t.y,r:20,at:s.time+2,quake:t.id});
      }
    }
-   if(s.sky==='폭우'||s.sky==='유성우'){
-     const list=s.sky==='폭우'?[s.hero,...(s.others||[]),...s.enemies.slice(0,2)]:s.enemies.slice(-4);
+   if(s.sky==='우박'||s.sky==='폭우'||s.sky==='유성우'){
+     const list=s.sky!=='유성우'?[s.hero,...(s.others||[]),...s.enemies.slice(0,2)]:s.enemies.slice(-4);
      for(const u of list)if(u.hp>0)s.strikes.push({x:u.x,y:u.y,r:41,at:s.time+1.35,meteor:s.sky==='유성우'});
    }
    if(s.sky==='자기 폭풍')for(const f of s.enemies)f.chill=Math.max(f.chill||0,2.5);
@@ -158,7 +168,10 @@ export function weather(b,dt){
  s.strikes=s.strikes.filter(p=>{
    if(s.time<p.at)return true;
    b.effects.push({kind:'burst',r:p.r,x:p.x,y:p.y,life:.27,color:'#93ffff'});
-   if(p.quake){const t=s.buildings.find(v=>v.id===p.quake&&v.type!=='core');if(t)t.hp=0;}
+   if(p.quake){const t=s.buildings.find(v=>v.id===p.quake&&v.type!=='core');if(t){
+     t.hp=0;
+     if(p.rift){b.map[(t.y>>5)*s.cols+(t.x>>5)]=6;s.landRev=(s.landRev||0)+1;b.grid();b.floatText(t,'크레바스 · 개간 키트로 복구','#adeaff');}
+   }}
    else{
      for(const t of s.enemies)if(skyNear(t,p,p.r))t.hp=Math.max(healthFloor(t,s.time),t.hp-(p.meteor?140:70));
      if(!p.meteor)for(const t of [s.hero,...(s.others||[]),...s.friends])if(t.hp>0&&skyNear(t,p,p.r)&&!(t.safe>s.time)){if(t.type==='hero')b.hurtHero(t);else t.hp-=18;}

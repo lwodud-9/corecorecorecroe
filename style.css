@@ -138,6 +138,16 @@ main{flex:1;min-height:0}
 #start{grid-column:1/-1;background:#ffca79;box-shadow:inset 0 -4px #b06741;color:#2c1d25}
 #start::after{content:'▶';float:right}
 #trial{color:#8feada}
+#guide32:not([hidden]){display:flex;align-items:center;gap:10px;z-index:32;position:fixed;top:12%;left:50%;transform:translateX(-50%);width:max-content;max-width:88vw;background:#082135ee;color:#deffff;border:2px solid #78dbff;padding:8px 12px;box-shadow:0 5px 0 #071223;pointer-events:none;font:15px Ash,monospace}
+#guide32 button{pointer-events:auto;white-space:nowrap;min-height:36px}
+#overlay .dialog{border-top:3px solid #c9f6ff;box-shadow:0 0 0 2px #3e7f9c,0 20px 58px #041629bf;background:linear-gradient(160deg,#11354bf5,#06182af7 70%);scrollbar-color:#79cce0 #112336}
+#overlay #headline{color:#edfcff;text-shadow:0 3px #5798b1,0 6px #153555;font-size:clamp(26px,5vw,62px);white-space:normal}
+#overlay #start{background:#9beaff;color:#082136;border-color:#ebffff;box-shadow:inset 0 -4px #509ac4}
+#overlay .dialog:before{content:"";display:block;height:10px;background:linear-gradient(135deg,#b3eeff 25%,transparent 26%) 0 0/17px 14px repeat-x;opacity:.86}
+#overlay .modal-actions button:hover{border-color:#b5f4ff;filter:brightness(1.18)}
+#epilogue{white-space:pre-line}
+@media(max-height:520px){#guide32:not([hidden]){top:12%;padding:3px 7px;font-size:12px}}
+
 #brief{max-width:min(480px,92vw);max-height:90dvh;line-height:1.65;background:#162435;border:2px solid #e5bc7b}
 #brief p{font-size:14px}#deploy{background:#ffca79;color:#172433}
 dialog::backdrop{background:#060c18ce}

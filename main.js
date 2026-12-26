@@ -63,13 +63,13 @@ function persist(force=false){
  const slot={version:1,profile,state:saved};
  const raw=JSON.stringify(slot);
  const same=localStorage.getItem(saveKey)===raw;
- if(same&&!force){if(pendingSlot&&!saveTimer&&failedSaves<=5)scheduleSave(150000);return;}
+ if(same&&!force){if(pendingSlot&&!saveTimer&&failedSaves<=5)scheduleSave(180000);return;}
  localStorage.setItem(saveKey,raw);
  if(account){
    pendingSlot=JSON.parse(raw);
    localStorage.setItem(saveKey+'-pending',JSON.stringify({revision,slot:pendingSlot}));
    const milestone=JSON.stringify([saveKey,profile.cores,saved?.wave,saved?.unresolved?.length,saved?.items]);
-   scheduleSave(force||lastMilestone!==milestone?1200:150000);
+   scheduleSave(force||lastMilestone!==milestone?1200:180000);
    lastMilestone=milestone;
  }
 }
@@ -183,7 +183,23 @@ function modeUI(){
   if($('headline').textContent==='고아지키기')$('intro').textContent=easyMode?'45초 안에 본진을 지으세요. 시작 광물 500 · 본진과 방벽 체력 +50% · 공세 병력 약 35% 감소':'25초 안에 본진을 지으세요. 미니맵의 주황색 전초기지를 점령하고 가장 먼 붉은 본진을 파괴하세요.';
   $('aiMode').textContent=easyMode?'김준혁용 모드':$('ultra').checked?'울트라 슈퍼 하드 · 다크룸 필수':$('superHard').checked?'방 생성 시 슈퍼 하드 적용':'일반 작전';
 }
+function reward32(s,p){
+ const r=s.rules,won=s.status==='won',lv=(r.rewardRank??r.clears??0)+1;
+ const progress=Math.max(0,s.wave-(s.dark==null?s.unresolved.length:0));
+ const combat=progress*4+Math.floor(s.kills/10);
+ if(!won||r.endless)return Math.floor(combat*(r.beginner?.2:1));
+ const first=lv>(p[r.beginner?'easyClears':'clears']||0);
+ const amounts=first?[500,800,1100,1500,2000,2600]:[250,450,700,1000,1300,1700];
+ const base=amounts[Math.min(5,lv-1)]+Math.max(0,lv-6)*(first?400:250);
+ const ice=r.region==='ice';
+ if(ice){
+   p.iceOpen=true;
+   if(!p.owned.includes('drifter'))p.owned.push('drifter');
+ }
+ return hardReward(s)+Math.floor((base+(ice?500:0)+(s.darkCleared?700:0))*(r.beginner?.2:1));
+}
 function progressWin(rules){
+  if(rules.rewardRank!=null)rules={...rules,clears:rules.rewardRank};
   const key=rules.beginner?'easyClears':'clears';
   if((rules.clears||0)>=(profile[key]||0)){
     profile[key]=(profile[key]||0)+1;
@@ -214,6 +230,14 @@ function begin(state,trial,lab=false){
   for(const name of challenges)rules[name]=$(name).checked;
   if(easyMode)Object.assign(rules,{beginner:true,clears:pickLevel(true),relaxed:true,superHard:false,ultra:false});
   if(!lab&&!trial&&!state)Object.assign(rules,{region:$('land31').value,manual:!$('auto31').checked,endless:$('loop31').checked});
+  if(!lab&&!trial&&!state){
+    rules.iceOpen=!!profile.iceOpen;
+    if(rules.region==='ice'){
+      if(rules.beginner){$('intro').textContent='빙하 협곡은 노말에서 선택하세요.';return;}
+      rules.rewardRank=rules.clears;
+      rules.clears=Math.max(3,rules.clears);
+    }
+  }
   if(lab)Object.assign(rules,{lab:true,superHard:false,ultra:false});
   battle=new Battle(state,trial||rules);battle.state.rules.expedition=!trial;
   if(trial?.starter){
@@ -245,7 +269,7 @@ $('menu').onclick=e=>{
 function goLobby(hold=false){
   leaveRoom(hold);
   cancelTouch();
-  if(active){countErrands(battle.state);if(battle.state.rules.trial||battle.state.rules.coop&&battle.state.status==='playing')persist();}
+  if(active&&!battle.state.rules.lab){countErrands(battle.state);if(battle.state.rules.trial||battle.state.rules.coop&&battle.state.status==='playing')persist();}
   save();if(pendingSlot)scheduleSave(1200);active=false;paused=false;keys.clear();
   ui.place=null;ui.drag=null;ui.wallStart=null;
   $('overlay').hidden=false;
@@ -709,7 +733,8 @@ let lastInspect='';
 function update(){
   const s=battle.state;
   $('labControl').textContent=s.rules.practice?'훈련 · 소환':'소환';
-  $('labControl').hidden=!active||!s.rules.lab;
+  $('labControl').hidden=!active||!s.rules.lab||!!s.rules.training32;
+  $('guide32').hidden=!active||!s.rules.training32||s.step32==null;
   if(active&&!s.rules.lab){rememberRun(s);if(s.built&&s.time>=(s.questCheck||0)){countErrands(s);s.questCheck=s.time+.4;}}
   $('overlay').inert=active;
   document.body.classList.toggle('running',active);
@@ -735,7 +760,7 @@ function update(){
   renderMarket();
   document.body.classList.toggle('planning',paused&&active);
   banner.hidden=!active||(s.built&&countdown>10&&!s.pending.length);
-  const region=s.sky&&({'폭우':'낙뢰 예고','질풍':'적 이속 +20%','폭염':'병력 이속 −15%','지진':'본진 외 시설 일부 붕괴','자기 폭풍':'적 주기적 둔화','유성우':'적에게 운석 낙하'})[s.sky];
+  const region=s.sky&&({'크레바스':'건물 붕괴 예고 · 개간 가능','우박':'낙하 지점 회피','혹한':'병력 현재 체력 −4% / 4초','폭설':'병력 이동 −28%','폭우':'낙뢰 예고','질풍':'적 이속 +20%','폭염':'병력 이속 −15%','지진':'본진 외 시설 일부 붕괴','자기 폭풍':'적 주기적 둔화','유성우':'적에게 운석 낙하'})[s.sky];
   $('climate').textContent=s.sky?s.sky+' · '+region+' '+Math.ceil(s.skyEnd-s.time)+'초':'';
   const bars=$('bossBars');
   bars.classList.toggle('imperial',s.throne?.step==='fight');
@@ -764,11 +789,12 @@ function update(){
     banner.hidden=false;banner.textContent='수동 대기 · 자원 생산 중지';
   }
   if(s.rules.endless&&s.built&&!s.pending.length)banner.textContent='∞ 방어 · '+banner.textContent;
-  if(s.hiddenFight){banner.hidden=false;banner.textContent='빙하 협곡 · 마지막 별';$('summon').hidden=$('defer').hidden=true;}
+  if(s.hiddenFight&&s.dark==null){banner.hidden=false;banner.textContent='빙하 협곡 · 마지막 별';$('summon').hidden=$('defer').hidden=true;}
   const life=s.rules.blind?'???':heartStrip(s.hero);
   if($('health').dataset.life!==life){$('health').dataset.life=life;$('health').innerHTML=life;}
   $('rushBar').value=Math.max(0,1-(s.next-s.time)/Math.max(1,s.next-(s.lastWave||0)));
-  $('wave').textContent=s.march?'최종 결전':s.status==='playing'?(rest?'정비':s.wave+'차')+' · '+countdown+'초':'종료';
+  $('wave').textContent=s.rules.training32?'연습':s.march?'최종 결전':s.status==='playing'?(rest?'정비':s.wave+'차')+' · '+countdown+'초':'종료';
+  if(s.rules.training32){banner.hidden=true;$('tips').textContent='';}
   if(s.dark!=null&&active){
     $('wave').textContent='다크룸 '+s.dark+'/10';
     banner.hidden=false;banner.textContent=s.unresolved.length?'심연의 군세 · '+s.dark+'차 방어':(s.dark+1)+'차 균열 · '+countdown+'초';
@@ -941,7 +967,7 @@ function finish(){
   const wonRun=s.status==='won';
   const progress=s.wave-(s.dark==null?s.unresolved.length:0);
   const bonus=challenges.filter(key=>s.rules[key]).length;
-  const payout=hardReward(s)+Math.floor((wonRun?100:0)*(1+bonus*.25))+progress*4+Math.floor(s.kills/10);
+  const payout=reward32(s,profile)+(wonRun&&!s.rules.beginner?25*bonus:0);
   profile.cores+=payout;
   const nextRank=wonRun&&progressWin(s.rules);
   showBreach(s);
@@ -956,7 +982,7 @@ function finish(){
   $('intro').textContent=s.hunted&&!won?'추격대에 포위됐습니다. 다음에는 제한 시간 안에 본진을 지어 보세요.':battle.state.timeout?'25초 안에 본진을 설치하지 못했습니다. 새 작전에서 빈 땅을 클릭하세요.':won?'적 본진을 파괴했습니다. 방어선을 넘어 변경을 탈환했습니다.':'개척자 또는 본진을 잃었습니다. 새 작전에서 다른 위치에 기지를 세워 보세요.';
   if(won)$('intro').textContent='붉은샛 탈환 · 다음 변이 '+nextRank+'단계';
   if(s.rules.endless){$('headline').textContent='무한 방어 종료';$('intro').textContent=progress+'차 방어 성공 · 최고 '+localStorage.getItem('ashBest31')+'차';}
-  if(s.hiddenEnding)$('headline').textContent='빙하 협곡 · 새벽의 귀환';
+  if(won&&s.rules.region==='ice'&&!s.rules.ultra&&!s.rules.superHard)$('headline').textContent='빙하 협곡 · '+(s.darkCleared?'얼어붙은 기억':'새벽의 귀환');
   $('intro').textContent+=' · 코어 +'+payout;
   $('resume').disabled=true;$('overlay').hidden=false;afterAction(s,payout);
   update();
@@ -1057,6 +1083,7 @@ function frame(now){
     acc+=Math.min(.1,(now-previous)/1000)*speed;
     const mapRev=battle.state.landRev;
     while(acc>=1/30){battle.tick(1/30,keys);acc-=1/30;}
+    if(battle.state.rules.training32)teach32(battle.state);
     if(mapRev!==battle.state.landRev)terrain=terrainArt(battle.map,battle.state.rules.region);
     camera=cameraFor(battle.state.hero,zoom,field.width,field.height);
     if(battle.state.time-saveMark>=5){saveMark=battle.state.time;save();}
@@ -1163,7 +1190,48 @@ function showLesson(i){
  if(!$('lessons').open)$('lessons').showModal();
  $('lessons').scrollTop=0;
 }
-$('learn').onclick=()=>showLesson(0);
+function tutorial32(){
+ if(active||online)return;
+ begin(null,{lab:true,practice:true,training32:true,role:'hero',clears:0},true);
+ const b=battle,s=b.state;
+ s.randomSites=false;s.bases=[];s.enemies=[];s.caches=[];s.deadline=s.next=s.nextSky=1e8;
+ s.ore=s.wood=s.metal=3000;s.drops=[{x:400,y:528,resource:'ore'}];
+ s.step32=0;b.map.fill(0);b.grid();b.reveal();terrain=terrainArt(b.map);
+ $('guide32').hidden=false;notify('연습 작전 · 저장한 작전은 유지됩니다');teach32(s);
+}
+function teach32(s){
+ const h=s.hero,has=k=>s.buildings.some(u=>u.type===k);
+ const phase=s.step32;
+ const lessons32=[
+ ['WASD 또는 왼쪽 패드로 오른쪽 광물에 다가가세요',Math.hypot(h.x-304,h.y-528)>9],
+ ['본진을 빈 땅에 설치하세요 · T 추천 설치',s.built,'core'],
+ ['파란 광물 가까이 이동해 자동 수거하세요',!s.drops.some(v=>v.resource==='ore')],
+ ['채굴기를 설치하세요',has('mine'),'mine'],
+ ['빈 땅 두 칸 이상 드래그해 방벽을 이으세요',s.buildings.filter(u=>u.type==='wall').length>=2,'wall'],
+ ['방벽 뒤에 기관포탑을 설치하세요',has('turret'),'turret'],
+ ['방향키 또는 오른쪽 패드로 사격하세요',h.firing],
+ ['병영을 지으세요',has('barracks'),'barracks'],
+ ['병영을 눌러 병력을 한 명 생산하세요',s.friends.length>0],
+ ['병력을 선택하고 우클릭으로 이동 또는 합류(F)',s.friends.some(u=>u.order)],
+ ['발사해 빙결 갈래를 확인하세요',h.volley>=s.practiceVolley+4],
+ ['첫 공세를 막으세요',s.wave===1&&!s.enemies.length],
+ ['훈련 완료 · 연습 종료 후 새 작전을 시작하세요',false]
+ ];
+ const [text,done,type]=lessons32[phase];
+ $('guide32').firstElementChild.textContent=(phase<12?(phase+1)+'/12　':'')+text;
+ if(done){
+   s.step32++;ui.place=null;
+   if(s.step32===10){battle.takeItem({id:'iceFork',reason:'훈련 보급'});s.practiceVolley=h.volley||0;}
+   if(s.step32===11){
+     const home=s.buildings.find(v=>v.type==='core');s.wave=1;
+     for(let i=0;i<5;i++)battle.spawn({x:home.x+160,y:home.y},'enemies','raider',i);
+   }
+   return teach32(s);
+ }
+ if(type&&s.auto32!==phase){ui.place=type;s.auto32=phase;}
+}
+$('exit32').onclick=()=>goLobby();
+$('learn').onclick=tutorial32;
 $('lessonNext').onclick=()=>lessonIndex+1<lessons.length?showLesson(lessonIndex+1):$('lessons').close();
 $('lessonBack').onclick=()=>showLesson(Math.max(0,lessonIndex-1));
 $('leaveLesson').onclick=()=>$('lessons').close();
@@ -1310,7 +1378,7 @@ $('auth').onsubmit=async event=>{
     ($('keepLogin').checked?localStorage:sessionStorage).setItem('frontier-account',JSON.stringify(account));}catch{}
     saveKey=guestKey+'-'+account.name;pendingSlot=null;revision=0;
     $('secret').value='';await loadCloud();accountUI();heartbeat();fetchWeekly();
-    if(action==='register'&&!account.expired&&!active){$('board').close();showLesson(0);}
+    if(action==='register'&&!account.expired&&!active){$('board').close();tutorial32();}
     if(loadingCloud&&!account.expired)$('result').textContent='로그인 완료 · 저장 동기화가 중단됐습니다. 다시 로그인하세요.';
   }catch(error){$('result').textContent=error.message;}
   finally{
@@ -1369,13 +1437,13 @@ function camp(){
     const owned=profile.owned.includes(id);
     const current=profile[slot]===id;
     const button=document.createElement('button');
-    const sealed=id==='pioneer'&&!owned;
+    const sealed=['pioneer','drifter'].includes(id)&&!owned;
     button.disabled=sealed||current||(!owned&&profile.cores<cost);
     const type=slot==='role'?id:profile.role;
     const skin=slot==='skin'?id:profile.skin;
     button.classList.toggle('equipped',current);
     button.dataset.id=id;
-    button.innerHTML=portrait(type,1,skin)+'<strong>'+name+'</strong><span>'+(sealed?'다크룸 정복':current?'사용 중':owned?'장착':cost+' 코어')+'</span><small>'+description+'</small>';
+    button.innerHTML=portrait(type,1,skin)+'<strong>'+name+'</strong><span>'+(sealed?(id==='drifter'?'빙하 협곡 정복':'다크룸 정복'):current?'사용 중':owned?'장착':cost+' 코어')+'</span><small>'+description+'</small>';
     button.onclick=()=>{
       const next={...profile,[slot]:id};
       if(!owned){
@@ -1531,7 +1599,15 @@ function unpackFrame(m){
    }
  }
 }
+let sync32={};
 function receive(m){
+ if(m.state&&m.thin32){
+   if(m.thin32===2)sync32={};
+   for(const key of ['items','pocket','effectsUntil','caches','market','counter','vote','rewards','strikes','sky','throne']){
+     if(Object.hasOwn(m.state,key))sync32[key]=m.state[key];
+     else if(Object.hasOwn(sync32,key))m.state[key]=sync32[key];
+   }
+ }
  if(m.ticket){
    seat={code:m.code,ticket:m.ticket,name:account?.name||'',until:0};storeSeat();
  }
@@ -1561,7 +1637,7 @@ function receive(m){
  if(m.bye)return failure(m.bye);
  if(m.self){host=m.host;$('identity').textContent=m.self+(host?' · 방장':' · 대원');}
  if(m.room){
-   $('roomStatus').textContent=(m.beginner?'김준혁용 모드 · ':m.ultra?'울트라 슈퍼 하드 · ':m.superHard?'슈퍼 하드 · ':'일반 작전 · ')+(host?'두 명부터 시작할 수 있습니다.':'방장이 시작하면 전투에 참여합니다.');
+   $('roomStatus').textContent=(m.endless?'∞ 무한 방어 · ':'')+(m.beginner?'김준혁용 모드 · ':m.ultra?'울트라 슈퍼 하드 · ':m.superHard?'슈퍼 하드 · ':'일반 작전 · ')+(host?'두 명부터 시작할 수 있습니다.':'방장이 시작하면 전투에 참여합니다.');
    $('waiting').hidden=false;$('number').textContent=m.room;$('roster').textContent=m.names.join('\n');
    $('launch').hidden=!host;$('launch').disabled=m.names.length<2;
  }
@@ -1601,7 +1677,7 @@ function receive(m){
  if(m.state.status!=='playing'){
    countErrands(battle.state);rememberRun(battle.state);closeForge();$('comms').close();
    $('menu').click();
-   const win=m.state.status==='won',bonus=hardReward(battle.state)+(win?100:0)+4*(m.state.wave-(m.state.dark==null?m.state.unresolved.length:0))+Math.floor(m.state.kills/10);
+   const win=m.state.status==='won',bonus=reward32(battle.state,profile);
    const nextRank=win?progressWin(battle.state.rules):1+(battle.state.rules.beginner?profile.easyClears||0:profile.clears);
    showBreach(battle.state);
    profile.cores+=bonus;persist();afterAction(battle.state,bonus);
@@ -1617,7 +1693,7 @@ async function joinRoom(code){
  try{
    await api('wake').catch(()=>api('rank'));if(socket!==attempt)return;
    const ws=socket=new WebSocket(API_ORIGIN.replace(/^http/,'ws')+'/coop');
-   ws.onopen=()=>{if(socket===ws)transmit('join',{relative:true,canResume:true,beginner:easyMode,easyClears:pickLevel(true),abyss:profile.owned.includes('pioneer'),compact:1,stream:2,ultra:$('ultra').checked,superHard:$('superHard').checked,...outfit(profile),pet:profile.pet,winter:profile.winterOwned?.includes(profile.winter)?profile.winter:null,code,clears:pickLevel(false),role:$('role').value,token:account?.expired?undefined:account?.session});};
+   ws.onopen=()=>{if(socket===ws)transmit('join',{relative:true,thin32:true,endless:$('loop31').checked,iceOpen:!!profile.iceOpen,hasDrifter:profile.owned.includes('drifter'),canResume:true,beginner:easyMode,easyClears:pickLevel(true),abyss:profile.owned.includes('pioneer'),compact:1,stream:2,ultra:$('ultra').checked,superHard:$('superHard').checked,...outfit(profile),pet:profile.pet,winter:profile.winterOwned?.includes(profile.winter)?profile.winter:null,code,clears:pickLevel(false),role:$('role').value,token:account?.expired?undefined:account?.session});};
    ws.onmessage=e=>{if(socket===ws)receive(JSON.parse(e.data));};
    ws.onclose=e=>lostConnection(ws,e);
    setTimeout(()=>{if(ws===socket&&$('waiting').hidden&&!online)failure('연결 시간 초과 · 다시 시도하세요.');},20000);
@@ -1627,9 +1703,11 @@ for(const [key,[name]] of Object.entries(classes))$('role').add(new Option(name,
 $('role').onchange=()=>$('ability').textContent=classes[$('role').value][2]+' · '+(aidRoles[$('role').value]||'기본 구조');
 $('coop').onclick=()=>{
  $('identity').textContent=account?.name||'손님으로 참가 · 로그인 없이 플레이 가능';
+ $('role').querySelector('option[value=drifter]').disabled=!profile.owned.includes('drifter');
  $('role').querySelector('option[value=pioneer]').disabled=!profile.owned.includes('pioneer');
  $('role').value=profile.role;$('role').onchange();
  $('log').textContent=$('roomStatus').textContent=$('code').value='';
+ $('identity').textContent+=$('loop31').checked?' · 방 생성 시 무한 방어':' · 방 생성 시 일반 작전';
  $('setup').hidden=false;$('waiting').hidden=true;$('room').showModal();
 };
 $('exitRoom').onclick=leaveRoom;
@@ -1980,7 +2058,9 @@ function graph(s,view){
 }
 function afterAction(s,bonus){
  const win=s.status==='won';
- $('epilogue').textContent=!win?'':s.hiddenEnding?'새벽의 귀환　/　파수꾼의 가슴에서 작은 등불이 떨어졌다. 준혁이 등불을 눈 위에 놓자 얼어붙은 협곡 너머로 하나씩 불빛이 켜졌다. 길을 잃었던 아이들이 돌아오고 있었다.':creditsAllowed(s)?'진엔딩  ·  왕의 귀환\n구산고 교문 앞에 이승준과 김강겸이 서 있었다. 김민혁이 종을 세 번 울리자 모두가 길을 열었다. 김준혁은 교단에 올라 고아의 왕으로 군림했다.':s.rules.beginner?'배드 엔딩  ·  빈집\n김준혁이 돌아온 집에는 아무도 없었다. 그날 밤, 그는 고아원 현관에 불을 켰다. 길을 잃은 아이들이 돌아올 곳을 지키며 훗날 원장이 되었다.':s.darkCleared?'다크룸  ·  마지막 불빛\n열 번째 균열이 무너졌다. 김준혁은 새벽빛 너머로 구산고의 종소리를 들었다. 왕의 문은 노말 변이 4단계부터 열린다.':'노말 엔딩  ·  딱 하나만 더\n집에 돌아온 김준혁은 릴스를 켰다. “딱 하나만 더.” 그렇게 세월을 다 보내고 아흔 살에 솔로로 생을 마감했다.';
+ const ice=s.rules.region==='ice'&&!s.rules.superHard&&!s.rules.ultra;
+ $('epilogue').textContent=!win?'':ice&&s.darkCleared?'얼어붙은 기억\n겨울바람에 문득 퍼센트커피의 향이 났다. 작년 겨울에도 이 자리에서 그 커피를 마셨다. 재작년에도. 그 전해에도.\n매년 같은 고아원에서 길을 잃고, 같은 밤을 버티고, 같은 목소리를 따라 돌아왔다는 걸 이번에야 깨달았다.\n준혁은 눈 위에 “내년에는 잊지 말자”라고 쓰고 퍼센트커피를 마시러 걸어갔다.':ice?'새벽의 귀환\n김준혁은 한국의 겨울을 홀로 이겨내고 마침내 집으로 돌아갔다. 문이 열리자 코코와 레오가 먼저 달려 나왔다.\n“그래, 나 왔어.”\n준혁은 따뜻한 퍼센트커피를 한 모금씩 마셨다. 두 녀석의 온기가 무릎에 번질 즈음, 그대로 잠이 들었다.':creditsAllowed(s)?'진엔딩  ·  왕의 귀환\n구산고 교문 앞에 이승준과 김강겸이 서 있었다. 김민혁이 종을 세 번 울리자 모두가 길을 열었다. 김준혁은 교단에 올라 고아의 왕으로 군림했다.':s.rules.beginner?'배드 엔딩  ·  빈집\n김준혁이 돌아온 집에는 아무도 없었다. 그날 밤, 그는 고아원 현관에 불을 켰다. 길을 잃은 아이들이 돌아올 곳을 지키며 훗날 원장이 되었다.':s.darkCleared?'다크룸  ·  마지막 불빛\n열 번째 균열이 무너졌다. 김준혁은 새벽빛 너머로 구산고의 종소리를 들었다. 왕의 문은 노말 변이 4단계부터 열린다.':'노말 엔딩  ·  딱 하나만 더\n집에 돌아온 김준혁은 릴스를 켰다. “딱 하나만 더.” 그렇게 세월을 다 보내고 아흔 살에 솔로로 생을 마감했다.';
+ if(win&&s.rules.region==='ice')$('epilogue').textContent+='\n빙하 길잡이 · 빙하 전용 모듈 6종 해금';
  $('endReel').hidden=!win;
  const sigil=$('sigil');sigil.replaceChildren();
  const badge=document.createElement('canvas');badge.width=76;badge.height=44;
@@ -2430,9 +2510,9 @@ const winterPages=[
  ['체험학습','김준혁은 고아원 체험 활동을 하러 아침 버스에 올랐다.\n돌아올 때도 이 버스를 타면 되겠지. 준혁은 창가에 손가락으로 제 이름을 썼다.'],
  ['눈길에 남은 것','아이들과 눈사람을 만들던 중 빨간 목도리가 담장 너머로 날아갔다.\n“잠깐만, 내가 주워 올게!”'],
  ['없어진 정류장','목도리를 들고 되돌아오니 발자국은 눈에 덮였고 고아원도 버스도 보이지 않았다.\n준혁이 같은 길을 세 번째 돌았을 때, 낡은 확성기가 울렸다.'],
- ['해가 지기 전에','“여기는 잿빛 변경. 밤이 오기 전에 벽을 세워.”\n준혁은 버려진 초소의 발전기에 시동을 걸었다. 붉은 불빛들이 숲속에서 하나둘 눈을 떴다.'],
- ['첫 번째 밤','벽은 세 번이나 무너졌다. 준혁은 흩어진 나무를 주워 구멍을 막고, 부러진 버스 표지판으로 포탑을 받쳤다.\n새벽이 되자 무전기에서 익숙한 목소리가 들렸다.'],
- ['돌아갈 길','“준혁아, 거기 있어? 목도리는 찾았어?”\n가장 먼 붉은 기지 너머에서 온 신호였다. 준혁은 목도리를 깃대에 묶었다. 이제 집으로 갈 차례다.']
+ ['낡은 명찰','초소에서 주운 명찰 뒷면에 익숙한 글씨가 있었다.\n김준혁. 체험 학생이라는 스티커를 떼자 그 아래로 두 글자가 드러났다. 원생.\n“잠깐, 그럼 내가… 고아였다고?”'],
+ ['첫 번째 밤','대답 대신 철문이 쿵, 하고 찌그러졌다. 준혁은 버스 정류장 표지판을 뽑아 문을 막고 포탑의 손잡이를 당겼다.\n마지막 괴물이 쓰러지자, 꺼진 줄 알았던 무전기가 울렸다.'],
+ ['돌아갈 길','“준혁아, 집으로 와야지.”\n준혁은 한참 동안 무전기를 쥐고 있었다. 목소리가 들려온 곳은 가장 먼 붉은 기지 너머였다.\n“가고 있어. 커피 식기 전에 갈게.”']
 ];
 let winterPage=0;
 function renderTale(){
@@ -2589,7 +2669,12 @@ $('labControl').onclick=()=>{
  if(!practice&&(!account?.admin||account.expired))return;
  keys.clear();const d=openDesk(practice?'훈련장 · 무적 연습':'실험실 · 저장과 보상 없음');
  if(practice){
-   deskNode(d,'p','도감에 기록한 보스만 소환할 수 있습니다. 훈련 기록과 보상은 저장되지 않습니다.');
+   deskNode(d,'p','소환 가능한 보스 '+Object.keys(monarchs).filter(k=>trainingBook32()['@'+k]).length+'종 · 훈련 기록과 보상은 저장되지 않습니다.');
+   deskNode(d,'button','훈련 모듈 비우기',()=>{
+     const s=battle.state;battle.clearPractice();s.items={};s.rewards=[];battle.shots=[];
+     for(const k of ['focus','pendingFocus','curse','lastRift','pool32','cursor','heartBonus'])delete s.hero[k];
+     s.hero.hp=s.hero.maxHp=100;$('desk').close();notify('훈련 장비 초기화');
+   });
    deskNode(d,'button','훈련 표적 설치',()=>{
      const s=battle.state;
      if(s.arena)battle.clearPractice();
@@ -2623,11 +2708,11 @@ $('labControl').onclick=()=>{
        }
      };
      tier.onchange();
-   }else for(const [id,v] of Object.entries(list))if(!practice||list!==monarchs||profile.journal?.['@'+id])sel.add(new Option(v.name||v[0],id));
+   }else for(const [id,v] of Object.entries(list))if(!practice||list!==monarchs||trainingBook32()['@'+id])sel.add(new Option(v.name||v[0],id));
    if(!sel.length){line.textContent='해금된 보스가 없습니다.';continue;}
    const summonButton=deskNode(line,'button',label+' 소환',()=>{
      const s=battle.state;
-     if(practice&&list===monarchs&&!profile.journal?.['@'+sel.value])return;
+     if(practice&&list===monarchs&&!trainingBook32()['@'+sel.value])return;
      if(s.arena)battle.clearPractice();
      if(list===allGear)battle.takeItem({id:sel.value,reason:'실험실'});
      else {
@@ -2653,7 +2738,7 @@ $('labControl').onclick=()=>{
      deskNode(box,'b',side?'홍팀':'청팀');
      const sel=deskNode(box,'select');
      for(const [id,name] of Object.entries({raider:'약탈자',heavy:'중갑병',runner:'질주자',caster:'술사',sniperBot:'저격봇',gyro:'회전병',boneBlade:'해골 검사',boneThrow:'뼈 투척병',siegebot:'공성병',medusa:'메두사',stalker:'추적자',forker:'갈래술사',echoBot:'메아리',cleaner:'청소부',rotRush:'돌진 좀비',rotSpit:'구토 좀비'}))sel.add(new Option(name,id));
-     for(const [id,v] of Object.entries(monarchs))if(profile.journal?.['@'+id])sel.add(new Option('★ '+v[0],id));
+     for(const [id,v] of Object.entries(monarchs))if(trainingBook32()['@'+id])sel.add(new Option('★ '+v[0],id));
      sel.selectedIndex=side;
      const qty=deskNode(box,'input');qty.type='number';qty.min=1;qty.max=100;qty.value=1;qty.style.width='76px';
      const table=deskNode(box,'div');
@@ -2669,7 +2754,7 @@ $('labControl').onclick=()=>{
    }
    const note=deskNode(d,'p','양쪽에 적을 추가하고 대전을 시작하세요.');
    deskNode(d,'button','대전 시작',()=>{
-     if(battle.startArena(...teams,null,profile.journal||{}))$('desk').close();
+     if(battle.startArena(...teams,null,trainingBook32()))$('desk').close();
      else note.textContent='두 팀의 편성과 소환 공간을 확인하세요.';
    });
  }
@@ -3049,8 +3134,11 @@ window.addEventListener('online',()=>{retryAt=0;retryTick();});
 
 function decorateCamp(){
  const theme=profile?.station?.theme;
- $('sunset').style.filter=({polar:'hue-rotate(155deg) brightness(.62)',frost:'hue-rotate(188deg)',mint:'hue-rotate(114deg)',dusk:'saturate(1.7)'})[theme]||'';
+ $('sunset').style.filter=({polar:'hue-rotate(155deg) brightness(.62)',frost:'hue-rotate(188deg)',mint:'hue-rotate(114deg)',dusk:'saturate(1.7)'})[theme]||'hue-rotate(164deg) saturate(.68) brightness(.89)';
  $('overlay').dataset.season=theme||'';
+}
+function trainingBook32(){
+ return account?.admin&&!account.expired&&account.name==='관리자1'?Object.fromEntries(Object.keys(monarchs).map(k=>['@'+k,true])):profile.journal||{};
 }
 $('practice').onclick=()=>{
  if(active||online)return;
@@ -3146,7 +3234,7 @@ function setPresence(el){
  if(el.classList.contains('rankPlayer'))el.title=present?'온라인':'오프라인';
 }
 async function heartbeat(){
- if(document.hidden||idleFor()>=600000||online&&!$('ranking').open)return;
+ if(document.hidden||idleFor()>=600000||(online||active)&&!$('ranking').open)return;
  const owner=account,request=++presenceRequest;
  if((!owner||owner.expired)&&!$('ranking').open)return;
  let names=[];
@@ -3156,61 +3244,6 @@ async function heartbeat(){
  for(const el of document.querySelectorAll('[data-visitor]'))setPresence(el);
 }
 heartbeat();setInterval(heartbeat,60000);
-$('versus').onclick=()=>{
- const d=openDesk('내전 · 2 대 2');
- deskNode(d,'p','청팀과 홍팀에 번갈아 배정됩니다. 4명이 모이면 시작합니다. 장비 효과 없이 4분 동안 상대 본진을 파괴하세요. 시간 종료 시 본진 체력이 높은 팀이 승리합니다.');
- const input=deskNode(d,'input');input.placeholder='방 코드 6자리';input.inputMode='numeric';input.maxLength=6;
- deskNode(d,'button','참가',()=>{if(/^\d{6}$/.test(input.value))join(input.value);else note.textContent='방 코드 6자리를 입력하세요.';});
- deskNode(d,'button','새 방 만들기',()=>join(''));
- const note=deskNode(d,'p');
- function join(code){
-   d.replaceChildren();let lane=1;
-   const info=deskNode(d,'h3','서버 연결 중…'),who=deskNode(d,'div'),canvas=deskNode(d,'canvas');
-   canvas.width=480;canvas.height=180;canvas.className='valley';
-   const ctx=canvas.getContext('2d'),colors=['#6ceeff','#ff7369'];
-   const tabs=deskNode(d,'div');tabs.className='benchTabs';
-   const lanes=['상단','중앙','하단'].map((label,i)=>deskNode(tabs,'button',label,()=>choose(i)));
-   function choose(i){lane=i;lanes.forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)));}
-   choose(1);
-   canvas.onclick=e=>choose(Math.min(2,Math.floor(e.offsetY*3/canvas.clientHeight)));
-   const orders=deskNode(d,'div'),status=deskNode(d,'p');
-   const ws=new WebSocket(API_ORIGIN.replace(/^http/,'ws')+'/coop');
-   const buttons=['보병 2','중갑병 4','사수 3','포탑 5'].map((name,kind)=>deskNode(orders,'button',name,()=>{if(ws.readyState===1)ws.send(JSON.stringify({action:'deploy',lane,kind}));}));
-   orders.hidden=true;
-   $('desk').addEventListener('close',()=>ws.close(),{once:true});
-   let ended=false;
-   ws.onclose=()=>{if(!ended)info.textContent='연결이 종료됐습니다. 다시 참가하세요.';};
-   ws.onopen=()=>ws.send(JSON.stringify({action:'duel',token:account?.session,code}));
-   ws.onmessage=e=>{
-     const r=JSON.parse(e.data);if(r.end){ended=true;info.textContent=r.end;orders.hidden=true;if(!r.hp)return;}
-     if(!r.end)info.textContent='방 '+r.code+'　'+(r.side?'홍팀':'청팀')+' · '+(r.names.length<4?r.names.length+'/4 대기 중':Math.ceil(240-r.tick/10)+'초　⚡ '+r.energy+'/12');
-     who.textContent='청 '+r.names.filter((v,i)=>i%2===0).join(' · ')+'　VS　홍 '+r.names.filter((v,i)=>i%2).join(' · ');
-     orders.hidden=ended||r.names.length<4;
-     buttons.forEach((b,i)=>b.disabled=r.energy<[2,4,3,5][i]||i===3&&r.units.some(u=>u.side===r.side&&u.lane===lane&&u.kind===3));
-     status.textContent='포탑은 각 경로에 하나씩 · 에너지 1.5초마다 +1 · 나가면 경기 종료';
-     const rect=(c,x,y,w,h)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)};
-     rect('#132332',0,0,480,180);
-     for(let i=0;i<3;i++){
-       rect(lane===i?'#32565c':'#263b47',0,i*60+6,480,48);
-       for(let j=0;j<20;j++)rect('#47616a',j*24,i*60+31,12,1);
-     }
-     colors.forEach((c,i)=>{
-       const x=i?454:2;rect('#101d30',x,10,24,160);
-       for(let y=24;y<180;y+=60){rect(c,x+3,y,18,16);rect('#173047',x+7,y+4,10,10);rect(c,x+10,y+7,4,4);}
-       rect(c,x,7,24,Math.ceil(166*r.hp[i]/600));rect('#172331',x,78,24,20);
-       ctx.fillStyle='#fff';ctx.font='bold 11px monospace';ctx.fillText(r.hp[i],x+2,92);
-     });
-     for(const [i,u] of r.units.entries()){
-       const x=u.x,y=30+60*u.lane+(i%3-1)*7,c=colors[u.side],k=u.kind,w=[5,8,4,9][k];
-       if(u.flash!=null)rect('#ffe6a1',x,y,u.flash-x,2);
-       rect('#101627',x-w-1,y-6,2*w+2,15);rect(c,x-w,y-5,w*2,10);rect('#172536',x-4,y-3,8,3);
-       rect(k===2?'#ffe384':'#9cabb6',x,y+2,(u.side?-1:1)*(k>1?15:7),k===3?4:2);
-       rect('#98ffbf',x-w,y-9,Math.ceil(w*2*u.hp/u.max),2);
-     }
-   };
- }
-};
-
 function stationTabs(d,current,labels){
  const row=deskNode(d,'div');row.className='benchTabs stationTabs';
  for(const [k,label] of Object.entries(labels))deskNode(row,'button',label,()=>k==='pack'?debutShop():k==='forge'?benchPanel():townPanel(k)).setAttribute('aria-pressed',String(k===current));

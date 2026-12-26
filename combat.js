@@ -84,6 +84,38 @@ export function volley(b){
    b.shots.push({x:h.x,y:h.y,dx:Math.cos(angle),dy:Math.sin(angle),r:radius,color:crit?'#ffeb47':color,
      power:st.damage*mul*(m.amberSlug?1.5:1)*(crit?1+m.lucky:1),left:st.range,bounce:m.bounce||0,hits:[],travel:0,...opt});
  }
+ const pair32=[-1,1],cold32={color:'#9bf6ff',slowHit:true};
+ if(m.badTube&&n%3===0)shoot(a+(n%2?.27:-.27),.47);
+ if(m.caseSnow&&n%5===0)shoot(a,.38,{crystal:true});
+ if(m.backFlow&&n%4===0)shoot(a,.8,{recall32:true,pierce:4,color:'#a9f4ff'});
+ if(m.mag32&&n%3===0)shoot(a,.75,{hunt:true});
+ if(m.saw32&&n%3===0)for(const k of pair32)shoot(a+.35*k,.86,{blade:true,bend:-k*1.4,pierce:4});
+ if(m.ghost32&&n%2===0)shoot(h.prevAim32??a,1.18,{delay:.21,pierce:1,color:'#ba9aff'});
+ h.prevAim32=a;
+ if(n%5===0&&(m.gravity32||m.void32))shoot(a,1.12,{pull32:true,void32:m.void32,r:9,color:'#bd74ff'});
+ if(m.sky32&&n%4===0)for(let k=-1;k<=1;k++)shoot(a+k*.45,1.1,{bend:-k*2.4,pierce:2,color:'#ffcf66'});
+ if(m.horn32&&n%6===0)ray(b,h,a,st.range*1.8,15,'#ff8665',st.damage*4);
+ if(m.loop32&&n%4===0)for(const k of [-2,-1,1,2])shoot(a+k*.23,1.12,{x:h.x+k*21*Math.sin(a),y:h.y-k*21*Math.cos(a),pierce:3,color:'#84ffee'});
+ if(m.hook32&&n%2===0)shoot(a-.6,.38,{bend:2.8});
+ if(m.pin32&&n%4===0)shoot(a,.68,{r:2,pierce:4});
+ if(m.toast32&&n%5===0)shoot(a+Math.PI,.9,{ignite:true});
+ if(m.spark32&&n%4===0)shoot(a,.87,{electric:true});
+ if(m.steps32&&h.moving&&n%3===0)for(const k of pair32)shoot(a+k*1.57,.81);
+ if(m.rail32&&n%4===0)for(const k of pair32)ray(b,h,a,st.range,4,'#fea074',st.damage*1.35,false,{x:h.x+k*14*Math.sin(a),y:h.y-k*14*Math.cos(a)});
+ if(m.sat32&&n%5===0)for(let j=1;j<=3;j++)shoot(a,.65,{delay:.11*j});
+ if(m.brush32&&n%5===0)for(let j=-2;j<=2;j++)shoot(a+j*.28,.81,{venom:true,color:'#84ea95'});
+ if(m.skip32&&n%3===0)shoot(a,.84,{bounce:3});
+ if(m.cross32&&n%7===0)for(let j=0;j<7;j++)shoot(a+n*.15+j*tau/7,.82,{hunt:true,color:'#ffc781'});
+ if(m.ink32&&n%4===0)shoot(a,.67,cold32);
+ if(m.clock32&&n%6===0)for(let j=0;j<4;j++)shoot(a+j*tau/4,1.15,{blade:true,pierce:4});
+ if(m.perma32&&n%5===0)shoot(a,1.2,{...cold32,icePool:true});
+ if(m.fang32&&n%4===0)for(let j=1;j<=3;j++)shoot(a,.76,{...cold32,delay:.09*j,x:h.x+35*j*Math.cos(a),y:h.y+35*j*Math.sin(a),pierce:2});
+ if(m.white32&&n%6===0)for(let j=-2;j<=2;j++)ray(b,h,a+j*.22,st.range,6,'#c0fcff',st.damage*1.33);
+ if(m.pole32&&n%4===0)for(const k of pair32)shoot(a+k*.52,1.26,{...cold32,bend:-k*2.8,pierce:3});
+ if(m.zero32&&n%8===0){
+   ray(b,h,a,st.range*1.55,20,'#7effff',st.damage*5);
+   for(const u of s.enemies)if(dist(h,u)<st.range*1.55&&Math.cos(Math.atan2(u.y-h.y,u.x-h.x)-a)>.97)inflict(u,'chill',2,h);
+ }
  if(m.rustSeed&&n%3===0)shoot(a+.11,.56*m.rustSeed,{bounce:2,r:3,color:'#eb946b'});
  if(m.tailFin&&h.moving&&n%2===0)shoot(a+Math.PI,.66*m.tailFin,{slowHit:true,color:'#59fff1'});
  if(m.bitCrush&&n%5===0)ray(b,h,a,st.range,3,'#feca77',st.damage*m.bitCrush);
@@ -346,6 +378,14 @@ export function advance(b,dt,extra=false){
      }
    }
  }
+ if(owner.pool32){
+   const z=owner.pool32;
+   if(z.until<b.state.time)delete owner.pool32;
+   else if(z.next<=b.state.time){
+     z.next=b.state.time+.35;b.effects.push({kind:'burst',x:z.x,y:z.y,life:.38,r:65,color:'#82faff'});
+     for(const u of b.state.enemies)if(dist(u,z)<65)inflict(u,'chill',.6,owner);
+   }
+ }
  if(extra&&!b.shots.length)return;
  const s=b.state,m=s.items,h=s.hero,targets=s.enemies.concat(s.bases),stats=b.stats(),speed=stats.velocity,stBoost=stats.boost;
  const candidates=localTargets(targets,64,b.shots.length);
@@ -371,6 +411,7 @@ export function advance(b,dt,extra=false){
  for(const p of b.shots){
    if(p.delay>0){p.delay-=dt;continue;}
    if(p.impactTime!=null){p.impactTime-=dt;if(p.impactTime<=0)detonate(p);continue;}
+   if(p.recall32&&p.travel>stats.range*.47)p.returning=true;
    if(p.returning)turn(p,Math.atan2(h.y-p.y,h.x-p.x),10);
    else{
      if(m.guide&&h.firing)turn(p,h.aim,dt*7*m.guide);
@@ -411,6 +452,20 @@ export function advance(b,dt,extra=false){
        if(p.slowHit||p.freeze)inflict(t,'chill',3,h);
        if(m.gravity)inflict(t,'root',.35*m.gravity,h);
        b.damage(h,t,power*bonus,true,'impact');
+       if(p.pull32){
+         p.pull32=false;
+         for(const v of s.enemies)if(!v.boss&&v.hp>0&&dist(v,t)<92)b.move(v,(t.x-v.x)*.28,(t.y-v.y)*.28);
+         if(p.void32&&b.shots.length<320)b.shots.push({x:t.x,y:t.y,impactTime:.25,warhead:true,r:10,power:stats.damage*1.52});
+       }
+       if(p.icePool){p.icePool=false;h.pool32={x:t.x,y:t.y,until:s.time+2,next:0};}
+       if(t.hp<=0&&!t.boss&&!p.fragment&&(m.powder32||m.snow32)&&!(h.pop32>s.time)){
+         h.pop32=s.time+.22;
+         if(m.snow32)shards(b,t,stats.damage*.45,6,t.id);
+         if(m.powder32){
+           b.effects.push({kind:'burst',x:t.x,y:t.y,r:54,life:.23,color:'#ff9955'});
+           for(const v of s.enemies)if(v.hp>0&&dist(v,t)<54)b.damage(h,v,stats.damage*.65,true,'rift');
+         }
+       }
        if(p.freeze&&m.split&&!p.iceChip){
          const angle=Math.atan2(p.dy,p.dx);
          for(const k of [-1,1])if(b.shots.length<320)b.shots.push({

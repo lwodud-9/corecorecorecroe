@@ -1,6 +1,6 @@
 import {WebSocketServer} from 'ws';
 import {upgrades} from './outpost.js';
-import {arena} from './duel.mjs';
+
 import {randomBytes,randomInt} from 'node:crypto';
 import {Battle} from './sim.js';
 import {encodeMotion} from './stream.js';
@@ -10,7 +10,7 @@ import {marchWave,modules,classes,buildings,troops,inMap,wallPath} from './data.
 const send=(p,v)=>{if(p.ws.readyState===1)p.ws.send(JSON.stringify(v));};
 const tell=(p,msg)=>send(p,{msg});
 const broadcast=(r,v)=>r.players.forEach(p=>send(p,v));
-const roster=r=>broadcast(r,{room:r.code,ultra:!!r.players[0]?.ultra,beginner:!!r.players[0]?.beginner,superHard:!!r.players[0]?.superHard,names:r.players.map(p=>p.name+' · '+classes[p.role][0]+' · 변이 '+(p.clears+1))});
+const roster=r=>broadcast(r,{room:r.code,endless:!!r.players[0]?.endless,ultra:!!r.players[0]?.ultra,beginner:!!r.players[0]?.beginner,superHard:!!r.players[0]?.superHard,names:r.players.map(p=>p.name+' · '+classes[p.role][0]+' · 변이 '+(p.clears+1))});
 const privateKeys=['hero','items','pocket','effectsUntil','rewards'];
 function asPlayer(b,p,fn){
  if(!p.index)return fn();
@@ -46,7 +46,7 @@ export function launch(r){
  r.players.forEach((p,i)=>p.index=i);
  const [host,...guests]=r.players;
  const clears=Math.min(...r.players.map(p=>p.clears||0));
- const b=r.game=new Battle(null,{coop:true,beginner:!!host.beginner,relaxed:!!host.beginner,expedition:true,abyss:!!host.abyss,ultra:!!host.ultra&&!host.beginner,superHard:!!host.superHard&&!host.beginner&&!host.ultra,wide:true,players:r.players.length,clears,role:host.role,winter:host.winter}),s=b.state;
+ const b=r.game=new Battle(null,{coop:true,endless:!!host.endless,iceOpen:!!host.iceOpen,beginner:!!host.beginner,relaxed:!!host.beginner,expedition:true,abyss:!!host.abyss,ultra:!!host.ultra&&!host.beginner,superHard:!!host.superHard&&!host.beginner&&!host.ultra,wide:true,players:r.players.length,clears,role:host.role,winter:host.winter}),s=b.state;
  Object.assign(s.hero,host.spec);s.hero.winter2=host.winter2;s.hero.gearBoost2=host.gearBoost2;s.hero.gearBoost=host.gearBoost;s.hero.petBoost=host.petBoost;s.hero.tag=host.name;s.hero.pet=host.pet;host.hero=s.hero;s.others=[];
  s.freeMill=r.players.some(p=>p.role==='hero');
  const spot=b.planSpot('core');
@@ -54,7 +54,7 @@ export function launch(r){
  s.ore+=80*guests.length;
  for(const p of guests){
    const role=p.role,hp=role==='warden'?150:100;
-   const h=p.hero={...host.hero,weapon:null,job:null,badge:null,evolved:false,trait:null,...p.spec,winter2:p.winter2,gearBoost2:p.gearBoost2,gearBoost:p.gearBoost,petBoost:p.petBoost,abyss:!!p.abyss,pet:p.pet,winter:p.winter,role,hp,maxHp:hp,id:1000000+p.index,tag:p.name,revive:role==='warden'?1:0};
+   const h=p.hero={...host.hero,weapon:null,job:null,badge:null,evolved:false,trait:null,...p.spec,winter2:p.winter2,gearBoost2:p.gearBoost2,gearBoost:p.gearBoost,petBoost:p.petBoost,iceOpen:!!p.iceOpen,abyss:!!p.abyss,pet:p.pet,winter:p.winter,role,hp,maxHp:hp,id:1000000+p.index,tag:p.name,revive:role==='warden'?1:0};
    for(const [dx,dy] of [[-1,0],[1,0],[0,1],[0,-1],[2,0]]){
      if(b.passable(9+dx,16+dy)&&!s.others.some(v=>v.x===304+32*dx&&v.y===528+32*dy)){h.x+=32*dx;h.y+=32*dy;break;}
    }
@@ -231,7 +231,18 @@ function snapshot(r,p){
      }
      view.enemyCount=s.enemies.length;
      view.reviveCost=revivePrice(s);
-     p.ws.send('{"state":'+JSON.stringify(view)+',"input":['+(p.seq||0)+','+(p.held||0)+'],"packed":'+world+'}');
+     let thin=0;
+     if(p.thin32){
+       const full=!p.ready||!p.last32||p.frame%60===0||s.status!=='playing'||world.includes('"reset":true');
+       thin=full?2:1;
+       if(full)p.last32={};
+       for(const key of ['items','pocket','effectsUntil','caches','market','counter','vote','rewards','strikes','sky','throne']){
+         const val=JSON.stringify(view[key]??null);
+         if(!full&&val===p.last32[key])delete view[key];
+         else {p.last32[key]=val;view[key]??=null;}
+       }
+     }
+     p.ws.send('{"thin32":'+thin+',"state":'+JSON.stringify(view)+',"input":['+(p.seq||0)+','+(p.held||0)+'],"packed":'+world+'}');
    }else{
      const shots=b.shots.concat(...r.players.slice(1).map(a=>a.shots));
      if(p.compact){
@@ -375,15 +386,15 @@ export function rooms(server,allowed,lookup,scoreRun,prefixFor=()=>'',guard=null
      r.dirty=true;broadcast(r,{msg:p.name+' 퇴장'});
    }else roster(r);
  }
- const duels=arena(send,lookup);
+
  wss.on('connection',(ws,req)=>{
    guard?.monitor(ws,req);
-   const handshake=setTimeout(()=>{if(!ws.player.room&&!ws.player.duel)ws.terminate();},12000);
+   const handshake=setTimeout(()=>{if(!ws.player.room)ws.terminate();},12000);
    ws.once('close',()=>clearTimeout(handshake));
    let p={ws,keys:new Set(),last:0,count:0,alive:true};
    ws.on('error',()=>ws.terminate());ws.on('pong',()=>p.alive=true);ws.player=p;
    ws.on('close',code=>{
-     if(p.duel)return duels.leave(p);
+     
      if(p.ws!==ws||!p.room)return;
      if(p.ticket&&p.room.game&&code!==4000&&code!==4001){
        p.keys.clear();p.away=Date.now()+60000;p.room.dirty=true;
@@ -397,14 +408,14 @@ export function rooms(server,allowed,lookup,scoreRun,prefixFor=()=>'',guard=null
      if(++p.count>90)return ws.close();
      const m=JSON.parse(buf.toString()),r=p.room;
      if(!r){
-       if(!p.duel&&guard){
+       if(guard){
          if(guard.paused())return ws.close(1013);
          const identity=typeof m.token==='string'&&lookup(m.token);
          if(identity&&[...wss.clients].some(x=>x!==ws&&x.readyState===1&&x.player?.logged&&x.player.name===identity.name)){
            send(p,{bye:'이미 다른 방에 접속 중입니다.'});return ws.close(4001);
          }
        }
-       if(p.duel||m.action==='duel')return duels.play(p,m);
+       if(m.action==='duel')return ws.close();
        if(m.action==='resume'){
          const room=rooms.get(m.code);
          const seat=typeof m.ticket==='string'&&room?.game&&room.players.find(v=>v.ticket===m.ticket);
@@ -441,8 +452,8 @@ export function rooms(server,allowed,lookup,scoreRun,prefixFor=()=>'',guard=null
        if(Number.isInteger(m.pet)&&flock[m.pet])p.pet=m.pet;
        p.beginner=room.players.length?room.players[0].beginner:m.beginner===true;
        if(p.beginner)p.clears=Number.isSafeInteger(m.easyClears)?Math.max(0,Math.min(m.easyClears,999)):0;
-       p.abyss=m.abyss===true;p.ultra=!p.beginner&&m.ultra===true;p.superHard=!p.beginner&&!p.ultra&&m.superHard===true;p.index=room.players.length;p.room=room;p.role=typeof m.role==='string'&&Object.hasOwn(classes,m.role)?m.role:'hero';
-       if(p.role==='pioneer'&&!p.abyss)p.role='hero';
+       p.thin32=m.thin32===true;p.endless=m.endless===true;p.iceOpen=m.iceOpen===true;p.abyss=m.abyss===true;p.ultra=!p.beginner&&m.ultra===true;p.superHard=!p.beginner&&!p.ultra&&m.superHard===true;p.index=room.players.length;p.room=room;p.role=typeof m.role==='string'&&Object.hasOwn(classes,m.role)?m.role:'hero';
+       if(p.role==='pioneer'&&!p.abyss||p.role==='drifter'&&m.hasDrifter!==true&&!p.iceOpen)p.role='hero';
        p.name=user?.name||'손님#'+randomInt(1000,10000);room.players.push(p);
        send(p,{host:!p.index,self:p.name});return roster(room);
      }
@@ -500,7 +511,7 @@ export function rooms(server,allowed,lookup,scoreRun,prefixFor=()=>'',guard=null
    ticks++;
    if(ticks%30===0)for(const ws of wss.clients){
      const p=ws.player;p.count=0;
-     if(ticks%600===0){if(!p.alive||(!p.room&&!p.duel))ws.terminate();else{p.alive=false;ws.ping();}}
+     if(ticks%600===0){if(!p.alive||!p.room)ws.terminate();else{p.alive=false;ws.ping();}}
    }
    for(const r of rooms.values()){
      if(!r.game)continue;
@@ -524,7 +535,7 @@ export function rooms(server,allowed,lookup,scoreRun,prefixFor=()=>'',guard=null
        }
        if(done){
          const s=r.game.state,score=(s.status==='won'?5000:0)+100*(s.wave-(s.dark==null?s.unresolved.length:0))+s.kills;
-         for(const p of r.players)if(p.logged&&!s.rules.beginner)scoreRun(p.name,score,s.status==='won',Math.floor(s.time));
+         for(const p of r.players)if(p.logged&&!s.rules.beginner&&!s.rules.endless)scoreRun(p.name,score,s.status==='won',Math.floor(s.time));
          end(r);
        }
      }catch(e){console.error(e.name,e.stack?.split('\n')[1]);broadcast(r,{bye:'전투 처리 오류'});end(r);}
@@ -533,7 +544,7 @@ export function rooms(server,allowed,lookup,scoreRun,prefixFor=()=>'',guard=null
  return {
    active(){
      const names=new Set();
-     for(const ws of wss.clients)if(ws.player?.logged&&(ws.player.room||ws.player.duel))names.add(ws.player.name);
+     for(const ws of wss.clients)if(ws.player?.logged&&ws.player.room)names.add(ws.player.name);
      return names;
    },
    disconnect(name,reason){

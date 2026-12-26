@@ -54,7 +54,7 @@ export const modules = {
   twin:{tier:'A',name:'복제 모듈',desc:'병영에서 보병 생산을 마칠 때 추가 광물 없이 보병 한 기가 더 나옵니다.'},
   alloy:{tier:'A',name:'생체 합금',desc:'손상된 모든 아군 건물이 매초 내구도 3을 회복합니다. 전투 중에도 작동합니다.'}
 };
-export const tiles={plain:0, water:1, rock:2, forest:3, ore:4, ruins:5};
+export const tiles={crevasse:6,plain:0, water:1, rock:2, forest:3, ore:4, ruins:5};
 export const index=(x,y)=>x+y*width;
 export const inMap=(x,y)=>x>=0&&y>=0&&x<width&&y<height;
 export function terrainAt(map,x,y){return inMap(x,y)?map[index(x,y)]:tiles.rock;}
@@ -245,7 +245,7 @@ combos.push(
 );
 
 Object.assign(buildings,{
- clearLand:{name:'개간 키트',cost:500,key:'K',range:0,tool:true,hint:'광물 500 · 바위나 숲을 눌러 주변 3×3칸 개간 · 1회용'},
+ clearLand:{name:'개간 키트',cost:500,key:'K',range:0,tool:true,hint:'광물 500 · 바위, 크레바스나 숲을 눌러 주변 3×3칸 개간 · 1회용'},
  heartPlant:{name:'심장 조립소',unique:true,cost:250,wood:70,metal:35,hp:185,range:0,key:'J',hint:'팀당 한 채 · 설치 후 5~10웨이브마다 전원 기계 심장 +1 · 강화 시 내구도 증가'},
  clinic:{name:'의무소',unique:true,cost:120,wood:30,metal:15,hp:165,range:125,key:'C',hint:'팀당 한 채 · 주변 개척자 1명 하트 1칸 회복 · 30초마다, 강화 시 5초 단축'},
  mortar:{name:'박격포',cost:110,metal:20,hp:145,range:225,key:'8',gun:[56,1.85],hint:'반경 55에 폭발 피해'},
@@ -548,8 +548,51 @@ for(const [id,tier,name,desc,icon] of [
  ['auroraRing','A','극야의 고리','7회마다 얼음 파편 10발 · 새벽 종소리와 결합 시 두 번 반사','3c4299a599423c']
 ]){arsenal[id]=expansion[id]=[tier,name,desc,icon];modules[id]={tier,name,desc};}
 combos.push(['결빙선','iceFork','frost','갈래 발동 간격 3회'],['북극광','iceFork','dawnBell','대각선 광선 추가'],['잔광','auroraRing','dawnBell','얼음 파편 2회 반사']);
+for(const id of ['medic','talon','linkgun','coil','alloy','twin','gear','scope','reactor','drill','timber','heartwood','scrap','magnet']){
+ modules[id].support=true;
+ if(['A','B'].includes(modules[id].tier))modules[id].tier='C';
+ if(arsenal[id])arsenal[id][0]=modules[id].tier;
+}
+export const winterMods=[
+ ['badTube','D','불완전한 총열','매 3회 비스듬한 탄환'],
+ ['caseSnow','D','깨진 탄피','매 5회 파편을 터뜨리는 탄환'],
+ ['backFlow','C','역류탄','매 4회 돌아오는 관통탄'],
+ ['powder32','C','화약 심장','직접 사격으로 일반 적 처치 시 주변 폭발'],
+ ['mag32','C','자석탄','매 3회 추적탄'],
+ ['saw32','B','절단 톱니','매 3회 휘어지는 톱날 두 개'],
+ ['ghost32','B','유령 포신','짝수 사격 시 직전 방향으로 지연 사격'],
+ ['gravity32','B','중력 우물','매 5회 적중점으로 일반 적을 당기는 탄환'],
+ ['sky32','A','궤도 붕괴','매 4회 위성탄이 좌우로 감기는 삼중탄'],
+ ['void32','A','심연의 입','매 5회 흡입 후 지연 폭발'],
+ ['horn32','A','종말의 나팔','매 6회 장거리 관통 광선'],
+ ['loop32','A','무한 회랑','매 4회 전방에서 교차하는 관통탄 4발'],
+ ['hook32','D','갈고리','짝수 사격마다 휘어지는 탄환'],
+ ['pin32','D','시침핀','매 4회 가느다란 관통탄'],
+ ['toast32','D','불씨 주머니','매 5회 후방 점화탄'],
+ ['spark32','C','전선 뭉치','매 4회 적중 시 추가 광선'],
+ ['steps32','C','덧신','이동 중 매 3회 측면 사격'],
+ ['rail32','B','복선 철도','매 4회 평행 광선 두 줄'],
+ ['sat32','C','유성 꼬리','매 5회 시간차 3연발'],
+ ['brush32','B','부채붓','매 5회 독성 부채탄 5발'],
+ ['skip32','C','징검돌','매 3회 3단 반사탄'],
+ ['cross32','B','북두칠성','매 7회 회전하는 일곱 갈래 추적탄'],
+ ['ink32','D','먹물통','매 4회 감속탄'],
+ ['clock32','B','자정의 종','매 6회 네 방향 관통 톱날'],
+ ['perma32','B','영구동토','매 5회 적중 지점에 2초 감속 지대'],
+ ['fang32','C','빙하의 송곳니','매 4회 전방 연속 얼음 가시 3개'],
+ ['white32','A','백야','매 6회 부채꼴 광선 5줄'],
+ ['snow32','C','설원의 심장','직접 사격으로 일반 적 처치 시 얼음 파편 발사'],
+ ['pole32','B','극점','매 4회 탄도 양옆으로 휘감기는 서리탄'],
+ ['zero32','A','절대영도','8회 충전 후 대형 냉각 광선']
+];
+winterMods.forEach(([id,tier,name,desc],i)=>{
+ const icon=[24,66,36,126,90,60,24].map((v,k)=>(v^((i+1)<<(k%3))).toString(16).padStart(2,'0')).join('');
+ const ice=i>=24;
+ if(ice)desc='빙하 해금 · '+desc;
+ arsenal[id]=expansion[id]=[tier,name,desc,icon];modules[id]={tier,name,desc,ice};
+});
 for(const [key,item] of Object.entries(modules))if(item.tier==='A'){
- item.desc+=' · 공격력 +4% (A 일반 모듈 합계 최대 16%)';
+ item.desc+=' · 공격력 +2% (A 일반 모듈 합계 최대 8%)';
  if(arsenal[key])arsenal[key][2]=item.desc;
 }
-for(const item of Object.values(curses))item.desc+=' · 공격력 +6% (저주 합계 최대 24%)';
+for(const item of Object.values(curses))item.desc+=' · 공격력 +3% (저주 합계 최대 12%)';
