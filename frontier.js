@@ -2,7 +2,7 @@ import {healthFloor,bossInterval,bossHealth,marchWave,citadelTiles,size} from '.
 const skies=['폭우','질풍','지진','폭염','유성우','자기 폭풍'];
 const skyNear=(u,v,d)=>Math.hypot(u.x-v.x,u.y-v.y)<d;
 export const monarchs={
- winterStar:['겨울별의 파수꾼','#91efff','spiral dash ring beam fan dash beam'],
+ winterStar:['겨울별의 파수꾼','#91efff','ice snow skate snow ice'],
  riders:['황혼의 기수','#cf8aff','fan dash beam ring'],
  emberKnight:['화염 기사','#ff7d4e','dash fan dash'],
  rimeKnight:['서리 기사','#74ffff','beam ring beam'],
@@ -29,8 +29,10 @@ export function bossKind(level,wave,final=false,interval=7){
 export function crownBoss(s,t,final,forced){
  const lv=s.rules.clears||0,kind=forced||bossKind(lv,s.wave,final,bossInterval(s.rules));
  const [title,tint,pattern]=monarchs[kind];
- const hp=Math.round((final?23500:s.wave===35?37000:s.wave===30?23000:1150+s.wave*175)*(1+.27*lv)*bossHealth(s.rules));
- Object.assign(t,{boss:kind,title,tint,pattern:pattern.split(' '),maxHp:hp,hp,cool:.35,wind:null,cycle:0,power:final?Math.round((30+lv*4)*1.3):s.wave===30?48+4*lv:17+s.wave*.44+lv*2,range:275});
+ delete t.frozenKind;
+ const wave=s.rules.practice?({abyss:30,dawn:30,heart:30,sentinel:35,ram:7,eye:14,wasp:21}[kind]||21):s.wave;
+ const hp=Math.round((final?(s.rules.practice&&kind==="omega"?72000:23500):wave===35?37000:wave===30?23000:1150+wave*175)*(1+.27*lv)*bossHealth(s.rules));
+ Object.assign(t,{boss:kind,title,tint,pattern:pattern.split(' '),maxHp:hp,hp,cool:.35,wind:null,cycle:0,power:final?Math.round((30+lv*4)*1.3):wave===30?48+4*lv:17+wave*.44+lv*2,range:275});
  if(final){
    t.stage=1;t.finalForm=true;
    if(kind==="umbra")t.hp=t.maxHp=Math.round(t.hp*2.1);
@@ -299,9 +301,12 @@ export function bossStages(b){
    if(u.stage===2||u.hp>u.maxHp*.5)continue;
    if(u.locked)continue;
    if(pursuit)u.gateUntil=s.time+5;
-   u.stage=2;u.retreat=0;u.sweep=0;u.wind=null;u.repeatMove=null;u.mask=null;u.deckIndex=0;u.dash=0;u.cool=1.1;u.cycle=0;
-   u.title=({flux:'천면인마 · 잔상의 무도',eclipse:'대식의 황제 · 검은 만찬',riders:'침묵의 해일',umbra:'적월 산양 · 핏빛 성흔',omega:'오메가 사탄 · 종언의 왕좌'})[u.boss];
-   u.tint=({riders:'#59e2ff',flux:'#cf9dff',eclipse:'#ff9a47',omega:'#ffcc52',umbra:'#ff284f'})[u.boss];
+   u.stage=2;u.turn33=0;u.retreat=0;u.sweep=0;u.wind=null;u.repeatMove=null;u.mask=null;u.deckIndex=0;u.dash=0;u.cool=1.1;u.cycle=0;
+   if(u.boss==='umbra'){
+     u.body33={x:u.x,y:u.y+45};const gain=Math.round(u.maxHp*.18);u.hp+=gain;u.maxHp+=gain;
+   }
+   u.title=({winterStar:'겨울별의 파수꾼 · 백색 정적',flux:'천면인마 · 잔상의 무도',eclipse:'대식의 황제 · 검은 만찬',riders:'침묵의 해일',umbra:'적월 산양 · 핏빛 성흔',omega:'오메가 사탄 · 종언의 왕좌'})[u.boss];
+   u.tint=({winterStar:'#7be7ff',riders:'#59e2ff',flux:'#cf9dff',eclipse:'#ff9a47',omega:'#ffcc52',umbra:'#ff284f'})[u.boss];
    if(u.part==='head'){
      u.title='대식의 황제 · 끝없는 허기';u.cool=1.6;s.bolts.length=0;
      s.throne.second=s.time;

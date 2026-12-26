@@ -76,7 +76,7 @@ export function launch(r){
    h.cool-=dt;
    if(h.hp>0){
      const x=+k.has('d')-k.has('a'),y=+k.has('s')-k.has('w'),v=b.stats().speed*dt/(Math.hypot(x,y)||1);
-     h.moving=!!(x||y);b.move(h,x*v,y*v);
+     b.moveHero(dt,k);
      if(core&&Math.hypot(h.x-core.x,h.y-core.y)<105)b.healHero(h,2*(1+(s.items.heartwood||0))*dt);
      assistWing(b);b.fireHero(k,dt);
    }
@@ -103,6 +103,7 @@ function bossView(u){
  return visible;
 }
 function actorRow(u){
+ if(u.orb33)return {...u};
  if(u.boss)return bossView(u);
  const row=[u.id,u.type,round(u.x),round(u.y),Math.ceil(u.hp),u.maxHp,round((u.heading||0)*100),round((u.aim||0)*100),round(u.step||0),round(u.cool*100)];
  if(u.wind||u.variant||u.chill||u.burn||u.acid||u.freeze||u.charm||u.root||u.stun||u.fear||u.dash||u.fracture)
@@ -128,7 +129,7 @@ function commonFrame(s,shots,effects){
 // peers skip deltas and receive a fresh baseline without stalling other players.
 function visualRow(u){
  const row=actorRow(u);
- if(u.boss)return row;
+ if(u.boss||u.orb33)return row;
  // Renderers only need attack pose and facing, not a changing timer.
  row[9]=u.cool>0?1:0;
  if(!u.wind&&!u.dash&&!row[9])row[7]=0;

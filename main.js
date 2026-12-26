@@ -30,6 +30,7 @@ function scheduleSave(delay){
 }
 async function upload(){
  if(uploading||loadingCloud||!pendingSlot||!account)return;
+ if(active&&battle.state.rules.practice){scheduleSave(60000);return;}
  clearTimeout(saveTimer);saveTimer=null;
  uploading=true;
  const owner=account,slot=pendingSlot,key=saveKey;
@@ -91,10 +92,21 @@ async function loadCloud(){
      localStorage.setItem(saveKey+'-conflict',JSON.stringify(pending));
      localStorage.removeItem(saveKey+'-pending');
    }
+   const prior33=owner.admin?JSON.stringify(res.slot):'';
    applySlot(file);
+   const admin33=owner.admin&&owner.name==='관리자1'&&!owner.expired;
+   if(admin33){
+     const merge=(list,ids)=>[...new Set([...(list||[]),...ids])];
+     profile.owned=merge(profile.owned,Object.keys(classes));
+     profile.pets=merge(profile.pets,flock.map(v=>v.id));
+     profile.winterOwned=merge(profile.winterOwned,winterKit.map(v=>v.id));
+     profile.iceOpen=true;profile.journal??={};
+     for(const id of Object.keys({...modules,...curses,...signatures}))profile.journal[id]=true;
+     modeUI();
+   }
    loadingCloud=false;
    statusCloud('☁ '+owner.name+' · 동기화 완료');
-   if(useLocal||!res.slot)persist(true);
+   if(useLocal||!res.slot||admin33&&JSON.stringify(file)!==prior33)persist(true);
    else localStorage.setItem(saveKey,JSON.stringify(file));
  }catch(e){
    if(owner===account){applySlot(JSON.parse(localStorage.getItem(saveKey)));statusCloud('동기화 중단 · 다시 로그인하세요');}
@@ -165,7 +177,8 @@ function save(){
   }
 }
 let easyMode=false;
-const pickLevel=(easy=easyMode)=>Math.max(0,Math.min(profile[easy?'easyPick':'normalPick']??Infinity,profile[easy?'easyClears':'clears']||0));
+function levelCap33(easy){return account?.admin&&!account.expired&&account.name==='관리자1'?999:profile[easy?'easyClears':'clears']||0}
+const pickLevel=(easy=easyMode)=>Math.max(0,Math.min(profile[easy?'easyPick':'normalPick']??(profile[easy?'easyClears':'clears']||0),levelCap33(easy)));
 function modeUI(){
   $('stagePick').textContent='변이 '+(pickLevel()+1)+'단계 변경 ▾';
 
@@ -267,6 +280,7 @@ $('menu').onclick=e=>{
   goLobby();
 };
 function goLobby(hold=false){
+  stop33();
   leaveRoom(hold);
   cancelTouch();
   if(active&&!battle.state.rules.lab){countErrands(battle.state);if(battle.state.rules.trial||battle.state.rules.coop&&battle.state.status==='playing')persist();}
@@ -490,10 +504,26 @@ function buildLine(from,to){
   }
   notify(placed?'방벽 '+placed+'칸 건설':error);
 }
+let trigger33=null;
+function stop33(){
+ if(trigger33){keys.delete(trigger33.code);trigger33=null;sendControls();}
+}
+function aim33(e){
+ const t=pointer(e),h=battle.state.hero;
+ keys.delete(trigger33.code);trigger33.code='aim'+Math.round(Math.atan2(t.y-h.y,t.x-h.x)*100);
+ keys.add(trigger33.code);sendControls();
+}
+for(const type of ['pointerup','pointercancel','lostpointercapture'])field.addEventListener(type,e=>{if(e.pointerId===trigger33?.id)stop33()});
+window.addEventListener('blur',stop33);
+field.addEventListener('pointermove',e=>{if(trigger33?.id===e.pointerId)aim33(e)});
 field.addEventListener('pointerdown',event=>{
   if(!active||event.button!==0)return;
   if(online&&markedPing){transmit('ping',{label:markedPing,...pointer(event)});markedPing='';return;}
-  if(fieldPointer!==null)return;
+  if(fieldPointer!==null||trigger33)return;
+  const aimState=battle.state;
+  if(aimState.items.aim33&&!paused&&!event.shiftKey&&!ui.place&&!commandMode&&!ui.selected.size&&!nearby(pointer(event),aimState.buildings.concat(aimState.friends))){
+    trigger33={id:event.pointerId};field.setPointerCapture(event.pointerId);aim33(event);return;
+  }
   fieldPointer=event.pointerId;
   field.setPointerCapture(event.pointerId);
   panel();
@@ -578,7 +608,7 @@ function itemCard(element,id,hint=''){
     element.dataset.grade=hint.includes('획득')?item.tier:'';
     element.getAnimations().forEach(a=>a.cancel());
     if(element.dataset.grade){
-      const level='DCBA'.indexOf(item.tier);
+      const level='DCBAS'.indexOf(item.tier);
       element.animate([{opacity:0,scale:.85},{opacity:1,scale:1.03,offset:.15},{opacity:1,scale:1,offset:.88},{opacity:0,scale:1}],{duration:2500,fill:'forwards'});
       for(let n=0;n<level*7;n++){
         const spark=document.createElement('i'),a=n*2.4;
@@ -1075,6 +1105,7 @@ function playClock(now){
  }
 }
 function frame(now){
+  if(trigger33&&(!active||paused||document.hidden||!battle.state.items.aim33))stop33();
   if(active&&online&&now-receivedAt<2500)playClock(now);
   if(active&&!online&&!paused&&!$('desk').open&&!$('gateDialog').open&&!$('contract').open&&!$('forge').open&&!guide.open&&!$('settings').open){
     playClock(now);
@@ -1272,7 +1303,7 @@ async function rankRows(mode){
  return rows;
 }
 async function fetchWeekly(){
- if(!account||account.expired||idleFor()>=300000)return;
+ if($('isle33').open||!account||account.expired||idleFor()>=300000)return;
  if(!API_ORIGIN||active||document.hidden)return;
  try{
    const [winner]=await rankRows('weekly');
@@ -1471,6 +1502,7 @@ function chatLayout(open){
 chatLayout(innerWidth>760&&innerHeight>540);
 $('foldChat').onclick=()=>{chatLayout($('chatBody').hidden);readChat();};
 async function readChat(sent=false){
+  if(!sent&&$('isle33').open)return;
   if(sent&&reading)readAgain=true;
   if(!sent&&($('chatBody').hidden||idleFor()>=300000||Date.now()<chatNext))return;
   if(!account||account.expired||active||document.hidden||reading)return;
@@ -1748,6 +1780,7 @@ let keyFlush;
 function sendControls(now=performance.now()){
  if(!online||!active)return;
  const held=readControl()?['a','d','w','s','arrowleft','arrowright','arrowup','arrowdown'].filter(k=>keys.has(k)):[];
+ if(trigger33&&readControl())held.push(trigger33.code);
  const signature=held.join(',');
  if(signature===lastKeys&&now-lastSent<(signature?340:470))return;
  if(now-lastSent<16){
@@ -1992,7 +2025,7 @@ function revealReward(result){
 }
 function moduleDone(id,msg){
  if(!id){$('reveal').textContent=msg;return revealReward(null);}
- const m=allGear[id],level='DCBA'.indexOf(m.tier);
+ const m=allGear[id],level='DCBAS'.indexOf(m.tier);
  revealReward({id,level,color:['#b5d4e3','#70efad','#a78cff','#ffca52'][level],name:m.tier+'  ·  '+m.name,desc:m.desc});
 }
 function unlockHatch(){
@@ -2620,7 +2653,7 @@ $('deskClose').onclick=()=>$('desk').close();
 $('stagePick').onclick=()=>{
  const d=openDesk((easyMode?'김준혁용':'노말')+' · 변이 선택');
  deskNode(d,'p','최고 개방 단계에서 이겨야 다음 단계가 열립니다. 협동은 참여자 중 가장 낮은 선택 단계를 적용합니다.');
- const top=profile[easyMode?'easyClears':'clears']||0;
+ const top=levelCap33(easyMode);
  for(let i=0;i<=top;i++){
    const b=deskNode(d,'button',(i+1)+'단계'+(i>=4?' · 저주 2':i>=2?' · 저주 1':''),()=>{
      profile[easyMode?'easyPick':'normalPick']=i;modeUI();persist();$('desk').close();
@@ -2687,7 +2720,7 @@ $('labControl').onclick=()=>{
    const line=deskNode(d,'p'),sel=deskNode(line,'select');
    if(list===allGear){
      const tier=deskNode(line,'select');line.prepend(tier);
-     for(const k of ['D','C','B','A'])tier.add(new Option(k+' 티어',k));
+     for(const k of ['D','C','B','A','S'])tier.add(new Option(k+' 티어',k));
      const cards=deskNode(d,'div');cards.className='practiceCards';
      sel.hidden=true;
      const search=deskNode(line,'input');search.placeholder='모듈 이름·효과 검색';search.type='search';search.oninput=()=>tier.onchange();
@@ -3234,7 +3267,7 @@ function setPresence(el){
  if(el.classList.contains('rankPlayer'))el.title=present?'온라인':'오프라인';
 }
 async function heartbeat(){
- if(document.hidden||idleFor()>=600000||(online||active)&&!$('ranking').open)return;
+ if($('isle33').open||document.hidden||idleFor()>=600000||(online||active)&&!$('ranking').open)return;
  const owner=account,request=++presenceRequest;
  if((!owner||owner.expired)&&!$('ranking').open)return;
  let names=[];
@@ -3325,4 +3358,80 @@ $('shieldBox').ontoggle=()=>{if($('shieldBox').open)guardPanel()};
 $('guardRefresh').onclick=()=>guardPanel();
 $('guardPause').onclick=()=>{
  if(guardPaused||confirm('15분 동안 새 온라인 접속과 일반 API를 제한합니다. 기존 전투와 저장은 유지합니다.'))guardPanel(guardPaused?'open':'pause');
+};
+
+function harvest33(farm,plot,now){
+ const week=Math.floor((koreaDay(now)-4)/7);
+ if(week>farm.week){farm.week=week;farm.total=0;}
+ if(!plot||now<plot.ready)return 0;
+ const gain=Math.min(20000-farm.total,[50,100,300][plot.kind]);
+ farm.total+=gain;return gain;
+}
+$('island33').onclick=()=>{
+ if(active||online||loadingCloud)return;
+ const modal=$('isle33'),canvas=$('sand33'),c=canvas.getContext('2d'),owner=profile;
+ const farm=profile.island33??={week:-1,total:0,plots:Array(12).fill(null)};
+ const abort=new AbortController(),held=new Set(),signal=abort.signal;
+ const pos=i=>[92+i%4*45,65+Math.floor(i/4)*38];
+ let x=160,y=157,dest=9,last=0,near=-1;
+ const rect=(color,x,y,w,h)=>{c.fillStyle=color;c.fillRect(x|0,y|0,w,h)};
+ function act(){
+   if(owner!==profile||near<0||!modal.open)return;
+   const now=winterNow(),p=farm.plots[near];harvest33(farm,null,now);
+   if(farm.total>=20000)return;
+   if(!p){const r=Math.random();farm.plots[near]={kind:r<.7?0:r<.9?1:2,ready:now+180000};}
+   else{
+     const gain=harvest33(farm,p,now);if(!gain)return;
+     profile.cores+=gain;farm.plots[near]=null;
+   }
+   persist();
+ }
+ $('grow33').onclick=act;
+ canvas.onpointerdown=e=>{
+   const r=canvas.getBoundingClientRect(),px=(e.clientX-r.left)*320/r.width,py=(e.clientY-r.top)*185/r.height;
+   dest=Array.from({length:12},(_,i)=>i).sort((a,b)=>Math.hypot(pos(a)[0]-px,pos(a)[1]-py)-Math.hypot(pos(b)[0]-px,pos(b)[1]-py))[0];
+ };
+ window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if('wasd'.includes(k)){held.add(k);dest=-1;}if(k==='e'&&!e.repeat)act()},{signal});
+ window.addEventListener('keyup',e=>held.delete(e.key.toLowerCase()),{signal});
+ modal.addEventListener('close',()=>{abort.abort();canvas.onpointerdown=$('grow33').onclick=null;},{once:true});
+ modal.showModal();
+ function frame33(t){
+   if(signal.aborted||!modal.open)return;
+   if(profile!==owner){modal.close();return}
+   requestAnimationFrame(frame33);if(t-last<32)return;
+   const dt=Math.min(.08,(t-last)/1000);last=t;
+   const now=winterNow();harvest33(farm,null,now);
+   let dx=+held.has('d')-held.has('a'),dy=+held.has('s')-held.has('w');
+   if(dest>=0){dx=pos(dest)[0]-x;dy=pos(dest)[1]+9-y;}
+   const k=dest>=0?Math.min(1,dt*120/(Math.hypot(dx,dy)||1)):dt*100;
+   x=Math.max(67,Math.min(253,x+dx*k));y=Math.max(51,Math.min(162,y+dy*k));
+   rect('#17628b',0,0,320,185);
+   for(let i=0;i<48;i++)rect('#3e94ad',(i*79+t*.012)%320,i*47%185,8,2);
+   for(let j=-19;j<=19;j++){const w=Math.floor(Math.sqrt(400-j*j)*7);rect('#83ddd1',160-w-7,95+j*4,w*2+14,4);rect('#efcf87',160-w,95+j*4,w*2,4);rect('#6dba71',160-w+14,95+j*4,w*2-28,4);}
+   function tree33(a,b){
+     rect('#97543b',a-2,b-26,5,27);rect('#efab53',a,b-26,2,26);
+     for(let i=-3;i<=3;i++){rect('#195c50',a+i*5-4,b-31+i*i,9,5);rect('#43ae62',a+i*4-3,b-35+i*i,8,5);}
+     rect('#72452e',a+2,b-25,6,5);
+   }
+   tree33(51,96);tree33(274,103);tree33(71,52);
+   near=-1;
+   farm.plots.forEach((p,i)=>{
+     const [a,b]=pos(i),ready=p&&p.ready<=now;
+     const on=Math.hypot(x-a,y-b-9)<17;if(on)near=i;
+     rect(on?'#ffef93':'#458753',a-20,b-12,40,26);rect('#744534',a-18,b-10,36,21);
+     for(let j=-1;j<=1;j++)rect('#ac7040',a-16,b+j*6,32,3);
+     if(!p)return;
+     if(!ready){rect('#ace170',a-2,b-5,4,8);rect('#65c644',a-6,b-5,5,4);rect('#ffedab',a-16,b+8,32*(1-(p.ready-now)/180000),2);}
+     else if(p.kind===2)tree33(a,b+3);
+     else if(p.kind===1)for(let j=-1;j<=1;j++)for(let l=0;l<4+j;l++)rect('#abde61',a+j*7,b-l*6,5,5);
+     else{rect('#216d48',a-11,b-11,23,14);rect('#39864d',a-7,b-16,15,10);for(let j=-1;j<=1;j++)rect('#ff5951',a+6*j,b-8+j*3,4,4);}
+   });
+   rect('#245044',x-7,y-2,15,4);rect('#20283d',x-6,y-18,13,19);rect('#e27932',x-5,y-10,11,8);rect('#ffda81',x-7,y-21,15,10);rect('#183549',x-5,y-18,11,5);rect('#95f8ff',x-4,y-17,7,2);
+   const p=farm.plots[near],wait=p?Math.max(0,Math.ceil((p.ready-now)/1000)):0;
+   $('grow33').disabled=near<0||wait>0||farm.total>=20000;
+   $('grow33').textContent=p?'수확':'심기';
+   $('yield33').textContent='이번 주 '+farm.total.toLocaleString()+' / 20,000 코어';
+   $('plot33').textContent=farm.total>=20000?'이번 주 수확 완료':near<0?'밭으로 이동 중':(near+1)+'번 밭 · '+(p?['★ 커피콩','★★ 대나무','★★★ 야자수'][p.kind]+(wait?' · '+wait+'초':' · 수확 가능'):'씨앗을 심으세요');
+ }
+ requestAnimationFrame(frame33);
 };

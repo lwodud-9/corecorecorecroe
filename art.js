@@ -525,6 +525,24 @@ export function draw(ctx,mini,terrain,battle,cam,ui){
   ctx.drawImage(terrain,cam.x,cam.y,cam.w,cam.h,0,0,ctx.canvas.width,ctx.canvas.height);
   ctx.save();ctx.scale(cam.zoom,cam.zoom);ctx.translate(-cam.x,-cam.y);
   landscape(ctx,battle,cam);
+  if(s.rink33?.until>s.time){
+    const q=s.rink33;ctx.beginPath();ctx.arc(q.x,q.y,q.r,0,Math.PI*2);ctx.fillStyle='#8ee6ff64';ctx.fill();ctx.strokeStyle='#aef6ff';ctx.stroke();
+    for(let i=0;i<32;i++)block(ctx,'#cafaff99',q.x+Math.sin(i*7)*q.r*.66,q.y+Math.cos(i*3)*q.r*.64,13,2);
+  }
+  for(const u of [...s.enemies,...s.bases]){
+    if(u.body33){const {x,y}=u.body33;block(ctx,'#270e29',x-24,y-10,48,24);block(ctx,'#94284c',x-19,y-16,38,16);for(const k of [-1,1])block(ctx,'#451830',x+k*18-5,y+9,10,12);}
+    if(u.pillars33?.end>s.time)for(const [x,y] of u.pillars33.points){
+      if(u.pillars33.kind==='ice'){
+        for(let i=0;i<11;i++){const w=13-Math.max(0,i-5)*2;block(ctx,'#49abc7',x-w,y-i*5,w*2,5);block(ctx,'#e2fcff',x-w,y-i*5,w,5);}
+      }else for(let i=-6;i<7;i++){block(ctx,'#170e23',x+i*4,y+Math.sin(i)*6,7,9);block(ctx,'#ff783a',x+i*4,y+Math.sin(i)*6,4,4);}
+    }
+  }
+  for(const [key,d,col] of [['wisp33',-24,'#bbffff'],['mask33',24,['#a9ffcc','#ff974a','#f09fff'][Math.floor(s.time/4)%3]],['kite33',Math.floor(s.time/.81)%2?34:-34,'#ffd582'],['dew33',-13,'#57bfff'],['fly33',0,'#eb9cff']]){
+    if(!s.items[key])continue;
+    const x=s.hero.x+d+(key==='fly33'?Math.cos(s.time*4)*31:0),y=s.hero.y+(key==='dew33'?15:-24)+4*Math.sin(s.time*4+d);
+    block(ctx,'#15142c',x-7,y-6,14,12);block(ctx,col,x-5,y-5,10,9);
+    for(const k of [-1,1]){block(ctx,'#15142c',x+2*k-1,y-2,2,3);if(key==='fly33'||key==='kite33')block(ctx,'#cdfbff',x+8*k-3,y-7,6,5);}
+  }
   if(s.rules.training32&&s.step32!=null){
     const focus=ui.place?battle.planSpot(ui.place):null;
     const mark=focus?{x:focus.x*32+16,y:focus.y*32+16}:s.step32<3?s.drops.find(v=>v.resource==='ore'):s.step32===8?s.buildings.find(v=>v.type==='barracks'):s.step32===9?s.friends[0]:null;
@@ -681,7 +699,8 @@ export function draw(ctx,mini,terrain,battle,cam,ui){
         block(ctx,'#060d1c6a',o.x-r+3,o.y+5,r*2,6);
         block(ctx,'#060d1c56',o.x-r+6,o.y+11,r*2-3,3);
       }
-      if(o.boss)monarchArt(ctx,o,s.time);else if(o.level||o.id<0)structure(ctx,o,battle);else drawUnit(ctx,o);
+      if(o.orb33){block(ctx,'#dd5b9c',o.x-10,o.y-8,20,16);block(ctx,'#090317',o.x-8,o.y-10,16,20);block(ctx,'#cf9cff',o.x-5,o.y-6,4,4);}
+      else if(o.boss)monarchArt(ctx,o,s.time);else if(o.level||o.id<0)structure(ctx,o,battle);else drawUnit(ctx,o);
       if(o.frozenKind){
         const c=o.iceShield>s.time?'#fff792':'#a0eeff';
         for(let j=-1;j<=1;j++)block(ctx,c,o.x+j*5-2,o.y-22+(j?3:0),4,4+o.frozenKind%5);
@@ -750,6 +769,13 @@ export function draw(ctx,mini,terrain,battle,cam,ui){
     if(!w)continue;
     const red=w.type==='dash'?'#ffa63d':'#ff4160';
     const progress=1-w.left/w.time;
+    if(w.kind33){
+      const labels={ice:'얼음기둥',skate:'빙판',snow:'눈보라',flame:'화염 숨결',spin:'적월 회전',ride:'사방 돌격',pulse:'파동',quake:'지각 파열'};
+      ctx.save();ctx.fillStyle='#fff';ctx.font='bold 14px Ash';ctx.fillText(labels[w.kind33],u.x-28,u.y-56);
+      for(const [x,y] of w.points){ctx.beginPath();ctx.arc(x,y,w.kind33==='skate'?136:34,0,Math.PI*2);ctx.fillStyle='#ff58752f';ctx.fill();ctx.strokeStyle=u.tint;ctx.stroke();}
+      if(w.kind33==='snow')line(w.x-215,w.y-215,w.x+215,w.y-215,'#b2ffff',4);
+      ctx.restore();continue;
+    }
     if(w.cast==='harvest'){
       for(let j=0;j<18;j++){
         const d=j*Math.PI/9+s.time*4,r=105*(1-progress)+12;
@@ -1084,6 +1110,10 @@ export function skyline(canvas){
  actor(c,{type:'hero',heading:-.35,x:0,y:0});c.restore();
 }
 function monarchArt(ctx,u,t){
+ if(u.spinEnd33>t){
+   ctx.save();ctx.translate(u.x,u.y);ctx.rotate((u.spinEnd33-t)*8.666);ctx.translate(-u.x,-u.y);
+   monarchArt(ctx,{...u,spinEnd33:0},t);ctx.restore();return;
+ }
  if(u.part)return emperorArt(ctx,u,t);
  if(u.wind?.type==='vanish')return;
  if(u.mask)u={...u,boss:u.mask,tint:({ram:'#dd9850',eye:'#a786ff',wasp:'#a6ef71'})[u.mask]};

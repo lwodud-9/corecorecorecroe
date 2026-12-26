@@ -438,7 +438,7 @@ export class Battle {
     if(this.state.hero.focus&&!this.state.others?.some(h=>!h.focus))return;
     const s=this.state;
     const roll=this.random();
-    const tier=roll<.05?'A':roll<.13?'B':roll<.42?'C':'D';
+    const tier=roll<.05?'A':roll<.13?'B':roll<.42?'C':roll>=.999&&!s.rules.trial?'S':'D';
     const pool=this.pool(true).filter(id=>modules[id].tier===tier);
     const id=pool[Math.floor(this.random()*pool.length)];
     const origin=s.buildings.find(b=>b.type==='core')??s.hero;
@@ -709,6 +709,7 @@ export class Battle {
       if(source.hp>0&&source.type==='hero'&&impact!=='rift'&&mods.heart&&mods.pulse)this.healHero(source,1);
     }
     const strike=(a,b,power,kind)=>{
+      if(allied&&b.orb33){const d=distance(a,b)||1;this.move(b,(b.x-a.x)*17/d,(b.y-a.y)*17/d);}
       if(allied&&b.iceShield>this.state.time)power*=.72;
       if(allied&&b.frozenKind===7&&Math.cos(Math.atan2(a.y-b.y,a.x-b.x)-(b.aim||0))>.5)power*=.65;
       if(!allied&&a.frozenKind===3&&b.type==='wall')power*=1.6;
@@ -755,9 +756,12 @@ export class Battle {
   }
   fireHero(keys,dt=1/30){
     const hero=this.state.hero;
-    const dx=Number(keys.has('arrowright'))-Number(keys.has('arrowleft'));
-    const dy=Number(keys.has('arrowdown'))-Number(keys.has('arrowup'));
+    let dx=Number(keys.has('arrowright'))-Number(keys.has('arrowleft'));
+    let dy=Number(keys.has('arrowdown'))-Number(keys.has('arrowup'));
     const s=this.state,m=s.items;
+    if(m.aim33)for(const key of keys)if(typeof key==='string'&&/^aim-?[0-9]{1,4}$/.test(key)){
+      const dir=Number(key.slice(3))/100;dx=Math.cos(dir);dy=Math.sin(dir);break;
+    }
     if(m.steelEdge||m.furnaceJet){
       this.shots.length=0;delete hero.cursor;
       hero.firing=!!(dx||dy);
@@ -850,7 +854,7 @@ export class Battle {
     if(!s.rules.trial&&s.wave>0&&s.wave%5===0)this.offerCurse();
     if(!s.wave||s.wave%3)return;
     const roll=s.rules.trial?((s.wave*77+13)%101)/101:this.random();
-    const tier=roll<.05?'A':roll<.13?'B':roll<.42?'C':'D';
+    const tier=roll<.05?'A':roll<.13?'B':roll<.42?'C':roll>=.999&&!s.rules.trial?'S':'D';
     const all=this.pool();
     const candidates=all.filter(k=>modules[k].tier===tier);
     const fresh=candidates.filter(k=>!s.items[k]);
@@ -880,6 +884,12 @@ export class Battle {
       unit.hp=unit.maxHp=Math.ceil(unit.hp*1.3*(s.rules.endless?1+Math.floor(s.wave/5)*.12:1));
       if(s.rules.ultra)unit.hp=unit.maxHp=Math.round(unit.hp*1.5);
       if(s.rules.superHard){unit.hp=unit.maxHp=Math.round(unit.hp*1.18);unit.speed*=1.08;unit.power*=1.12;}
+      if(s.rules.region==='ice'&&s.dark==null){
+        unit.frozenKind=1+(unit.id%8);
+        if(type==='cleaner'){unit.frozenKind=9;unit.title='빙벽 청소부';unit.speed*=1.08;}
+        else if(type.startsWith('rot')||type.startsWith('bone')){unit.frozenKind=10;unit.title='영구동토 망자';unit.hp=unit.maxHp=Math.ceil(unit.hp*1.15);}
+        else unit.type=['stalker','sniperBot','heavy','echoBot','caster','runner','boneBlade','raider'][unit.frozenKind-1];
+      }
       unit.power*=1.22;unit.speed*=1.08;
     }
     if(side==='friends'&&base.rally)unit.order={...base.rally};
@@ -1094,7 +1104,7 @@ export class Battle {
       if(this.spawn(base,'enemies',order.type,order.i)){
         const unit=s.enemies.at(-1);
         unit.wave=order.wave;
-        if(s.rules.region==='ice'&&unit.type!=='cleaner'&&order.i%2===0&&!unit.guardBase){
+        if(s.rules.region==='ice'&&unit.type!=='cleaner'&&s.dark==null&&unit.frozenKind<9&&!unit.guardBase){
           const n=(Math.floor(order.i/2)+order.wave)%8;
           unit.frozenKind=n+1;unit.title=['설원 추적자','빙결 궁수','서리 거인','얼음 망령','눈보라 주술사','빙하 자폭병','동토의 기사','설산 포식자'][n];
           unit.type=['stalker','sniperBot','heavy','echoBot','caster','runner','boneBlade','raider'][n];
@@ -1201,7 +1211,14 @@ export class Battle {
           continue;
         }
         const v=this.nearest(u,teams[1-u.arenaTeam],Infinity);
+        if(u.orb33&&(s.time>=u.expire||!roster.some(f=>f.id===u.master&&f.hp>0))){u.hp=0;continue;}
         if(!v)continue;
+        if(u.orb33){
+          const len=distance(u,v)||1;
+          if(len<18){this.damage(u,v,u.power,false,'impact');u.hp=0;}
+          else this.move(u,(v.x-u.x)*80*dt/len,(v.y-u.y)*80*dt/len);
+          continue;
+        }
         if(u.boss)this.bossRecovery(u,dt);
         const d=distance(u,v),range=Math.max(20,u.range||35);
         const melee=u.type==='boneBlade'||u.type==='cleaner';
@@ -1237,7 +1254,11 @@ export class Battle {
     let dx=Number(keys.has('d'))-Number(keys.has('a')),dy=Number(keys.has('s'))-Number(keys.has('w'));
     hero.moving=!!(dx||dy);
     const mult=this.stats().speed*dt/(Math.hypot(dx,dy)||1);
-    if(hero.hp>0)this.move(hero,dx*mult,dy*mult);
+    const rink=this.state.rink33;
+    if(rink&&rink.until>this.state.time&&distance(hero,rink)<rink.r){
+      hero.skx=(hero.skx||0)*.94+dx*mult*.083;hero.sky33=(hero.sky33||0)*.94+dy*mult*.083;
+      if(hero.hp>0)this.move(hero,hero.skx,hero.sky33);
+    }else{hero.skx=hero.sky33=0;if(hero.hp>0)this.move(hero,dx*mult,dy*mult);}
   }
   tick(dt,keys){
     const s=this.state;
@@ -1366,6 +1387,12 @@ export class Battle {
     const adjacent=this.byCell.get(index(cell(hero.x),cell(hero.y)));
     for(const foe of s.enemies){
       if(foe.dummy)continue;
+      if(foe.orb33){
+        if(s.time>=foe.expire||!foes.some(v=>v.id===foe.master&&v.hp>0)){foe.hp=0;continue;}
+        const prey=this.nearest(foe,heroes,Infinity)||hero,d=distance(prey,foe)||1;
+        this.move(foe,(prey.x-foe.x)*80*dt/d,(prey.y-foe.y)*80*dt/d);
+        if(d<17){this.hurtHero(prey);foe.hp=0;}continue;
+      }
       if(foe.hp>0&&foe.frozenKind&&!(foe.iceTime>s.time)){
         foe.iceTime=s.time+4;
         if(foe.frozenKind===4&&distance(foe,hero)<210){
@@ -1460,7 +1487,7 @@ export class Battle {
         s.retaliation=(s.retaliation||0)+1;
       }
       if(u.type==='outpost'){s.ore+=this.share(105);this.reward('전초기지 점령');}
-      if(u.id>0&&s.enemies.includes(u)&&(!u.guardBase||s.bases.some(v=>v.id===u.guardBase&&v.hp>0))){
+      if(!u.orb33&&u.id>0&&s.enemies.includes(u)&&(!u.guardBase||s.bases.some(v=>v.id===u.guardBase&&v.hp>0))){
         if(this.random()<.07)s.drops.push({x:u.x,y:u.y,part:this.random()<.5?'알약':'기어'});
         s.kills++;s.ore+=this.share(1+2*(s.items.scrap||0));
         if(s.items.scrap&&s.items.drill)s.metal+=this.share(1);

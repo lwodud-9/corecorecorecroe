@@ -596,3 +596,12 @@ for(const [key,item] of Object.entries(modules))if(item.tier==='A'){
  if(arsenal[key])arsenal[key][2]=item.desc;
 }
 for(const item of Object.values(curses))item.desc+=' · 공격력 +3% (저주 합계 최대 12%)';
+
+for(const [id,tier,name,desc,icon] of [
+ ['aim33','B','유리 조준경','전장의 빈 곳을 누른 채 마우스나 터치로 조준·연사. 건설과 부대 선택 우선','185a3cff3c5a18'],
+ ['wisp33','C','우윳빛 유령','플레이어 옆에서 가까운 적에게 작은 관통탄 발사','3c7edbff7e5a42'],
+ ['dew33','C','물방울 꼬리','이동한 자리에 서리 웅덩이를 남겨 적을 둔화','08183c7e665a3c'],
+ ['mask33','B','변덕쟁이 가면','4초마다 추적탄, 불꽃, 파편 사격으로 변신','4281ffdb7e2418'],
+ ['kite33','B','초승 연','좌우에서 번갈아 적을 관통하는 활시위탄 발사','183c7edb7e1814'],
+ ['fly33','S','초능력 파리','주변 적탄을 요격. 3발마다 1.6초 휴식 · 광선과 지면 공격은 방어 불가','66815a3c5a2418']
+]){arsenal[id]=expansion[id]=[tier,name,desc,icon];modules[id]={tier,name,desc};}

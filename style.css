@@ -801,3 +801,5 @@ body #desk header{display:flex;justify-content:space-between;align-items:center;
 #route31 input{width:22px;height:22px;accent-color:#67edda}
 #route31 button{display:block;margin-top:16px;width:100%;min-height:44px}
 @media(pointer:coarse){#touch button,#summon,#defer{touch-action:none;min-height:43px;min-width:43px}#touch .stick:active{box-shadow:0 0 0 4px #85f7ed66,inset 0 0 24px #54ead952}#touch .stick i{opacity:.87}#desk input[type=search]{max-width:45vw;font-size:16px}}
+#isle33{width:min(620px,90vw);max-height:91dvh;overflow:auto;background:#102b34;color:#ddfff2;border:3px solid #74dcc3;padding:16px;font:15px Ash,monospace}
+#isle33 h2{color:#ffe09c;margin:7px 0}#isle33 p{font-size:14px;line-height:1.5;margin:8px 0}#sand33{width:100%;image-rendering:pixelated;touch-action:none;cursor:pointer}#grow33{background:#ffe190;color:#163541;min-height:42px}#island33{color:#91f2b5}
