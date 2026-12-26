@@ -767,3 +767,18 @@ body #desk header{display:flex;justify-content:space-between;align-items:center;
 #leaders .rankPlayer i{display:inline-block;flex:0 0 9px;width:9px;height:9px;border-radius:50%;background:#050608;border:1px solid #626d77;box-shadow:none}
 #leaders .rankPlayer.visiting i{background:#55f59c;border-color:#70ffb4;box-shadow:0 0 6px #46e694}
 #leaders.honors .rankPlayer{display:inline-flex;font-size:inherit;margin:0}
+
+#lessons{width:min(410px,94vw);max-height:90dvh;overflow:auto;box-sizing:border-box;color:#f5f3df;background:#111e2b;border:2px solid #71cabb;padding:18px;font:16px Ash,monospace}
+#lessons::backdrop{background:#030812df}
+#lessonStep,#shieldBox summary{color:#88ead3;cursor:pointer}
+#lessonArt{background:linear-gradient(#193342,#183b37);border:1px solid #395e68;display:flex;align-items:center;justify-content:center;gap:14px;padding:18px;margin-top:14px}
+#lessonArt .portrait{image-rendering:pixelated;width:68px;height:68px;float:none;object-fit:contain}
+#lessons h2{font-size:21px;margin:18px 0 8px;color:#ffdf90}
+#lessonText,#guardStats{line-height:1.6;word-break:keep-all}
+#lessonKeys{background:#09151f;padding:12px;color:#9de5d6;line-height:1.5;margin:16px 0}
+#lessonNext,#signupEntry{color:#ffdc86;border-color:#ab8852}
+#shieldBox{margin:12px 0;padding:10px;background:#0a1220}
+#guardRows{max-height:180px;overflow:auto}
+#guardRows div{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 0;font-size:12px}
+#guardStats[data-hot=yes]{color:#ffab83}
+#auth button[hidden],#loginEntry[hidden],#signupEntry[hidden],#recordBody[hidden]{display:none!important}

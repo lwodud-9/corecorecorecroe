@@ -78,11 +78,21 @@ function onlinePlayers(now){
  for(const [name,time] of lastVisit)if(now-time>150000)lastVisit.delete(name);else names.add(name);
  return [...names];
 }
+import {shield} from './shield.mjs';
+const guard=shield();
+const pageBody=gzipSync(readFileSync(new URL('./index.html',import.meta.url),'utf8').replace(/const API_ORIGIN='[^']*';/,"const API_ORIGIN=location.origin;"));
 const server=createServer(async(req,res)=>{
-  if(req.method==='GET'&&['/','/index.html'].includes(req.url)){
-    res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
-    res.end(readFileSync(new URL('./index.html',import.meta.url),'utf8').replace(/const API_ORIGIN='[^']*';/,"const API_ORIGIN=location.origin;"));
-    return;
+  const page=req.method==='GET'&&['/','/index.html'].includes(req.url);
+  if(!guard.permit(req,page?'page':req.url==='/rank'?'rank':'http')){
+    if(allowed(req.headers.origin))res.setHeader('Access-Control-Allow-Origin',req.headers.origin);
+    res.writeHead(429,{'Retry-After':'60','Content-Type':'application/json'});return res.end('{"error":"요청이 많습니다. 잠시 후 다시 시도하세요."}');
+  }
+  if(page){
+    const packed=/\bgzip\b/.test(req.headers['accept-encoding']||'');
+    const payload=packed?pageBody:gunzipSync(pageBody);
+    guard.meter(payload.length);
+    res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'private, max-age=60','Vary':'Accept-Encoding',...(packed?{'Content-Encoding':'gzip'}:{})});
+    return res.end(payload);
   }
   res.setHeader('Access-Control-Allow-Origin',allowed(req.headers.origin)?req.headers.origin:origin);
   res.setHeader('Access-Control-Allow-Headers','Content-Type, Authorization, Content-Encoding');
@@ -96,12 +106,14 @@ const server=createServer(async(req,res)=>{
     if(body?.length>600&&/\bgzip\b/.test(req.headers['accept-encoding']||'')){
       res.setHeader('Content-Encoding','gzip');body=gzipSync(body,{level:4});
     }
-    res.writeHead(status);res.end(body);
+    guard.meter(Buffer.byteLength(body));res.writeHead(status);res.end(body);
   }
   function fail(error){send({error},400);}
   if(req.method==='OPTIONS')return send({});
   if(req.method!=='POST'||!allowed(req.headers.origin))return fail('접속 주소를 확인하세요.');
   try{
+    if(guard.paused()&&!['/wake','/login','/load','/save','/logout','/finish','/manage','/shield'].includes(req.url))
+      return send({error:'온라인 점검 중입니다. 잠시 후 다시 이용하세요.'},503);
     let body='';
     if(req.url==='/save'&&req.headers['content-encoding']==='gzip'){
       const chunks=[];let n=0;
@@ -169,6 +181,7 @@ const server=createServer(async(req,res)=>{
     const auth=digest((req.headers.authorization||'').replace(/^Bearer /,''));
     const user=db.prepare('SELECT name FROM sessions WHERE token=? AND expires>?').get(auth,now);
     if(!user)return send({error:'세션이 만료됐습니다. 다시 로그인하세요.'},401);
+    if(!guard.account(user.name,req.url))return send({error:'요청이 많습니다. 잠시 후 다시 시도하세요.'},429);
     lastVisit.set(user.name,now);
     if(req.url==='/presence')return send({online:onlinePlayers(now)});
     if(req.url==='/clan'){
@@ -219,12 +232,13 @@ const server=createServer(async(req,res)=>{
       if(res.bonus)slot.profile.cores+=res.bonus;
       return send({...result,rev:res.rev,profile:slot.profile,now:Date.now()});
     }
-    if(req.url==='/manage'){
+    if(req.url==='/manage'||req.url==='/shield'){
       if(!remote)return send({error:'온라인 전용 기능입니다.'},403);
       const {action,target,amount,request}=data;
       const rights=await record('access',user.name);
       if(!rights.admin||rights.blocked)return send({error:'관리 권한이 없습니다.'},403);
       if(!db.prepare('SELECT 1 FROM sessions WHERE token=? AND expires>?').get(auth,Date.now()))return send({error:'다시 로그인하세요.'},401);
+      if(req.url==='/shield')return send(guard.admin(data,req.guardPeer));
       if(action==='list'){
         const rows=await record('manage',user.name,{action});
         const online=party.active();
@@ -313,5 +327,5 @@ const party=rooms(server,allowed,t=>db.prepare('SELECT name FROM sessions WHERE 
  if(remote)record('coop',name,{score,won,seconds}).catch(()=>console.warn('co-op score unavailable'));
  else db.prepare('INSERT INTO coop_scores(name,score) VALUES(?,?) ON CONFLICT(name) DO UPDATE SET score=max(score,excluded.score)').run(name,score);
  if(!remote){weekly(name,score);medal(name,won,seconds);}
-},async name=>titlePrefix(name,await titleLeaders()));
+},async name=>titlePrefix(name,await titleLeaders()),guard);
 server.listen(Number(process.env.PORT||8787),'0.0.0.0');

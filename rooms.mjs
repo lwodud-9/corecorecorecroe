@@ -359,8 +359,8 @@ function act(r,p,m){
    const [job]=t.queue.splice(m.slot,1);if(job){s.wood+=job.wood;s.metal+=job.metal;s.ore+=troops[job.type].price;s.metrics.spent-=troops[job.type].price;}
  }
 }
-export function rooms(server,allowed,lookup,scoreRun,prefixFor=()=>'' ){
- const wss=new WebSocketServer({server,path:'/coop',maxPayload:4096,perMessageDeflate:{zlibDeflateOptions:{level:5}},verifyClient:i=>allowed(i.origin)});
+export function rooms(server,allowed,lookup,scoreRun,prefixFor=()=>'',guard=null ){
+ const wss=new WebSocketServer({server,path:'/coop',maxPayload:4096,perMessageDeflate:{zlibDeflateOptions:{level:5}},verifyClient:i=>allowed(i.origin)&&wss.clients.size<100&&(!guard||guard.permit(i.req,'ws'))});
  const rooms=new Map();
  const end=r=>{rooms.delete(r.code);for(const p of r.players){p.room=null;p.ws.close();}};
  function remove(p){
@@ -373,7 +373,10 @@ export function rooms(server,allowed,lookup,scoreRun,prefixFor=()=>'' ){
    }else roster(r);
  }
  const duels=arena(send,lookup);
- wss.on('connection',ws=>{
+ wss.on('connection',(ws,req)=>{
+   guard?.monitor(ws,req);
+   const handshake=setTimeout(()=>{if(!ws.player.room&&!ws.player.duel)ws.terminate();},12000);
+   ws.once('close',()=>clearTimeout(handshake));
    let p={ws,keys:new Set(),last:0,count:0,alive:true};
    ws.on('error',()=>ws.terminate());ws.on('pong',()=>p.alive=true);ws.player=p;
    ws.on('close',code=>{
@@ -391,6 +394,13 @@ export function rooms(server,allowed,lookup,scoreRun,prefixFor=()=>'' ){
      if(++p.count>90)return ws.close();
      const m=JSON.parse(buf.toString()),r=p.room;
      if(!r){
+       if(!p.duel&&guard){
+         if(guard.paused())return ws.close(1013);
+         const identity=typeof m.token==='string'&&lookup(m.token);
+         if(identity&&[...wss.clients].some(x=>x!==ws&&x.readyState===1&&x.player?.logged&&x.player.name===identity.name)){
+           send(p,{bye:'이미 다른 방에 접속 중입니다.'});return ws.close(4001);
+         }
+       }
        if(p.duel||m.action==='duel')return duels.play(p,m);
        if(m.action==='resume'){
          const room=rooms.get(m.code);

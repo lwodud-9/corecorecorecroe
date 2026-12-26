@@ -1122,7 +1122,44 @@ async function api(path,payload={},anonymous=false){
   if(!response.ok)throw Error(result.error||'서버 오류');
   return result;
 }
+let entryMode='';
+function openEntry(mode){
+ entryMode=mode;
+ if(!$('board').open)$('board').showModal();
+ accountUI();$('board').scrollTop=0;
+ if(mode)$('nick').focus();
+}
+$('loginEntry').onclick=()=>openEntry('login');
+$('signupEntry').onclick=()=>openEntry('register');
+const lessons=[
+ ['본진부터 세워요','새 작전을 시작하면 본진이 선택돼요. 25초 안에 주변이 넓은 빈 땅을 눌러 설치하세요. 김준혁용 모드는 45초를 줘요.','이동  WASD · 왼쪽 조이스틱',['hero','core']],
+ ['자원을 모아요','채굴기와 제재소로 광물과 목재를 확보하세요. 자원 시설은 방벽 안쪽에 두면 청소부 습격을 막기 쉬워요.','건설 메뉴 → 경제 → 시설 선택 → 빈 땅',['mine','mill']],
+ ['첫 공세를 막아요','방벽을 드래그해 길목을 막고 뒤에 포탑을 세우세요. 내 캐릭터는 방벽을 통과할 수 있어요.','공격  방향키 · 오른쪽 조이스틱',['wall','turret']],
+ ['병력을 지휘해요','병영을 눌러 병력을 생산하세요. 여러 병력을 드래그해 선택하고 목표 지점을 지정하세요.','PC  드래그 선택 → 우클릭 이동',['barracks','soldier']],
+ ['붉은 본진으로 진격해요','전초기지를 부수면 보복 공세가 시작돼요. 방어선을 먼저 점검하고 병력과 함께 붉은 본진과 보스에 도전하세요.','작전 중 조작법 버튼으로 키를 확인할 수 있어요.',['hero','soldier','turret']]
+];
+let lessonIndex=0;
+function showLesson(i){
+ lessonIndex=i;const [title,body,keys,icons]=lessons[i];
+ $('lessonStep').textContent='첫 작전  '+(i+1)+' / '+lessons.length;
+ $('lessonArt').innerHTML=icons.map(t=>portrait(t)).join('');
+ $('lessonTitle').textContent=title;$('lessonText').textContent=body;$('lessonKeys').textContent=keys;
+ $('lessonBack').disabled=!i;$('lessonNext').textContent=i===lessons.length-1?'로비로':'다음 →';
+ if(!$('lessons').open)$('lessons').showModal();
+ $('lessons').scrollTop=0;
+}
+$('learn').onclick=()=>showLesson(0);
+$('lessonNext').onclick=()=>lessonIndex+1<lessons.length?showLesson(lessonIndex+1):$('lessons').close();
+$('lessonBack').onclick=()=>showLesson(Math.max(0,lessonIndex-1));
+$('leaveLesson').onclick=()=>$('lessons').close();
 function accountUI(){
+ const signed=!!account&&!account.expired;
+ if(signed)entryMode='';
+ $('signupEntry').hidden=$('loginEntry').hidden=signed;
+ $('board').querySelector('h2').textContent=entryMode==='register'?'회원가입':entryMode?'로그인':'내 계정';
+ $('recordBody').hidden=!!entryMode;
+ $('secret').autocomplete=entryMode==='register'?'new-password':'current-password';
+ for(const btn of $('auth').querySelectorAll('button'))btn.hidden=!!entryMode&&btn.value!==entryMode;
   decorateCamp();
   $('loginHint').hidden=!!account&&!account.expired;
   if($('board').open)renderRecord();
@@ -1228,7 +1265,7 @@ async function rankings(){
 $('scores').onclick=()=>{$('ranking').showModal();heartbeat();rankings();};
 $('closeScores').onclick=()=>$('ranking').close();
 for(const button of document.querySelectorAll('#rankModes [data-mode]'))button.onclick=()=>{rankMode=button.dataset.mode;rankings();};
-$('rank').onclick=()=>{$('board').showModal();accountUI();$('board').scrollTop=0;};
+$('rank').onclick=()=>openEntry('');
 $('dismiss').onclick=()=>$('board').close();
 $('reload').onclick=()=>{rankCache.clear();rankings()};
 $('showSecret').onchange=()=>{$('secret').type=$('showSecret').checked?'text':'password';};
@@ -1243,7 +1280,7 @@ $('auth').onsubmit=async event=>{
   for(const button of form.querySelectorAll('button'))button.disabled=true;
   form.dataset.busy='yes';$('result').textContent='계정 확인 중… 서버가 처음 깨어나는 데 시간이 걸릴 수 있어요.';
   try{
-    const action=event.submitter?.value||'login';
+    const action=entryMode||event.submitter?.value||'login';
     await prepareAccountServer();
     $('result').textContent=action==='register'?'회원가입 처리 중…':'로그인 처리 중…';
     try{
@@ -1258,6 +1295,7 @@ $('auth').onsubmit=async event=>{
     ($('keepLogin').checked?localStorage:sessionStorage).setItem('frontier-account',JSON.stringify(account));}catch{}
     saveKey=guestKey+'-'+account.name;pendingSlot=null;revision=0;
     $('secret').value='';await loadCloud();accountUI();heartbeat();fetchWeekly();
+    if(action==='register'&&!account.expired&&!active){$('board').close();showLesson(0);}
     if(loadingCloud&&!account.expired)$('result').textContent='로그인 완료 · 저장 동기화가 중단됐습니다. 다시 로그인하세요.';
   }catch(error){$('result').textContent=error.message;}
   finally{
@@ -2867,7 +2905,7 @@ $('launchShop').onclick=()=>debutShop();
 for(const [id,pixels] of Object.entries({
  daily:'427effa581917e',kitOpen:'245a7eff187e7e',tale:'0066ffdbdbff66',workshop:'3c7efe1c183060',
  quests:'183c7e5a667e3c',launchShop:'24995a3c7e3c18',laboratory:'3c181824427e3c',
- start:'40607078706040',camp:'183c7edb18183c',tutorial:'3c420c18180018',resume:'66666666666666',
+ learn:'7e5a5a5a7e1800',loginEntry:'1e02227e22021e',signupEntry:'183c18107a0f02',start:'40607078706040',camp:'183c7edb18183c',tutorial:'3c420c18180018',resume:'66666666666666',
  scores:'187e7e7edbdbdb',coop:'24662400fefe66',rank:'183c3c187e7eff'
 })){
  const btn=$(id);if(!btn)continue;
@@ -3210,3 +3248,32 @@ function snowDay(){
 }
 $('xmasDay').onclick=snowDay;
 $('xmasDay').hidden=!winterOpen(winterNow());
+
+let guardBusy=false,guardPaused=false;
+async function guardPanel(op='status',id){
+ if(guardBusy||!account?.admin)return;
+ guardBusy=true;$('guardPause').disabled=true;
+ try{
+   const v=await api('shield',{op,id});
+   guardPaused=v.remaining>0;
+   $('guardStats').dataset.hot=v.alert?'yes':'no';
+   $('guardStats').textContent=(v.alert?'트래픽 급증 감지 · ':'')+'현재 1분 구간 '+v.calls+'건 · 제한 '+v.denied+'건 · 송신 약 '+Math.round(v.bytes/1024)+' KB · 소켓 '+v.live+'개'+(guardPaused?' · 점검 '+v.remaining+'초 남음':'');
+   $('guardPause').textContent=guardPaused?'점검 해제':'긴급 점검 15분';
+   $('guardPause').disabled=false;
+   const rows=$('guardRows');rows.replaceChildren();
+   for(const peer of v.rows){
+     const row=deskNode(rows,'div');
+     deskNode(row,'span',peer.id+' · '+peer.calls+'건 / '+peer.live+'접속');
+     if(peer.self){deskNode(row,'small','현재 네트워크');continue;}
+     deskNode(row,'button',peer.seconds?'해제 '+peer.seconds+'초':'10분 차단',()=>{
+       if(peer.seconds||confirm('같은 네트워크의 다른 사용자도 영향을 받습니다. 이 접속을 10분간 제한할까요?'))guardPanel(peer.seconds?'allow':'block',peer.id);
+     });
+   }
+ }catch(e){$('guardStats').textContent=e.message;}
+ finally{guardBusy=false;}
+}
+$('shieldBox').ontoggle=()=>{if($('shieldBox').open)guardPanel()};
+$('guardRefresh').onclick=()=>guardPanel();
+$('guardPause').onclick=()=>{
+ if(guardPaused||confirm('15분 동안 새 온라인 접속과 일반 API를 제한합니다. 기존 전투와 저장은 유지합니다.'))guardPanel(guardPaused?'open':'pause');
+};
