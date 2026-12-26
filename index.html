@@ -813,6 +813,14 @@ body #desk header{display:flex;justify-content:space-between;align-items:center;
 #list34 button[aria-pressed=true]{background:#254850;outline:1px solid #80ffe0}
 #list34 small{display:block;color:#cbdae7;margin-top:6px;line-height:1.45}
 #lot34 span{display:inline-block;padding:5px 8px;background:#111527;margin:2px;border-radius:5px}
+</style><style>
+#forge .bay{overflow:hidden}#forge #chip{color:#fff;filter:drop-shadow(0 2px 2px #130e25) drop-shadow(0 0 5px #140621)}#forge #chip i{transform-origin:top left}
+#batch{gap:3px;grid-template-columns:repeat(5,minmax(0,1fr))}
+#batch>div{border-radius:5px;border-top:2px solid;padding:4px 1px;background:#081222;overflow-wrap:anywhere}
+#batch .glyph{display:block;margin:7px 0 23px calc(50% - 10px);transform:scale(1.4);transform-origin:top left}
+#skip35{color:#e7eef6;margin-right:5px}
+#forge[data-many] #hatch{max-height:30dvh}
+#forge[data-many] #batch{max-height:26dvh;overflow-y:auto}
 </style></head>
 <body>
 <header><div class="brand"><i>▰</i><div><small>겨울나기 · 3.2</small><h1>고아지키기</h1></div></div><div class="resources"><div><small><i id="res-ore"></i>광물</small><strong id="ore">0</strong><em id="income"></em></div><div><small><i id="res-wood"></i>목재</small><strong id="wood"></strong><em id="woodRate"></em></div><div><small><i id="res-metal"></i>합금</small><strong id="metal"></strong><em id="metalRate"></em></div><div><small>개척자</small><strong id="health">5 / 5</strong></div><div><small>웨이브</small><strong id="wave">대기 중</strong></div></div><div class="actions"><button id="speed">1×</button><button id="pause">일시정지</button><button id="help">조작법 · H</button><button id="labControl" hidden>소환</button><button id="menu">메뉴</button></div></header>
@@ -933,7 +941,7 @@ body #desk header{display:flex;justify-content:space-between;align-items:center;
 <div class="bay"><canvas id="hatch" width="160" height="88"></canvas><span id="chip" hidden></span></div>
 <strong id="seal"></strong><p id="reveal" aria-live="polite"></p>
 <div id="railTrack"><button id="lever" aria-label="밀어서 개방 또는 Enter 키로 확정">❯❯</button></div>
-<div id="batch"></div><button id="dismissForge">취소</button></dialog>
+<div id="batch"></div><button id="skip35" hidden>전체 보기</button> <button id="dismissForge">취소</button></dialog>
 <script type="module">
 const size = 32;
 let width = 48;
@@ -7651,7 +7659,7 @@ async function rankRows(mode){
  return rows;
 }
 async function fetchWeekly(){
- if($('isle33').open||!account||account.expired||idleFor()>=300000)return;
+ if($('isle33').open||$('forge').open||!account||account.expired||idleFor()>=300000)return;
  if(!API_ORIGIN||active||document.hidden)return;
  try{
    const [winner]=await rankRows('weekly');
@@ -7820,19 +7828,21 @@ function chipUI34(){
  }
 }
 function rollChips34(n){
- if(loadingCloud||profile.cores<n*500||![1,10].includes(n))return;
+ if(chamber||loadingCloud||profile.cores<n*500||![1,10].includes(n))return;
  const pool=Object.keys(modules).filter(k=>!modules[k].ice&&!modules[k].abyss&&!focusTrees[k]&&!signatures[k]);
- const owned=profile.library34??=[],out=$('lot34');out.replaceChildren();
+ const owned=profile.library34??=[],lot=[];$('lot34').replaceChildren();
  const before=profile.cores;
  for(let i=0;i<n;i++){
   const r=Math.floor(Math.random()*1000),tier=r<699?'D':r<899?'C':r<979?'B':r<999?'A':'S';
   const group=pool.filter(k=>modules[k].tier===tier),id=group[Math.floor(Math.random()*group.length)];
-  const dup=owned.includes(id),tag=document.createElement('span');
+  const dup=owned.includes(id);lot.push({id,duplicate:dup});
   profile.cores-=dup?400:500;
   if(!dup)owned.push(id);
-  tag.textContent=tier+' '+modules[id].name+(dup?' +100':' NEW');out.append(tag);
+
  }
  recordSpend(profile,'고아모듈 ×'+n,before-profile.cores,winterNow());persist();camp();
+ openForge(true,n);chamber.id=++assemblyNo;chamber.pull=1;railTrack.hidden=true;lever.disabled=true;
+ present35(lot);
 }
 $('one34').onclick=()=>rollChips34(1);
 $('ten34').onclick=()=>rollChips34(10);
@@ -7882,7 +7892,7 @@ function chatLayout(open){
 chatLayout(innerWidth>760&&innerHeight>540);
 $('foldChat').onclick=()=>{chatLayout($('chatBody').hidden);quiet34=chatNext=0;readChat();};
 async function readChat(sent=false){
-  if(!sent&&$('isle33').open)return;
+  if(!sent&&($('isle33').open||$('forge').open||$('basecamp').open||$('winterBox').open))return;
   if(sent&&reading)readAgain=true;
   if(!sent&&($('chatBody').hidden||idleFor()>=300000||Date.now()<chatNext))return;
   if(!account||account.expired||active||document.hidden||reading)return;
@@ -8281,17 +8291,105 @@ function companions(){
 // Single-use extraction chamber. Only the end-stop commits the transaction.
 const forge=$('forge'),lever=$('lever'),railTrack=$('railTrack');
 let chamber=null,assemblyNo=0;
+const palette35=['#b6beca','#65f495','#c394ff','#ffcf41','#ff365e'];
+function present35(lot){
+ const c=chamber;
+ c.cards=lot.map(({id,pet,duplicate})=>{
+   const m=pet||modules[id],level=pet?[0,1,2,3][pet.stars]:'DCBAS'.indexOf(m.tier);
+   const label=pet?'★'.repeat(pet.stars):m.tier;
+   return {id,pet,duplicate,level,label,short:m.name,color:pet&&level===1?'#72e7d6':palette35[level],
+     name:label+' · '+m.name+(duplicate?' · +100코어':' · 신규'),desc:pet?pet.skill:m.desc};
+ });
+ c.pos=0;
+ if(c.cards.length>1){$('skip35').hidden=false;$('skip35').focus();}
+ else $('dismissForge').focus();
+ next35(c);
+}
+function next35(c){
+ c.shown=c.pulsed=false;$('chip').hidden=true;
+ forge.style.setProperty('--shine','#91a4bb');
+ $('seal').textContent=(c.pos+1)+' / '+c.cards.length;
+ $('reveal').textContent='개방 중…';
+ revealReward(c.cards[c.pos]);
+ if(c.cards.length>1)$('dismissForge').textContent='다음';
+}
+function card35(v){
+ if(!v.pet){
+   const el=document.createElement('span');el.style.color=v.color;
+   el.textContent=v.label+' '+v.short+(v.duplicate?' +100':' NEW');$('lot34').append(el);
+ }
+ if(chamber.cards.length===1)return;
+ const card=document.createElement('div');card.style.color=v.color;
+ if(v.pet){
+   const pic=document.createElement('canvas');pic.width=36;pic.height=34;
+   if(v.pet.kit)drawKit(pic.getContext('2d'),v.pet,18,18);else pixelPet(pic.getContext('2d'),v.pet.id,18,18,0);
+   card.append(pic);
+ }else card.innerHTML=glyph(v.id);
+ card.append(v.label,document.createElement('br'),v.short,document.createElement('br'),v.duplicate?'+100':'신규');
+ $('batch').append(card);$('batch').scrollTop=$('batch').scrollHeight;
+}
+function finish35(c){
+ c.done=true;$('skip35').hidden=true;$('dismissForge').textContent='확인';
+ $('seal').textContent=c.cards.length+'개 공개 완료';
+ $('reveal').textContent='신규 '+c.cards.filter(x=>!x.duplicate).length+'종 · 중복 반환 '+c.cards.filter(x=>x.duplicate).length*100+'코어';
+}
+function advance35(all){
+ const c=chamber;if(!c?.cards||c.done)return;
+ cancelAnimationFrame(c.raf);navigator.vibrate?.(0);
+ if(!c.shown)card35(c.result);
+ if(all||c.pos+1===c.cards.length){
+   for(const v of c.cards.slice(c.pos+1))card35(v);
+   c.shown=c.pulsed=true;c.start=performance.now()-5000;finish35(c);hatchFrame(performance.now());return;
+ }
+ c.pos++;next35(c);
+}
+$('skip35').onclick=()=>advance35(true);
+function aura35(g,level,color,z,t,reduced){
+ g.save();g.translate(80,42);
+ const q=reduced?1:Math.min(1,z*3.6),scarlet=level===4;
+ const r=(level===2?28:52)*(.45+.55*q);
+ const grad=g.createRadialGradient(0,0,1,0,0,r);
+ grad.addColorStop(0,'#fff7da');grad.addColorStop(.42,color);grad.addColorStop(1,color+'00');
+ g.globalAlpha=level===2?.33:.78;g.fillStyle=grad;g.fillRect(-60,-50,120,100);
+ if(level>=3){
+   g.globalAlpha=.65;g.strokeStyle=scarlet?'#ffb6c9':'#fff2a1';
+   for(const rad of [22,25,36]){g.beginPath();g.arc(0,0,rad*q,0,Math.PI*2);g.stroke();}
+   for(let i=0;i<24;i++){
+     g.save();g.rotate(i*Math.PI/12+t*.35);g.fillStyle=i%2?color:'#fff3cd';
+     g.fillRect(18*q,-.6,(i%2?17:48)*q,1.2);g.restore();
+   }
+ }
+ if(scarlet){
+   for(let i=0;i<38;i++){
+     const f=(i*.618+t*(.52+.07*(i%5)))%1,x=(i*17%59)-29+4*Math.sin(t*6+i+f*3),y=31-f*(38+i%26);
+     g.globalAlpha=(1-f)*.92;g.fillStyle=['#ff174f','#ff7194','#ffae69'][i%3];
+     g.fillRect(x,y,2+3*(1-f),4+11*(1-f));g.fillStyle='#fff0b3';g.fillRect(x,y-4,1,2);
+   }
+   for(let i=0;i<18;i++){
+     const f=(i*.389+t*.38)%1;
+     g.save();g.translate((i%2?1:-1)*(25+38*f)+6*Math.sin(i+t*3),39-f*87);
+     g.rotate(i+4*t);g.fillStyle=i%3?'#ff9ab7':'#ffedf4';g.globalAlpha=.9;
+     g.beginPath();g.ellipse(0,0,3.4,1.5,0,0,Math.PI*2);g.fill();g.restore();
+   }
+ }
+ g.restore();
+}
 function hatchFrame(now){
  const c=chamber;if(!c||!forge.open)return;
  const g=$('hatch').getContext('2d'),t=now/1000;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
- const stars=c.result?.pet?.stars||0;
- const wait=stars===3?1.15:stars===2?.55:0;
- const age=c.result?(reduced?3:(now-c.start)/1000-wait):0;
+ const stars=c.result?.level||0;
+ const wait=[0,0,.43,.79,1.08][stars]||0;
+ const age=c.result?(reduced?(now-c.start)/1000+.64:(now-c.start)/1000-wait):0;
  const open=Math.min(1,Math.max(0,(age-.32)*3));
  const color=c.result&&age>.3?c.result.color:'#62efd9';
  const rect=(x,y,w,h,a)=>{g.fillStyle=a;g.fillRect(Math.round(x),Math.round(y),w,h)};
  g.clearRect(0,0,160,88);
+ g.save();
+ if(!reduced&&stars>=2&&age>.06&&age<.65){
+   const force=(stars===2?1.1:stars===3?3:4.2)*Math.sin((age-.06)*Math.PI/.59);
+   g.translate(Math.round(force*Math.sin(t*115)),Math.round(force*Math.cos(t*91)));
+ }
  for(let i=0;i<17;i++){
    const y=reduced?i*5:(90+i*13-t*(8+i%6))%88;
    rect((i*41)%159,(y+88)%88,1,2,'#38536a');
@@ -8328,17 +8426,11 @@ function hatchFrame(now){
      }
    }else if(!c.pulsed){
      c.pulsed=true;
-     navigator.vibrate?.(stars===3?[80,55,100,55,170]:[45,35,75]);
-   }
-   if(stars===3&&open>0&&age<1.42){
-     g.globalAlpha=Math.max(0,1-(age-.32)/1.1);
-     for(let j=0;j<15;j++){
-       const a=j*2.4+t*.35;g.save();g.translate(80,42);g.rotate(a);rect(8,-1,69,2,'#ffcf59');g.restore();
-     }
-     g.globalAlpha=1;
+     navigator.vibrate?.(stars===4?[100,45,125,45,170]:stars===3?[85,45,130]:[35,30,45]);
    }
  }
  if(open>0){
+   if(stars>=2)aura35(g,stars,color,age-.32,reduced?0:t,reduced);
    if(!reduced&&age<1.65){
      const energy=c.result.level;
      for(let j=0;j<=energy;j++){
@@ -8353,26 +8445,28 @@ function hatchFrame(now){
        const a=i*2.4,r=z*(33+i%49);
        rect(80+Math.cos(a)*r,42+Math.sin(a)*r+10*z*z,1+i%3,2,i%2?color:'#fff7d3');
      }
-     g.globalAlpha=Math.max(0,1-z*3);
+     g.globalAlpha=.32*Math.max(0,1-z*3);
      rect(0,0,160,88,color);g.globalAlpha=1;
    }
    if(c.result.pet?.kit)drawKit(g,c.result.pet,80,42+bounce);else if(c.result.pet)pixelPet(g,c.result.pet.id,80,42+bounce,reduced?0:t);
    else $('chip').hidden=false;
    if(!c.shown&&open>.55){
      c.shown=true;
-     if(c.lot)for(const v of c.lot){
-       const card=document.createElement('div'),pic=document.createElement('canvas');
-       pic.width=36;pic.height=34;if(v.pet.kit)drawKit(pic.getContext('2d'),v.pet,18,18);else pixelPet(pic.getContext('2d'),v.pet.id,18,18,0);
-       card.append(pic,'★'.repeat(v.pet.stars),document.createElement('br'),v.pet.name,document.createElement('br'),v.duplicate?'+100':'신규');
-       $('batch').append(card);
-     }
-     $('seal').textContent=c.result.name;
+     if(c.cards)card35(c.result);
+     $('seal').textContent=(c.cards?.length>1?(c.pos+1)+' / '+c.cards.length+'　':'')+c.result.name;
      $('reveal').textContent=c.result.desc;
      forge.style.setProperty('--shine',color);
-     $('dismissForge').textContent='확인';
+     if(!(c.cards?.length>1))$('dismissForge').textContent='확인';
    }
  }
- if(!reduced||!c.id)c.raf=requestAnimationFrame(hatchFrame);
+ g.restore();
+ if(c.done)return;
+ if(c.shown&&c.cards?.length>1&&age>(reduced?1.39:[1.05,1.05,1.28,1.52,1.95][stars])){
+   if(c.pos+1<c.cards.length){c.pos++;next35(c);return;}
+   finish35(c);return;
+ }
+ if(c.shown&&age>2.45)return;
+ if(!reduced||c.cards?.length>1||c.result&&!c.shown)c.raf=requestAnimationFrame(hatchFrame);
 }
 function setPull(n){
  chamber.pull=Math.min(1,Math.max(0,n));
@@ -8382,10 +8476,12 @@ function setPull(n){
 function closeForge(){
  if(!chamber||winterBusy)return;
  cancelAnimationFrame(chamber.raf);
+ if(chamber.pulsed)navigator.vibrate?.(0);
  chamber=null;forge.close();
 }
 function openForge(pet,count=1,kit=false){
  if(chamber)return;
+ $('skip35').hidden=true;forge.toggleAttribute('data-many',count>1);
  chamber={pet,count,kit,pull:0};$('batch').replaceChildren();
  keys.clear();
  forge.style.setProperty('--shine','#62efd9');
@@ -8408,7 +8504,7 @@ function revealReward(result){
 function moduleDone(id,msg){
  if(!id){$('reveal').textContent=msg;return revealReward(null);}
  const m=allGear[id],level='DCBAS'.indexOf(m.tier);
- revealReward({id,level,color:['#b5d4e3','#70efad','#a78cff','#ffca52'][level],name:m.tier+'  ·  '+m.name,desc:m.desc});
+ revealReward({id,level,color:palette35[level],name:m.tier+'  ·  '+m.name,desc:m.desc});
 }
 function unlockHatch(){
  const c=chamber;if(!c||c.id)return;
@@ -8418,23 +8514,16 @@ function unlockHatch(){
    $('dismissForge').disabled=true;
    winterRun(c.count===1?'one':'ten').then(result=>{
      if(!result||chamber!==c){closeForge();return;}
-     const lot=result.lot,{pet,duplicate}=lot.reduce((a,b)=>a.pet.stars>=b.pet.stars?a:b);
-     if(c.count===10)c.lot=lot;
-     const name=c.lot?'성야의 장비 10개':'★'.repeat(pet.stars)+' '+pet.name+(duplicate?' · +100코어':' · 신규');
-     revealReward({pet,name,level:pet.stars,color:['','#72e7d6','#b799ff','#ffca52'][pet.stars],desc:c.lot?'중복 반환 '+lot.filter(v=>v.duplicate).length*100+' 코어':pet.skill});
+     present35(result.lot);
    }).finally(()=>{$('dismissForge').disabled=false});
  }else if(c.pet){
    if(profile.cores<500*c.count)return closeForge();
    const before=profile.cores;
    const lot=Array.from({length:c.count},()=>recruit(profile));
    recordSpend(profile,'동료 영입 ×'+c.count,before-profile.cores,winterNow());
-   const result=lot.reduce((a,v)=>a.pet.stars>=v.pet.stars?a:v);
-   if(c.count>1)c.lot=lot;
-   const {pet,duplicate}=result;
    persist();camp();
-   const name=c.lot?'동료 10회 영입 완료':'★'.repeat(pet.stars)+' '+pet.name+(duplicate?' · 중복 +100코어':' · 새 동료');
-   $('petResult').textContent=c.lot?'10명 영입 · 중복 반환 '+lot.filter(v=>v.duplicate).length*100+' 코어':name;
-   revealReward({pet,name,level:pet.stars,color:['','#72e7d6','#b799ff','#ffca52'][pet.stars],desc:c.lot?$('petResult').textContent:pet.skill});
+   $('petResult').textContent=lot.length+'명 영입 · 중복 반환 '+lot.filter(v=>v.duplicate).length*100+' 코어';
+   present35(lot);
  }else if(online){
    $('reveal').textContent='팀 자원 확인 중…';
    transmit('module',{assembly:c.id});
@@ -8457,7 +8546,7 @@ lever.onlostpointercapture=e=>{
 };
 lever.onclick=e=>{if(e.detail===0)unlockHatch();};
 forge.oncancel=e=>{e.preventDefault();closeForge();};
-$('dismissForge').onclick=closeForge;
+$('dismissForge').onclick=()=>chamber?.cards?.length>1&&!chamber.done?advance35(false):closeForge();
 $('tenPets').onclick=()=>openForge(true,10);
 $('petRoll').onclick=()=>openForge(true);
 $('fab').onclick=()=>{if(active&&battle.state.ore>=10000)openForge(false);};
@@ -8904,11 +8993,12 @@ async function winterRun(op){
  }catch(e){$('winterStatus').textContent=e.message;}
  finally{winterBusy=false;winterUI();}
 }
+let lastClock35=0;
 function winterShow(daily){
  $('winterTitle').textContent=daily?'7일 출석 수첩':'고아 장비 · 겨울 보관함';
  $('dailyPage').hidden=!daily;$('kitPage').hidden=daily;$('winterStatus').textContent='';
  winterUI();$('winterBox').showModal();$('winterBox').scrollTop=0;
- if(account)api('wake').then(r=>{if(r.now){calendarShift=r.now-Date.now();if($('winterBox').open)winterUI()}}).catch(()=>{});
+ if(account&&Date.now()-lastClock35>300000)api('wake').then(r=>{lastClock35=Date.now();if(r.now){calendarShift=r.now-Date.now();if($('winterBox').open)winterUI()}}).catch(()=>{});
 }
 $('daily').onclick=()=>winterShow(true);
 $('kitOpen').onclick=()=>winterShow(false);
@@ -9650,7 +9740,7 @@ function setPresence(el){
  if(el.classList.contains('rankPlayer'))el.title=present?'온라인':'오프라인';
 }
 async function heartbeat(){
- if($('isle33').open||document.hidden||idleFor()>=600000||(online||active)&&!$('ranking').open)return;
+ if($('isle33').open||$('forge').open||document.hidden||idleFor()>=600000||(online||active)&&!$('ranking').open)return;
  const owner=account,request=++presenceRequest;
  if((!owner||owner.expired)&&!$('ranking').open)return;
  let names=[];
