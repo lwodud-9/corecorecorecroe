@@ -821,6 +821,21 @@ body #desk header{display:flex;justify-content:space-between;align-items:center;
 #skip35{color:#e7eef6;margin-right:5px}
 #forge[data-many] #hatch{max-height:30dvh}
 #forge[data-many] #batch{max-height:26dvh;overflow-y:auto}
+</style><style>
+.islandStory36{padding:10px 13px;background:#13232ed9;border:1px solid #446d72;border-left:3px solid #e8c680;border-radius:6px}
+#isle33 .islandStory36 details>p{color:#d7e9df;margin:4px 0 7px}#prologue36 summary{cursor:pointer;color:#ffe3ab;font-weight:bold}
+#isle33 .islandJournal36{border-top:1px solid #43626a;padding-top:9px}
+#isle33 .islandJournal36 small{color:#9ee4cf;display:block;margin-bottom:4px}
+#storyTitle36{display:block;color:#ffe3ab;font-size:15px}
+#isle33 #storyBody36{margin:4px 0;color:#cce5db}
+@media(max-height:500px){#isle33 .islandStory36 details>p{font-size:12px;line-height:1.35}#isle33 #storyBody36{font-size:12px}}
+@media(orientation:landscape) and (min-width:640px){
+ #isle33{width:min(920px,94vw)}
+ .islandLayout36{display:grid;grid-template-columns:minmax(170px,1fr) minmax(290px,1.6fr);align-items:start;gap:14px}
+ #isle33 .islandField36>p:first-child{margin-top:0}
+ #sand33{display:block;width:min(100%,83dvh,480px);margin:auto}
+}
+
 </style></head>
 <body>
 <header><div class="brand"><i>▰</i><div><small>겨울나기 · 3.2</small><h1>고아지키기</h1></div></div><div class="resources"><div><small><i id="res-ore"></i>광물</small><strong id="ore">0</strong><em id="income"></em></div><div><small><i id="res-wood"></i>목재</small><strong id="wood"></strong><em id="woodRate"></em></div><div><small><i id="res-metal"></i>합금</small><strong id="metal"></strong><em id="metalRate"></em></div><div><small>개척자</small><strong id="health">5 / 5</strong></div><div><small>웨이브</small><strong id="wave">대기 중</strong></div></div><div class="actions"><button id="speed">1×</button><button id="pause">일시정지</button><button id="help">조작법 · H</button><button id="labControl" hidden>소환</button><button id="menu">메뉴</button></div></header>
@@ -877,7 +892,7 @@ body #desk header{display:flex;justify-content:space-between;align-items:center;
 <p><span id="helpRole"></span> / 핑 선택 후 전장 터치</p>
 <select id="recipient" aria-label="동료"></select><select id="giftItem" aria-label="전달할 모듈"></select><button id="passItem">1개 전달</button>
 </details><div id="log"></div><form id="radioForm"><input id="line" maxlength="90" aria-label="팀 메시지" required><button>전송</button></form></dialog>
-<div hidden id="guide32"><span></span><button id="exit32">연습 종료</button></div><dialog id="isle33"><form method="dialog"><button style="float:right">귀환</button></form><small>무인도 표류기　/　고아농장</small><h2>준혁의 작은 섬</h2><p>무인도에 갇힌 준혁을 움직여 밭을 가꾸세요. 밭을 누르면 개척자가 이동합니다.</p><canvas id="sand33" width="320" height="185"></canvas><p id="plot33"></p><button id="grow33">심기</button> <span id="yield33"></span><p>커피콩 70% · 50　대나무 20% · 100　야자수 10% · 300<br>성장 3분 · 이동 WASD / 심기·수확 E · 월요일 0시 갱신</p></dialog><dialog id="route31"><form method="dialog"><small>겨울나기　/　3.2</small><h2>작전 설정</h2>
+<div hidden id="guide32"><span></span><button id="exit32">연습 종료</button></div><dialog id="isle33"><form method="dialog"><button style="float:right">귀환</button></form><small>무인도 표류기　/　고아농장</small><h2>김준혁, 무인도에 표류하다</h2><div class="islandLayout36"><section class="islandStory36"><details id="prologue36"><summary>표류의 시작</summary><p>거센 폭풍이 지나간 뒤, 김준혁은 이름 모를 무인도의 모래사장에서 눈을 떴다. 주변에 남은 것은 부서진 뗏목과 몇 알의 씨앗뿐. 돌아갈 방법을 찾을 때까지 그는 살아남기 위해 무엇이든 하기로 했다.</p><p>“일단 먹고살아야지. 이 섬을 내 농장으로 만들겠어.”</p></details><div class="islandJournal36"><small>준혁의 생존 일지</small><strong id="storyTitle36"></strong><p id="storyBody36"></p></div></section><section class="islandField36"><p>밭을 누르면 준혁이 이동합니다. 밭 가까이에서 씨앗을 심고 수확하세요.</p><canvas id="sand33" width="320" height="185"></canvas><p id="plot33"></p><button id="grow33">심기</button> <span id="yield33"></span><p>커피콩 70% · 50　대나무 20% · 100　야자수 10% · 300<br>성장 3분 · 이동 WASD / 심기·수확 E · 월요일 0시 갱신</p></section></div></dialog><dialog id="route31"><form method="dialog"><small>겨울나기　/　3.2</small><h2>작전 설정</h2>
 <label>작전 지역 <select id="land31"><option value="">잿빛 변경</option><option value="ice">빙하 협곡</option></select></label>
 <p>빙하 협곡은 솔로 전용 · 최소 변이 4단계. 클리어하면 빙하 길잡이와 모듈 6종 해금. 일반 난이도에서 모든 전초기지를 먼저 없애고 붉은샛을 격파하면 숨겨진 적이 깨어난다.</p>
 <label><input type="checkbox" id="auto31" checked> 공세 자동 진행</label><p>끄면 타이머 종료 후 자원 생산이 멈춘다. ‘지금 공세’로 재개한다. 보복 공세와 청소부 연속 공세는 예외다.</p>
@@ -4533,7 +4548,7 @@ class Battle {
   clearPractice(){
     const s=this.state;
     if(!s.rules.practice)return;
-    s.enemies=[];s.bolts=[];this.effects=[];this.shots=[];delete s.arena;
+    s.enemies=[];s.bolts=[];this.effects=[];this.shots=[];delete s.arena;delete s.rink33;s.hero.skx=s.hero.sky33=0;
   }
   startArena(left,right,count,known={}){
     const s=this.state;
@@ -4938,7 +4953,7 @@ class Battle {
     this.finishFrame(dt);
   }
   finishFrame(dt){
-    for(const e of this.effects)e.life-=dt;
+    for(const e of this.effects){if(e.kind==='burst'&&e.duration==null)e.duration=e.life;e.life-=dt;}
     this.effects=this.effects.filter(e=>e.life>0);
     this.reveal();
   }
@@ -5608,7 +5623,7 @@ function draw(ctx,mini,terrain,battle,cam,ui){
           for(let j=0;j<10;j++){
             const end=angle-j*w*.14;
             if(end<=-w)break;
-            ctx.beginPath();ctx.arc(0,0,r-j*.75,Math.max(-w,end-w*.16),end);
+            ctx.beginPath();ctx.arc(0,0,Math.max(0,r-j*.75),Math.max(-w,end-w*.16),end);
             ctx.strokeStyle=j<2?'#f5ffff':'#43edff';ctx.lineWidth=3+j;
             ctx.globalAlpha=(1-j/10)*Math.min(1,(1-t)*5);ctx.stroke();
           }
@@ -5775,7 +5790,7 @@ function draw(ctx,mini,terrain,battle,cam,ui){
     const w=u.wind;
     if(!w)continue;
     const red=w.type==='dash'?'#ffa63d':'#ff4160';
-    const progress=1-w.left/w.time;
+    const progress=clamp(1-w.left/Math.max(.001,w.time),0,1);
    if(w.kind33){
       const labels={ice:'얼음기둥',skate:'빙판',snow:'눈보라',flame:'화염 숨결',spin:'적월 회전',ride:'사방 돌격',pulse:'파동',quake:'지각 파열'};
       ctx.save();ctx.fillStyle='#fff';ctx.font='bold 14px Ash';ctx.fillText(labels[w.kind33],u.x-28,u.y-56);
@@ -5932,7 +5947,7 @@ function draw(ctx,mini,terrain,battle,cam,ui){
       line(e.x,e.y-400,e.x,e.y,'#fffbd9',e.r*e.life*3);
     }
     if(e.kind==='burst'&&inView(e,e.r+5)){
-      ctx.lineWidth=2;ctx.strokeStyle=e.color||'#ffba5d';ctx.beginPath();ctx.arc(e.x,e.y,e.r*(1-e.life/.25),0,Math.PI*2);ctx.stroke();
+      ctx.lineWidth=2;ctx.strokeStyle=e.color||'#ffba5d';ctx.beginPath();ctx.arc(e.x,e.y,Math.max(0,e.r||0)*clamp(1-e.life/Math.max(.25,e.duration||0,e.life),0,1),0,Math.PI*2);ctx.stroke();
     }
   }
   ctx.restore();
@@ -5947,7 +5962,7 @@ function draw(ctx,mini,terrain,battle,cam,ui){
         block(ctx,i%2?'#ffd58e':'#ed9f68',e.x+Math.cos(angle)*radius,e.y+Math.sin(angle)*radius,2,2);
       }
     }
-    else if(e.kind==='impact')ctx.arc(e.tx,e.ty,3+(1-e.life/.15)*7,0,2*Math.PI);
+    else if(e.kind==='impact')ctx.arc(e.tx,e.ty,3+clamp(1-e.life/.15,0,1)*7,0,2*Math.PI);
     else{ctx.moveTo(e.x,e.y);if(e.kind==='arc')ctx.lineTo((e.x+e.tx)/2+7,(e.y+e.ty)/2-7);ctx.lineTo(e.tx,e.ty);}
     ctx.stroke();
   }
@@ -6589,7 +6604,7 @@ $('trial').onclick=()=>$('brief').showModal();
 $('deploy').onclick=()=>{$('brief').close();begin(null,{...variant($('condition').value),starter:$('starter').checked});};
 $('abort').onclick=()=>$('brief').close();
 $('tutorial').onclick=toggleGuide;
-function begin(state,trial,lab=false){
+function begin(state,trial,lab=false,practice=false){
   if(!trial&&!lab&&(state?(state.rules?.ultra||state.rules?.superHard):$('ultra').checked||$('superHard').checked)&&(state?.rules?.clears??pickLevel(false))<3){
     $('intro').textContent='슈퍼 하드와 울트라는 노말 변이 4단계부터 참가할 수 있습니다.';return;
   }
@@ -6608,7 +6623,14 @@ function begin(state,trial,lab=false){
     }
   }
   if(lab)Object.assign(rules,{lab:true,superHard:false,ultra:false});
-  battle=new Battle(state,trial||rules);battle.state.rules.expedition=!trial;
+  if(practice)rules.practice=true;
+  battle=new Battle(state,trial||rules);battle.state.rules.expedition=!trial&&!practice;
+  if(practice){
+    const b=battle,s=b.state;s.bases=[];s.enemies=[];s.throne=null;s.next=1e8;s.deadline=1e8;
+    b.map.fill(0);b.grid();b.reveal();
+    const spot=b.planSpot('core');if(spot)b.build('core',spot.x,spot.y);
+    s.ore=s.wood=s.metal=90000;b.reveal();
+  }
   if(trial?.starter){
     const spot=battle.planSpot('core');
     if(spot)battle.build('core',spot.x,spot.y);
@@ -6624,7 +6646,7 @@ function begin(state,trial,lab=false){
   $('inspect').closest('aside').scrollTop=0;
   saveMark=battle.state.time;
   save();update();
-  notify(state?'저장한 작전을 이어갑니다.':trial?.starter?'본진 설치 완료 · 포탑과 채굴기를 지으세요.':(rules.beginner?45:25)+'초 안에 빈 땅을 클릭해 본진을 설치하세요.');
+  notify(practice?'훈련장 · 소환 버튼으로 연습 상대 선택':state?'저장한 작전을 이어갑니다.':trial?.starter?'본진 설치 완료 · 포탑과 채굴기를 지으세요.':(rules.beginner?45:25)+'초 안에 빈 땅을 클릭해 본진을 설치하세요.');
 }
 $('start').onclick=()=>{
   if(saved&&!confirm('저장된 작전을 새 작전으로 덮어쓸까요?'))return;
@@ -7180,7 +7202,7 @@ function update(){
   if($('health').dataset.life!==life){$('health').dataset.life=life;$('health').innerHTML=life;}
   $('rushBar').value=Math.max(0,1-(s.next-s.time)/Math.max(1,s.next-(s.lastWave||0)));
   $('wave').textContent=s.rules.training32?'연습':s.march?'최종 결전':s.status==='playing'?(rest?'정비':s.wave+'차')+' · '+countdown+'초':'종료';
-  if(s.rules.training32){banner.hidden=true;$('tips').textContent='';}
+  if(s.rules.training32||s.rules.practice){banner.hidden=true;$('tips').textContent='';if(s.rules.practice)$('wave').textContent='훈련장';}
   if(s.dark!=null&&active){
     $('wave').textContent='다크룸 '+s.dark+'/10';
     banner.hidden=false;banner.textContent=s.unresolved.length?'심연의 군세 · '+s.dark+'차 방어':(s.dark+1)+'차 균열 · '+countdown+'초';
@@ -8306,7 +8328,7 @@ function present35(lot){
  next35(c);
 }
 function next35(c){
- c.shown=c.pulsed=false;$('chip').hidden=true;
+ forge.style.translate='';c.shown=c.pulsed=false;$('chip').hidden=true;
  forge.style.setProperty('--shine','#91a4bb');
  $('seal').textContent=(c.pos+1)+' / '+c.cards.length;
  $('reveal').textContent='개방 중…';
@@ -8329,7 +8351,7 @@ function card35(v){
  $('batch').append(card);$('batch').scrollTop=$('batch').scrollHeight;
 }
 function finish35(c){
- c.done=true;$('skip35').hidden=true;$('dismissForge').textContent='확인';
+ c.done=true;forge.style.translate='';$('skip35').hidden=true;$('dismissForge').textContent='확인';
  $('seal').textContent=c.cards.length+'개 공개 완료';
  $('reveal').textContent='신규 '+c.cards.filter(x=>!x.duplicate).length+'종 · 중복 반환 '+c.cards.filter(x=>x.duplicate).length*100+'코어';
 }
@@ -8379,17 +8401,20 @@ function hatchFrame(now){
  const g=$('hatch').getContext('2d'),t=now/1000;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const stars=c.result?.level||0;
- const wait=[0,0,.43,.79,1.08][stars]||0;
- const age=c.result?(reduced?(now-c.start)/1000+.64:(now-c.start)/1000-wait):0;
- const open=Math.min(1,Math.max(0,(age-.32)*3));
- const color=c.result&&age>.3?c.result.color:'#62efd9';
+ const wait=[0,.04,.48,.83,1.12][stars]||0;
+ const age=c.result?(now-c.start)/1000-(reduced?Math.min(wait,.35):wait):-1;
+ const visible=!!c.result&&age>=0;
+ const color=visible?c.result.color:'#62efd9';
+ const shaking=!reduced&&c.result&&stars>=2&&age>=-.075&&age<.46;
+ if(shaking){
+   const force=(stars===2?3:stars===3?8:10)*Math.max(0,1-Math.abs(age-.03)/.44);
+   forge.style.translate=Math.round(force*Math.sin(t*105))+'px '+Math.round(force*.55*Math.cos(t*87))+'px';
+ }else forge.style.translate='';
+
  const rect=(x,y,w,h,a)=>{g.fillStyle=a;g.fillRect(Math.round(x),Math.round(y),w,h)};
  g.clearRect(0,0,160,88);
  g.save();
- if(!reduced&&stars>=2&&age>.06&&age<.65){
-   const force=(stars===2?1.1:stars===3?3:4.2)*Math.sin((age-.06)*Math.PI/.59);
-   g.translate(Math.round(force*Math.sin(t*115)),Math.round(force*Math.cos(t*91)));
- }
+
  for(let i=0;i<17;i++){
    const y=reduced?i*5:(90+i*13-t*(8+i%6))%88;
    rect((i*41)%159,(y+88)%88,1,2,'#38536a');
@@ -8405,10 +8430,10 @@ function hatchFrame(now){
    rect(37+i*5,78-i*3,86-i*10,3,['#101521','#355273','#8096a5'][i]);
    rect(52+i*21,76,13,2,color);
  }
- const bounce=reduced?0:Math.sin(t*3)*1.5;
+ const bounce=0;
  for(const side of [-1,1]){
    g.save();g.translate(80,Math.round(42+bounce));g.scale(side,1);
-   g.translate(Math.round(open*38),0);
+   g.translate(37,0);
    rect(0,-19,22,38,'#080e1d');rect(0,-23,17,46,'#080e1d');
    rect(1,-21,14,42,'#4b617a');rect(2,-17,18,34,'#23384d');
    rect(2,-20,12,3,'#d2ddec');rect(14,-17,4,4,'#8aa6b7');
@@ -8417,40 +8442,34 @@ function hatchFrame(now){
    rect(4,15,11,3,'#63788b');rect(0,-6,7,12,'#162033');
    rect(0,-3,4,6,'#ffe0a2');g.restore();
  }
- if(wait&&!reduced){
-   if(age<.32){
-     const k=1-(.32-age)/(.32+wait);
-     for(let i=0;i<stars*10;i++){
-       const a=i*2.4+t*1.9,r=50*(1-k)+4;
-       rect(80+Math.cos(a)*r,42+Math.sin(a)*r,2,2,c.result.color);
-     }
-   }else if(!c.pulsed){
-     c.pulsed=true;
-     navigator.vibrate?.(stars===4?[100,45,125,45,170]:stars===3?[85,45,130]:[35,30,45]);
-   }
+ if(c.result&&!visible&&stars>=2){
+   // The aperture stays open. The item's silhouette is hidden until the reveal.
+   const charge=clamp(1+age/Math.max(.04,wait),0,1);
+   g.globalAlpha=.45+charge*.25;ring(10+12*charge,12,1);g.globalAlpha=1;
  }
- if(open>0){
-   if(stars>=2)aura35(g,stars,color,age-.32,reduced?0:t,reduced);
-   if(!reduced&&age<1.65){
+ if(visible){
+   if(!c.pulsed){c.pulsed=true;if(!reduced&&stars>=2)navigator.vibrate?.(stars===4?[85,45,105]:stars===3?[65,35,95]:[30,25,40]);}
+   if(stars>=2)aura35(g,stars,color,Math.max(0,age),reduced?0:t,reduced);
+   if(!reduced&&stars>=2&&age<1.05){
      const energy=c.result.level;
      for(let j=0;j<=energy;j++){
-       const radius=(age-.32-j*.09)*70;
+       const radius=(age-j*.09)*70;
        if(radius<0||radius>68)continue;
        g.globalAlpha=(1-radius/68)*.85;
        ring(radius,54+j*12,j+1);
      }
-     const z=age-.32;
+     const z=age;
      g.globalAlpha=Math.max(0,1-z*.8);
      for(let i=0;i<26+18*c.result.level;i++){
        const a=i*2.4,r=z*(33+i%49);
        rect(80+Math.cos(a)*r,42+Math.sin(a)*r+10*z*z,1+i%3,2,i%2?color:'#fff7d3');
      }
-     g.globalAlpha=.32*Math.max(0,1-z*3);
+     g.globalAlpha=.12*Math.max(0,1-z*3);
      rect(0,0,160,88,color);g.globalAlpha=1;
    }
    if(c.result.pet?.kit)drawKit(g,c.result.pet,80,42+bounce);else if(c.result.pet)pixelPet(g,c.result.pet.id,80,42+bounce,reduced?0:t);
    else $('chip').hidden=false;
-   if(!c.shown&&open>.55){
+   if(!c.shown){
      c.shown=true;
      if(c.cards)card35(c.result);
      $('seal').textContent=(c.cards?.length>1?(c.pos+1)+' / '+c.cards.length+'　':'')+c.result.name;
@@ -8461,11 +8480,11 @@ function hatchFrame(now){
  }
  g.restore();
  if(c.done)return;
- if(c.shown&&c.cards?.length>1&&age>(reduced?1.39:[1.05,1.05,1.28,1.52,1.95][stars])){
+ if(c.shown&&c.cards?.length>1&&age>(reduced?.58:[.58,.62,.96,1.15,1.45][stars])){
    if(c.pos+1<c.cards.length){c.pos++;next35(c);return;}
    finish35(c);return;
  }
- if(c.shown&&age>2.45)return;
+ if(c.shown&&age>1.75)return;
  if(!reduced||c.cards?.length>1||c.result&&!c.shown)c.raf=requestAnimationFrame(hatchFrame);
 }
 function setPull(n){
@@ -8476,7 +8495,7 @@ function setPull(n){
 function closeForge(){
  if(!chamber||winterBusy)return;
  cancelAnimationFrame(chamber.raf);
- if(chamber.pulsed)navigator.vibrate?.(0);
+ if(chamber.pulsed)navigator.vibrate?.(0);forge.style.translate='';
  chamber=null;forge.close();
 }
 function openForge(pet,count=1,kit=false){
@@ -9648,13 +9667,8 @@ function trainingBook32(){
 }
 $('practice').onclick=()=>{
  if(active||online)return;
- begin(null,null,true);
- const b=battle,s=b.state;
- s.rules.practice=true;s.bases=[];s.enemies=[];s.throne=null;s.next=1e8;s.deadline=1e8;
- b.map.fill(0);b.grid();b.reveal();terrain=terrainArt(b.map);
- const spot=b.planSpot('core');if(spot)b.build('core',spot.x,spot.y);
- s.ore=s.wood=s.metal=90000;s.next=1e8;ui.place=null;
- notify('훈련장 · 소환 버튼으로 연습 상대 선택');$('labControl').click();
+ begin(null,null,true,true);
+ $('labControl').click();
 };
 $('guild').onclick=()=>clanBoard();
 async function clanBoard(action='list',extra={}){
@@ -9844,6 +9858,18 @@ $('island33').onclick=()=>{
  if(active||online||loadingCloud)return;
  const modal=$('isle33'),canvas=$('sand33'),c=canvas.getContext('2d'),owner=profile;
  const farm=profile.island33??={week:-1,total:0,plots:Array(12).fill(null)};
+ const chapters=[
+   ['1일 차 · 표류','먹을 것을 구하려면 먼저 씨앗을 심어야 한다. 해가 지기 전에 밭으로 가자.'],
+   ['첫 번째 씨앗','모래 섞인 흙에서 작은 싹이 올라오고 있다. 오늘은 기다리면서 다른 밭도 돌봐야겠다.'],
+   ['첫 수확 · 생존','첫 수확에 성공했다. 이제 조금씩 농장을 키워보자.'],
+   ['뗏목의 설계도','대나무와 야자나무를 가꿔 자원을 모았다. 바닷가에 쓸 만한 나무도 주워 두자.'],
+   ['나만의 섬','어느새 작은 농장이 섬을 채우고 있다. 돌아갈 날을 준비하되 오늘의 수확도 잊지 말자.']
+ ];
+ const stage=()=>Math.max(0,Math.min(4,Math.max(Math.floor(Number(farm.story36)||0),farm.total>=2000?4:farm.total>=500?3:farm.total>0?2:farm.plots.some(Boolean)?1:0)));
+ function updateJournal36(){
+   const [title,body]=chapters[stage()];$('storyTitle36').textContent=title;$('storyBody36').textContent=body;
+ }
+ updateJournal36();$('prologue36').open=stage()===0;
  const abort=new AbortController(),held=new Set(),signal=abort.signal;
  const pos=i=>[92+i%4*45,65+Math.floor(i/4)*38];
  let x=160,y=157,dest=9,last=0,near=-1;
@@ -9857,7 +9883,7 @@ $('island33').onclick=()=>{
      const gain=harvest33(farm,p,now);if(!gain)return;
      profile.cores+=gain;farm.plots[near]=null;
    }
-   persist();
+   farm.story36=stage();updateJournal36();persist();
  }
  $('grow33').onclick=act;
  canvas.onpointerdown=e=>{
@@ -9887,6 +9913,11 @@ $('island33').onclick=()=>{
      rect('#72452e',a+2,b-25,6,5);
    }
    tree33(51,96);tree33(274,103);tree33(71,52);
+   // Driftwood and the raft wreck tie the island art to the story.
+   rect('#995c38',126,167,68,5);rect('#d9a46a',132,164,55,5);rect('#6e4b37',127,167,4,10);
+   rect('#72452f',187,167,4,10);rect('#e5d5ac',137,163,3,12);rect('#e5d5ac',176,163,3,12);
+   rect('#6b4e36',155,148,3,18);rect('#e8ddae',158,149,12,3);rect('#c9b88d',158,152,8,5);
+   if(stage()>=3){rect('#c79b63',139,159,43,4);rect('#b0834b',145,157,4,9);rect('#b0834b',173,157,4,9);}
    near=-1;
    farm.plots.forEach((p,i)=>{
      const [a,b]=pos(i),ready=p&&p.ready<=now;
