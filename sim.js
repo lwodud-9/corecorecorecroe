@@ -211,6 +211,8 @@ export class Battle {
     if(!saved&&!options.trial&&!options.coop)this.weaponGift();
   }
   weaponGift(){
+    const start=this.state.rules.coop?this.state.hero.start34:this.state.rules.start34;
+    if(Object.hasOwn(modules,start)&&!this.state.rules.trial)this.takeItem({id:start,reason:'고아모듈'});
     const id=starterMods[this.state.hero.weapon];
     if(typeof id==='string')this.takeItem({id,reason:'전용무기'});
   }
@@ -517,6 +519,12 @@ export class Battle {
       if(kit)for(const k in kit.mods)stats[k]*=1+kit.mods[k]*(power||100)/10000;
     }
     if(!this.state.rules.trial)fieldStats(stats,h);
+    const low=h.hp<=h.maxHp/2;
+    stats.velocity*=1+(h.moving?.35*(m.fin34||0):0)+.15*(m.scope34||0)+.65*(m.zero34||0);
+    stats.range+=(!h.moving?35*(m.coil34||0):0)+55*(m.scope34||0)+90*(m.zero34||0);
+    stats.rate*=1+(h.moving?.18*(m.step34||0)+.6*(m.dual34||0):.32*(m.lock34||0))+(low?.8*(m.echo34||0):0);
+    stats.damage*=1+(h.moving?.25*(m.rift34||0):.7*(m.dual34||0))+(low?.4*(m.red34||0):.55*(m.echo34||0));
+    if(low)stats.speed*=1+.25*(m.red34||0);
     let high=0,hex=0;
     for(const key in m)if(m[key]){
       if(curses[key])hex+=m[key];else if(modules[key]?.tier==='A')high+=m[key];
@@ -1182,7 +1190,7 @@ export class Battle {
         if(!this.spawn({x:px,y:py},'enemies',boss?'heavy':id)){this.clearPractice();return false;}
         const u=s.enemies.at(-1);
         if(boss){
-          crownBoss(s,u,['flux','riders','umbra','eclipse','omega','winterStar'].includes(id),id);
+          crownBoss(s,u,['flux','riders','static34','umbra','eclipse','omega','winterStar'].includes(id),id);
           u.range=205;u.speed=54;u.power*=u.finalForm?12:3;
         }
         Object.assign(u,{arenaTeam:side,x:px,y:py});

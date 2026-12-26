@@ -7,11 +7,11 @@ export const flock=[
 ].map(([name,color,kind],id)=>({id,name,color:'#'+color,kind,stars:id<7?1:id<17?2:3,
  skill:['속사','갈래탄','냉각','발화','연쇄','관통','구체 확산','낙뢰','회전 폭발','삼중 광선'][kind]}));
 export function recruit(profile,random=Math.random){
- if(profile.cores<300)return null;
+ if(profile.cores<500)return null;
  const n=random(),stars=n<.75?1:n<.99?2:3,group=flock.filter(t=>!t.exclusive&&t.stars===stars);
  const pet=group[Math.floor(random()*group.length)],owned=profile.pets??=[];
  const duplicate=owned.includes(pet.id);
- profile.cores-=duplicate?200:300;
+ profile.cores-=duplicate?400:500;
  if(!duplicate){owned.push(pet.id);profile.pet??=pet.id;}
  return {pet,duplicate};
 }
@@ -118,14 +118,14 @@ function applyWinter(p,op,now,random){
  }
  const count=op==='one'?1:op==='ten'?10:0;
  if(!count||!winterOpen(now))return {error:'크리스마스 픽업 기간이 아닙니다'};
- if(p.cores<count*300)return {error:'코어가 부족합니다'};
+ if(p.cores<count*500)return {error:'코어가 부족합니다'};
  const owned=p.winterOwned??=[],lot=[];
  for(let i=0;i<count;i++){
    const roll=random(),stars=roll<.75?1:roll<.99?2:3;
    const group=winterKit.filter(g=>!g.exclusive&&g.stars===stars);
    const pet=group[Math.floor(random()*group.length)],duplicate=owned.includes(pet.id);
    if(!duplicate)owned.push(pet.id);
-   p.cores-=duplicate?200:300;
+   p.cores-=duplicate?400:500;
    lot.push({pet,duplicate});
  }
  return {lot};

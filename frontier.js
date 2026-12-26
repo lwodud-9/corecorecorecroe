@@ -7,6 +7,7 @@ export const monarchs={
  emberKnight:['화염 기사','#ff7d4e','dash fan dash'],
  rimeKnight:['서리 기사','#74ffff','beam ring beam'],
  galeKnight:['폭풍 기사','#88ec99','spiral fan dash'],
+ static34:['결손의 기록관','#75ffec','beam ring dash'],
  umbra:['적월 산양','#ff416a','beam ring beam fork'],
  omega:['오메가 사탄','#f36833','beam spiral fan blink ring'],
  ram:['철갑 산군','#d89652','dash ring dash fan'],
@@ -20,7 +21,7 @@ export const monarchs={
  eclipse:['대식의 황제','#fa375a','dash beam ring fan dash ring beam']
 };
 export function bossKind(level,wave,final=false,interval=7){
- if(final)return level>=5?'umbra':level===4?'riders':level>=2?'eclipse':'flux';
+ if(final)return level>=6?'static34':level>=5?'umbra':level===4?'riders':level>=2?'eclipse':'flux';
  if(wave===35)return 'sentinel';
  if(wave===30)return ['abyss','dawn','heart'][Math.min(2,level)];
  const pool=['ram','eye','wasp',...['abyss','dawn'].slice(0,level)];
@@ -35,6 +36,7 @@ export function crownBoss(s,t,final,forced){
  Object.assign(t,{boss:kind,title,tint,pattern:pattern.split(' '),maxHp:hp,hp,cool:.35,wind:null,cycle:0,power:final?Math.round((30+lv*4)*1.3):wave===30?48+4*lv:17+wave*.44+lv*2,range:275});
  if(final){
    t.stage=1;t.finalForm=true;
+   if(kind==="static34")t.hp=t.maxHp=Math.round(t.hp*2.35);
    if(kind==="umbra")t.hp=t.maxHp=Math.round(t.hp*2.1);
    if(kind==='riders')t.hp=t.maxHp=Math.round(t.hp*1.65);
    s.red=true;t.zone='붉은샛';}
@@ -305,8 +307,8 @@ export function bossStages(b){
    if(u.boss==='umbra'){
      u.body33={x:u.x,y:u.y+45};const gain=Math.round(u.maxHp*.18);u.hp+=gain;u.maxHp+=gain;
    }
-   u.title=({winterStar:'겨울별의 파수꾼 · 백색 정적',flux:'천면인마 · 잔상의 무도',eclipse:'대식의 황제 · 검은 만찬',riders:'침묵의 해일',umbra:'적월 산양 · 핏빛 성흔',omega:'오메가 사탄 · 종언의 왕좌'})[u.boss];
-   u.tint=({winterStar:'#7be7ff',riders:'#59e2ff',flux:'#cf9dff',eclipse:'#ff9a47',omega:'#ffcc52',umbra:'#ff284f'})[u.boss];
+   u.title=({static34:'결손의 기록관 · 삭제된 성역',winterStar:'겨울별의 파수꾼 · 백색 정적',flux:'천면인마 · 잔상의 무도',eclipse:'대식의 황제 · 검은 만찬',riders:'침묵의 해일',umbra:'적월 산양 · 핏빛 성흔',omega:'오메가 사탄 · 종언의 왕좌'})[u.boss];
+   u.tint=({static34:'#ff588b',winterStar:'#7be7ff',riders:'#59e2ff',flux:'#cf9dff',eclipse:'#ff9a47',omega:'#ffcc52',umbra:'#ff284f'})[u.boss];
    if(u.part==='head'){
      u.title='대식의 황제 · 끝없는 허기';u.cool=1.6;s.bolts.length=0;
      s.throne.second=s.time;

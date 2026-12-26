@@ -100,6 +100,10 @@ export function launch(r){
 const round=Math.round;
 function bossView(u){
  const {faceOrder,deckIndex,track,lastHealth,lastWound,pattern,...visible}=u;
+ if(u.boss==="static34"){
+   if(u.zone34){const {x,y,end}=u.zone34;visible.zone34={x:round(x),y:round(y),end};}
+   if(u.wind)visible.wind={...u.wind,left:round(u.wind.left*100)/100,x:round(u.wind.x),y:round(u.wind.y)};
+ }
  return visible;
 }
 function actorRow(u){
@@ -117,7 +121,7 @@ function eventId(v){
  return projectileIds.get(v);
 }
 function shotRow(v){
- return [eventId(v),round(v.x),round(v.y),round(v.dx*100),round(v.dy*100),v.color,v.r,v.knife?1:v.blade?2:v.ring?3:0,v.impactTime];
+ return [eventId(v),round(v.x),round(v.y),round(v.dx*100),round(v.dy*100),v.color,v.r,v.quill?4:v.knife?1:v.blade?2:v.ring?3:0,v.impactTime];
 }
 function commonFrame(s,shots,effects){
  const moving={enemies:s.enemies.map(actorRow),bolts:s.bolts.filter(v=>!(v.delay>0)).map(shotRow),
@@ -439,7 +443,7 @@ export function rooms(server,allowed,lookup,scoreRun,prefixFor=()=>'',guard=null
        if(!code){do{code=String(randomInt(100000,1000000));}while(rooms.has(code));rooms.set(code,{code,players:[]});}
        const room=rooms.get(code);
        if(!room||room.game||room.players.length>=4||user&&room.players.some(v=>v.name===user.name))return send(p,{bye:'코드, 정원, 중복 접속 또는 진행 여부를 확인하세요.'});
-       p.spec={evolved:m.evolved===true};
+       p.spec={evolved:m.evolved===true,start34:typeof m.start34==='string'&&Object.hasOwn(modules,m.start34)&&!modules[m.start34].abyss&&!modules[m.start34].ice?m.start34:null};
        for(const k of ['weapon','job','badge','trait'])if(typeof m[k]==='string'&&Object.hasOwn(upgrades[k],m[k]))p.spec[k]=m[k];
        p.relative=m.relative===true;p.canResume=m.canResume===true;p.compact=m.compact===1;p.stream=p.compact&&m.stream===2;p.logged=!!user;p.clears=Number.isSafeInteger(m.clears)?Math.max(0,Math.min(m.clears,999)):0;
        const leader=room.players[0]||m;
@@ -529,7 +533,7 @@ export function rooms(server,allowed,lookup,scoreRun,prefixFor=()=>'',guard=null
        if(done||ticks%(r.players.every(p=>p.relative)?4:3)===0){
          r.common=r.world=null;
          for(const p of r.players){
-           if(p.stream&&(r.paused||r.waiting)&&!r.dirty&&p.ready&&ticks%30!==0)continue;
+           if(p.stream&&(r.paused||r.waiting)&&!r.dirty&&p.ready&&ticks%120!==0)continue;
            snapshot(r,p);
          }
          r.dirty=false;

@@ -700,6 +700,40 @@ export function hostile(b,u,target,dt){
  if(s.arena&&u.arenaTeam!=null)for(let i=units;i<s.enemies.length;i++)s.enemies[i].arenaTeam=u.arenaTeam;
  return action;
 }
+function archiveCast34(u,t){
+ const late=u.stage===2;
+ const script=late?['rush','rush','rush','tomb','fan','fault','pool']:['fan','tomb','fault','pool','fan','fault'];
+ const k=script[u.cycle++%script.length],time=k==='rush'?.56:late?.91:1.18;
+ const w=u.wind={type:k,archive:true,time,left:time,len:k==='rush'?265:520,x:t.x,y:t.y};
+ if(k==='tomb'){
+   w.a=u.aim+Math.PI/2;
+   w.x-=100*Math.cos(w.a);w.y-=100*Math.sin(w.a);
+ }
+}
+function archiveHit34(b,u,w){
+ const s=b.state,late=u.stage===2;
+ if(w.type==='rush'){
+   u.dash=w.len/350;u.cool=.08;return;
+ }
+ if(w.type==='fault'){
+   u.sweep=.84;u.pulseAt=s.time;u.cool=1.25;return;
+ }
+ if(w.type==='tomb'){
+   ray(b,u,w.a,200,21,'#efacff',u.power*1.5,true,w,true);
+   u.fall34={x:w.x,y:w.y,a:w.a,end:s.time+.42};
+ }
+ if(w.type==='pool'||w.type==='tomb'&&late){
+   const x=w.type==='pool'?w.x:w.x+100*Math.cos(w.a),y=w.type==='pool'?w.y:w.y+100*Math.sin(w.a);
+   u.zone34={x,y,end:s.time+4.5,next:s.time+.25};
+ }
+ if(w.type==='fan'||w.type==='rushEnd'){
+  const n=w.type==='rushEnd'?10:late?24:16;
+  for(let j=0;j<n&&s.bolts.length<360;j++){
+   const a=u.aim+tau*(j+.5)/n;
+   s.bolts.push({x:u.x,y:u.y,dx:Math.cos(a),dy:Math.sin(a),speed:160,left:520,power:u.power*.62,color:j%2?'#82ffed':'#ff81b8',quill:true,age34:j%2*.42,r:5});
+  }
+ }
+}
 function castHostile(b,u,target,dt){
  const pace=u.boss?(b.state.rules.ultra?1.3:1)*(1+mutationPressure(b.state.rules)/250):1;
  const tempo=(u.finalForm?bossTempo(b.state.rules.players):1)*pace;
@@ -710,6 +744,13 @@ function castHostile(b,u,target,dt){
 
  if(u.sweep>0){
    u.sweep-=dt;
+   if(u.boss==='static34'){
+     if(u.sweep>0&&s.time>=u.pulseAt){
+       ray(b,u,u.aim,520,16,'#ff235d',u.power*.32,true,u,true);
+       u.pulseAt=s.time+.18;
+     }
+     return true;
+   }
    if(u.boss==='eclipse'&&u.mawLen){
      if(u.sweep>0&&s.time>=u.pulseAt){
        ray(b,u,u.aim,u.mawLen,39,'#ff103a',u.power*.10,true,u,true);
@@ -738,7 +779,8 @@ function castHostile(b,u,target,dt){
    u.dash-=dt;
    const v=b.nearest(u,enemyTargets(s,u),23);
    if(v){b.damage(u,v,u.power*1.35,false,'red');u.dash=0;}
-   if(Math.hypot(u.x-ox,u.y-oy)<2)u.dash=0;
+   if(Math.hypot(u.x-ox,u.y-oy)<(u.boss==='static34'?step*.1:2))u.dash=0;
+   if(u.boss==='static34'&&u.dash<=0){u.dash=0;archiveHit34(b,u,{type:'rushEnd'});}
    return true;
  }
  if(u.wind){
@@ -746,6 +788,7 @@ function castHostile(b,u,target,dt){
    w.left=w.type==='vanish'&&u.gateUntil?u.gateUntil-s.time:w.left-dt*tempo;
    if(w.left>0)return true;
    u.wind=null;u.cool=u.boss?(u.stage===2||u.hp<u.maxHp*.45?.42:.82)/tempo:w.type==='beam'?2.2:1.45;
+   if(w.archive){archiveHit34(b,u,w);return true;}
    if(w.kind33){
      const kind=w.kind33,late=u.stage===2||u.hp<u.maxHp*.45;
      const fire=(a,speed,opt={})=>{if(s.bolts.length<370)s.bolts.push({x:u.x,y:u.y,dx:Math.cos(a),dy:Math.sin(a),left:540,speed,power:u.power*.66,color:u.tint,timed33:true,...opt})};
@@ -839,6 +882,7 @@ function castHostile(b,u,target,dt){
  u.aim=Math.atan2(target.y-u.y,target.x-u.x);
  if(u.boss){
    const late=u.stage===2||u.hp<u.maxHp*.45;
+   if(u.boss==='static34'){archiveCast34(u,target);return true;}
    const turn=u.turn33=(u.turn33||0)+1;
    let kind=u.boss==='winterStar'?(late?['snow','ice','skate','snow']:['ice','skate','snow'])[(turn-1)%(late?4:3)]:
      u.boss==='umbra'&&turn%(late?3:4)===0?'spin':
@@ -906,6 +950,15 @@ function castHostile(b,u,target,dt){
 }
 export function enemyFire(b,dt){
  const s=b.state;
+ for(const group of [s.bases,s.enemies])for(const u of group){
+   if(u.hp<=0||u.boss!=="static34")continue;
+   if(u.fall34?.end<=s.time)delete u.fall34;
+   const z=u.zone34;if(!z)continue;
+   if(s.time>=z.end){delete u.zone34;continue;}
+   if(s.time<z.next)continue;
+   z.next=s.time+.5;
+   for(const v of enemyTargets(s,u))if(v.hp>0&&Math.hypot(v.x-z.x,v.y-z.y)<=58)b.damage(u,v,u.power*.28,false,'red');
+ }
  if(!s.bolts.length)return;
  for(const h of [s.hero,...s.others||[]]){
    const gear=h===s.hero?s.items:b.teamGear?.(h);
@@ -923,6 +976,7 @@ export function enemyFire(b,dt){
  const teamTargets=teams?.map(list=>localTargets(list,64,s.bolts.length));
  for(const p of s.bolts){
    if(p.delay>0){p.delay-=dt;continue;}
+   if(p.quill){p.age34+=dt;p.speed=166+119*Math.cos(p.age34*6.2);}
    if(p.homeTime>0){
      p.homeTime-=dt;
      const mark=b.nearest(p,teams&&p.arenaTeam!=null?teams[1-p.arenaTeam]:[s.hero,...(s.others||[])],400);
