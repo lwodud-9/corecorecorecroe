@@ -58,6 +58,15 @@ export class Battle {
     let seed=options.trial?73125:0;
     const rng=()=>options.trial?((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296):Math.random();
     this.map=saved?(saved.land||generateMap()):wildMap(rng);
+    if(!saved&&options.region==='ice'){
+      for(let y=3;y<height-2;y++)for(let x=17;x<width-4;x+=18){
+        const ridge=x+Math.round(2*Math.sin(y*.38));
+        if(y%10>=3&&y%10<=8&&ridge%10>1){
+          this.map[index(ridge,y)]=1;
+          if(y%4===0)this.map[index(ridge+1,y)]=4;
+        }
+      }
+    }
     this.routeCache=new Map();
     this.byCell=new Map();
     this.effects=[];
@@ -508,6 +517,12 @@ export class Battle {
       if(kit)for(const k in kit.mods)stats[k]*=1+kit.mods[k]*(power||100)/10000;
     }
     if(!this.state.rules.trial)fieldStats(stats,h);
+    let high=0,hex=0;
+    for(const key in m)if(m[key]){
+      if(curses[key])hex+=m[key];else if(modules[key]?.tier==='A')high+=m[key];
+    }
+    stats.damage*=1+.04*Math.min(high,4)+.06*Math.min(hex,4);
+    if(h.role==='drifter')stats.speed*=1.08;
     if(m.amberSlug&&!m.steelEdge&&!m.furnaceJet)stats.rate*=.75;
     if(m.steelEdge){stats.rate*=.5*(1+.25*(m.edgeGrip||0));stats.range=.6*Math.min(118,54+stats.range*.16)+16*(m.edgeReach||0);stats.speed*=1+.12*(m.edgeBoot||0);}
     return stats;
@@ -691,7 +706,7 @@ export class Battle {
     if(allied){
       damage*=1+.25*(mods.crown||0);
       if(mods.hammer&&mods.frost&&target.chill>0)damage*=1.5;
-      if(source.hp>0&&source.type==='hero'&&mods.heart&&mods.pulse)this.healHero(source,1);
+      if(source.hp>0&&source.type==='hero'&&impact!=='rift'&&mods.heart&&mods.pulse)this.healHero(source,1);
     }
     const strike=(a,b,power,kind)=>{
       if(allied&&b.fracture>0)power*=1.2;
@@ -699,6 +714,7 @@ export class Battle {
       const turret=allied&&source.type!=='core'&&buildings[source.type]?.gun;
       if(b.wind?.type==='vanish')return;
       if(b.id===-2){
+        if(this.state.rules.endless)return;
         if(buildings[source.type]?.gun&&(!b.boss||!turret))return;
         power*=1-this.shield();
       }
@@ -706,6 +722,9 @@ export class Battle {
       const floor=healthFloor(b,this.state.time);
       if(allied&&source.type==="hero"&&mods.steelEdge)power=Math.min(700,power);
       const dealt=Math.max(0,Math.min(b.hp-floor,power));b.hp-=dealt;
+      if(allied&&dealt>0&&kind==='impact'&&source===this.state.hero&&mods.riftMaker&&!(source.riftReady>this.state.time)){
+        source.lastRift={x:b.x,y:b.y,born:this.state.time,ticks:0};source.riftReady=this.state.time+2.5;
+      }
       if(!allied&&b.hp<=0&&a.type==='cleaner'&&economyTarget(b)&&!b.looted){
         b.looted=true;
         for(const k of Object.keys(resources))this.state[k]*=.99;
@@ -716,7 +735,7 @@ export class Battle {
       if(buildings[source.type]?.gun)source.damage+=dealt;
       this.effects.push({kind,x:a.x,y:a.y,tx:b.x,ty:b.y,life:.15});
     };
-    strike(source,target,damage,impact);
+    strike(source,target,damage,impact);if(impact==="rift")return;
     if(!allied)return;
     if(mods.frost)inflict(target,'chill',2*mods.frost,source);
     const items=this.state.items;
@@ -759,7 +778,7 @@ export class Battle {
         (blade?1.67+.21*(m.steelEdge-1)+.3*(m.furnaceJet||0):st.rate*(.163+.02*(m.furnaceJet-1)));
       for(const group of [s.enemies,s.bases])for(const t of group){
         if(t.hp<=0||distance(hero,t)>hero.arcRange+(blade?4.8:8))continue;
-        if(Math.cos(Math.atan2(t.y-hero.y,t.x-hero.x)-hero.aim)>=Math.cos(hero.arcWidth))this.damage(hero,t,power*(1+.35*(m.edgeHone||0)+.28*(m.jetHeat||0)),true,'impact');
+        if(Math.cos(Math.atan2(t.y-hero.y,t.x-hero.x)-hero.aim)>=Math.cos(hero.arcWidth))this.damage(hero,t,power*(1+.35*(m.edgeHone||0)+.28*(m.jetHeat||0)+(distance(hero,t)>40?.3*(m.edgeTip||0):0)+(distance(hero,t)<64?.25*(m.jetCore||0):0)),true,'impact');
       }
       return;
     }
@@ -850,7 +869,7 @@ export class Battle {
     s[side].push({id:s.id++,type,x:center(x),y:center(y),hp:stats[0],maxHp:stats[0],power:stats[1],speed:stats[2],range:stats[3],cool:0,order:null});
     const unit=s[side].at(-1);if(this.state.arena&&base.arenaTeam!=null)unit.arenaTeam=base.arenaTeam;if(side==='friends')unit.owner=base.owner??s.hero.id;
     if(side==='enemies'&&!s.rules.trial){
-      unit.hp=unit.maxHp=Math.ceil(unit.hp*1.3);
+      unit.hp=unit.maxHp=Math.ceil(unit.hp*1.3*(s.rules.endless?1+Math.floor(s.wave/5)*.12:1));
       if(s.rules.ultra)unit.hp=unit.maxHp=Math.round(unit.hp*1.5);
       if(s.rules.superHard){unit.hp=unit.maxHp=Math.round(unit.hp*1.18);unit.speed*=1.08;unit.power*=1.12;}
       unit.power*=1.22;unit.speed*=1.08;
@@ -969,12 +988,14 @@ export class Battle {
     if(s.retaliation>0&&!s.march&&s.dark==null&&!s.throne&&!s.portal&&
        (s.wave<15||s.wave>18||s.wave===18&&!s.unresolved.length)&&
        s.time>=(s.retaliationAt||0)){
-      s.retaliation--;s.retaliationAt=s.time+3;
+      s.retaliation--;s.allowNext=true;s.retaliationAt=s.time+3;
       s.next=s.time;s.restUntil=0;s.vote=null;
       this.floatText(s.hero,'기지 파괴 · '+(s.wave+1)+'차 보복 공세','#ff956c');
     }
-    if(!s.march&&s.time>=s.next&&(!s.vote||s.vote.locked)){
+    const waiting=s.rules.manual&&!s.allowNext&&(s.wave<15||s.wave>=18);
+    if(!waiting&&!s.march&&s.time>=s.next&&(!s.vote||s.vote.locked)){
       s.market=null;
+      s.allowNext=false;
       const wave=++s.wave;
       if(wave===20)rebuildRuins(this);
       s.lastWave=s.time;s.delayed=false;
@@ -1135,7 +1156,7 @@ export class Battle {
         if(!this.spawn({x:px,y:py},'enemies',boss?'heavy':id)){this.clearPractice();return false;}
         const u=s.enemies.at(-1);
         if(boss){
-          crownBoss(s,u,['flux','riders','umbra','eclipse','omega'].includes(id),id);
+          crownBoss(s,u,['flux','riders','umbra','eclipse','omega','winterStar'].includes(id),id);
           u.range=205;u.speed=54;u.power*=u.finalForm?12:3;
         }
         Object.assign(u,{arenaTeam:side,x:px,y:py});
@@ -1224,7 +1245,7 @@ export class Battle {
     }
     const foes=[...s.enemies,...s.bases];
     const turretTargets=s.rules.trial?foes:s.enemies.concat(s.bases.filter(v=>v.boss));
-    if(!s.vote||s.vote.locked||s.time<s.next){
+    if((!s.vote||s.vote.locked||s.time<s.next)&&!(s.rules.manual&&!s.allowNext&&s.time>=s.next)){
       for(const key of Object.keys(resources))s[key]+=this.income(key)*dt;
     }
     for(const b of s.buildings){
@@ -1460,8 +1481,16 @@ export class Battle {
     else if(s.dark!=null){
       if(s.dark===10&&!s.unresolved.length){s.darkCleared=true;s.trueEnd=!s.rules.beginner;s.status='won';}
     }
-    else if((s.rules.trial&&s.time>=300)||((!s.throne||s.throne.step==='defeated')&&!s.bases.some(u=>u.type==='enemycore')&&!s.enemies.some(v=>v.boss&&(v.wave===30||v.wave===35||v.march)))){
-      if((s.rules.ultra||s.rules.superHard)&&(!core||core.hp<=0))s.status='lost';
+    else if(!s.rules.endless&&((s.rules.trial&&s.time>=300)||((!s.throne||s.throne.step==='defeated')&&!s.bases.some(u=>u.type==='enemycore')&&!s.enemies.some(v=>v.boss&&(v.wave===30||v.wave===35||v.march))))){
+      if(s.hiddenFight){s.hiddenEnding=true;s.status='won';}
+      else if(s.rules.region==='ice'&&!s.rules.beginner&&!s.rules.superHard&&!s.rules.ultra&&!s.bases.length){
+        const pos=s.finalSite||hero;
+        const boss={id:s.id++,x:pos.x,y:pos.y,type:'heavy',speed:78,march:true,order:null};
+        crownBoss(s,boss,true,'winterStar');boss.zone='빙하 협곡';boss.cool=2;
+        s.enemies.push(boss);s.hiddenFight=true;s.march=true;s.vote=null;s.pending=[];
+        this.floatText(hero,'빙하 아래에서 겨울별이 깨어났다','#87f7ff');
+      }
+      else if((s.rules.ultra||s.rules.superHard)&&(!core||core.hp<=0))s.status='lost';
       else if((s.rules.superHard||s.rules.ultra)&&!s.afterMask){
         const origin=s.finalSite||s.throne||hero;
         const mask={id:s.id++,x:origin.x,y:origin.y,type:'heavy',speed:94,march:true,order:null};

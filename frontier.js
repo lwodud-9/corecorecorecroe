@@ -2,6 +2,7 @@ import {healthFloor,bossInterval,bossHealth,marchWave,citadelTiles,size} from '.
 const skies=['폭우','질풍','지진','폭염','유성우','자기 폭풍'];
 const skyNear=(u,v,d)=>Math.hypot(u.x-v.x,u.y-v.y)<d;
 export const monarchs={
+ winterStar:['겨울별의 파수꾼','#91efff','spiral dash ring beam fan dash beam'],
  riders:['황혼의 기수','#cf8aff','fan dash beam ring'],
  emberKnight:['화염 기사','#ff7d4e','dash fan dash'],
  rimeKnight:['서리 기사','#74ffff','beam ring beam'],
@@ -114,11 +115,11 @@ export function siege(b){
  if(s.rules.trial)return;
  const citadel=s.bases.find(t=>t.id===-2);
  if(!citadel)return;
- if(s.rules.clears===3&&!citadel.boss&&citadel.hp<=0){
+ if(!s.rules.endless&&s.rules.clears===3&&!citadel.boss&&citadel.hp<=0){
    if(!s.throne)openThrone(b);
    return;
  }
- if(s.rules.clears!==3&&!citadel.boss&&(citadel.hp<=0||citadel.hp<citadel.maxHp||[s.hero,...(s.others||[]),...s.friends].some(v=>v.hp>0&&skyNear(v,citadel,size*citadelTiles+.001)))){
+ if(!s.rules.endless&&s.rules.clears!==3&&!citadel.boss&&(citadel.hp<=0||citadel.hp<citadel.maxHp||[s.hero,...(s.others||[]),...s.friends].some(v=>v.hp>0&&skyNear(v,citadel,size*citadelTiles+.001)))){
    citadel.home={x:citadel.x,y:citadel.y};
    crownBoss(s,citadel,true);
    b.grid();

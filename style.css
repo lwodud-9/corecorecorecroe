@@ -782,3 +782,12 @@ body #desk header{display:flex;justify-content:space-between;align-items:center;
 #guardRows div{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 0;font-size:12px}
 #guardStats[data-hot=yes]{color:#ffab83}
 #auth button[hidden],#loginEntry[hidden],#signupEntry[hidden],#recordBody[hidden]{display:none!important}
+
+#route31{width:min(390px,86vw);max-height:82dvh;overflow:auto;background:linear-gradient(150deg,#163744,#091620 75%);border:2px solid #74cddd;color:#def9ff;padding:20px;font:15px Ash,monospace}
+#route31::backdrop{background:#020913c9}
+#route31 small,#routes31,#best31{color:#83f0dc}
+#route31 p{color:#bfd1df;line-height:1.55;font-size:14px}
+#route31 label{display:flex;align-items:center;gap:10px;color:#ffe9a3}
+#route31 input{width:22px;height:22px;accent-color:#67edda}
+#route31 button{display:block;margin-top:16px;width:100%;min-height:44px}
+@media(pointer:coarse){#touch button,#summon,#defer{touch-action:none;min-height:43px;min-width:43px}#touch .stick:active{box-shadow:0 0 0 4px #85f7ed66,inset 0 0 24px #54ead952}#touch .stick i{opacity:.87}#desk input[type=search]{max-width:45vw;font-size:16px}}

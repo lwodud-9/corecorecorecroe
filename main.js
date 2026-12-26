@@ -134,7 +134,7 @@ function cancelTouch(){
 const guide=$('guide');
 const ui={place:null,pointer:null,drag:null,wallStart:null,selected:new Set(),overview:true};
 let zoom=1;
-let battle=new Battle(),terrain=terrainArt(battle.map),camera=cameraFor(battle.state.hero,zoom,field.width,field.height);
+let battle=new Battle(),terrain=terrainArt(battle.map,battle.state.rules.region),camera=cameraFor(battle.state.hero,zoom,field.width,field.height);
 let active=false,paused=false,speed=1,notice=0,refresh=0,saveMark=0;
 let saved=null;
 let profile={cores:0,clears:0,role:'hero',skin:'plain',owned:['hero','plain']};
@@ -196,6 +196,10 @@ $('standard').onclick=()=>{easyMode=false;modeUI()};
 $('beginner').onclick=()=>{easyMode=true;modeUI()};
 modeUI();
 skyline($('sunset'));
+$('routes31').onclick=()=>{
+ $('best31').textContent='이 기기 무한 방어 최고 기록　'+(localStorage.getItem('ashBest31')||0)+'차';
+ $('route31').showModal();
+};
 $('trial').onclick=()=>$('brief').showModal();
 $('deploy').onclick=()=>{$('brief').close();begin(null,{...variant($('condition').value),starter:$('starter').checked});};
 $('abort').onclick=()=>$('brief').close();
@@ -209,6 +213,7 @@ function begin(state,trial,lab=false){
   const rules={abyss:profile.owned.includes('pioneer'),relaxed:$('relaxed').checked,role:profile.role,...outfit(profile),pet:profile.pet,winter:profile.winterOwned?.includes(profile.winter)?profile.winter:null,skin:profile.skin,clears:pickLevel(false)};
   for(const name of challenges)rules[name]=$(name).checked;
   if(easyMode)Object.assign(rules,{beginner:true,clears:pickLevel(true),relaxed:true,superHard:false,ultra:false});
+  if(!lab&&!trial&&!state)Object.assign(rules,{region:$('land31').value,manual:!$('auto31').checked,endless:$('loop31').checked});
   if(lab)Object.assign(rules,{lab:true,superHard:false,ultra:false});
   battle=new Battle(state,trial||rules);battle.state.rules.expedition=!trial;
   if(trial?.starter){
@@ -216,8 +221,8 @@ function begin(state,trial,lab=false){
     if(spot)battle.build('core',spot.x,spot.y);
   }
   groups.clear();attackMove=false;
-  terrain=terrainArt(battle.map);
-  if(!lab&&!state&&!trial&&!rules.beginner)startRun(battle.state);
+  terrain=terrainArt(battle.map,battle.state.rules.region);
+  if(!lab&&!state&&!trial&&!rules.beginner&&!rules.endless)startRun(battle.state);
   camera=cameraFor(battle.state.hero,zoom,field.width,field.height);
   active=true;paused=false;speed=1;ui.overview=false;
   ui.place=battle.state.built?null:'core';ui.drag=null;ui.wallStart=null;ui.selected.clear();keys.clear();
@@ -418,7 +423,7 @@ function install(at,keep=false){
   const error=battle.build(type,at.x,at.y);
   if(error){notify(error+' · 추천 설치를 눌러보세요');return;}
   if(buildings[type].tool){
-    terrain=terrainArt(battle.map);notify('개간 완료 · 광물 −500');
+    terrain=terrainArt(battle.map,battle.state.rules.region);notify('개간 완료 · 광물 −500');
   }else notify(buildings[type].name+' 건설 완료');
   if(type==='core'||(!keep&&type!=='wall'))ui.place=null;
   if(type==='barracks'&&!ui.place){
@@ -443,7 +448,7 @@ $('summon').onclick=()=>{
   }
   const s=battle.state;
   if(active&&s.built&&!s.rules.trial&&!s.unresolved.length){
-    s.next=s.time+3;s.restUntil=0;update();
+    s.allowNext=true;s.next=s.time+3;s.restUntil=0;update();
   }
 };
 $('mini').addEventListener('contextmenu',e=>{
@@ -724,7 +729,7 @@ function update(){
   $('quick').textContent=ui.place?buildings[ui.place].name+' 추천 설치':'';
   $('defer').hidden=s.rules.practice||s.rules.trial||!s.built||!!ui.place;
   $('defer').disabled=!!s.delayed;
-  $('summon').hidden=s.rules.practice||s.rules.trial||!s.built||!!ui.place||s.unresolved.length>0||countdown<=3;
+  $('summon').hidden=s.rules.practice||s.rules.trial||!s.built||!!ui.place||s.unresolved.length>0||countdown<=3&&(!s.rules.manual||s.allowNext||s.wave>=15&&s.wave<18);
   $('summon').textContent='지금 공세';
   $('planner').hidden=!active;
   renderMarket();
@@ -737,7 +742,7 @@ function update(){
   bars.replaceChildren();
   if(active)for(const u of [...s.enemies,...s.bases].filter(t=>t.boss&&t.hp>0).sort((a,b)=>Number(!!b.part)-Number(!!a.part)||(b.stage||0)-(a.stage||0)).slice(0,4)){
     const el=document.createElement('div');
-    el.textContent=(u.stage?'P'+u.stage+' ':'')+(u.zone==='다크룸'?'심연':u.march?'침공 ×2':u.returning&&!u.march?'복귀 중':u.zone||u.wave+'차')+' · '+u.title+(u.mask?' · '+({ram:'철갑 산군',eye:'흑요 감시자',wasp:'독침 여왕'})[u.mask]:'')+(u.wind?.type==='stomp'?' · 거인의 발자국':'')+(u.locked?(u.part?' [양손 파괴]':' [기사 처치]'):'')+(u.regen?' ↑':'')+'   '+Math.ceil(u.hp)+' / '+u.maxHp;
+    el.textContent=(u.stage?'P'+u.stage+' ':'')+(u.zone==='다크룸'?'심연':u.boss==='winterStar'?'빙하 협곡':u.march?'침공 ×2':u.returning&&!u.march?'복귀 중':u.zone||u.wave+'차')+' · '+u.title+(u.mask?' · '+({ram:'철갑 산군',eye:'흑요 감시자',wasp:'독침 여왕'})[u.mask]:'')+(u.wind?.type==='stomp'?' · 거인의 발자국':'')+(u.locked?(u.part?' [양손 파괴]':' [기사 처치]'):'')+(u.regen?' ↑':'')+'   '+Math.ceil(u.hp)+' / '+u.maxHp;
     if(u.part){
       const head=u.part==='head';
       el.classList.toggle('palm',!head);
@@ -755,6 +760,11 @@ function update(){
     if(s.march){$('summon').hidden=$('defer').hidden=true;}
   }
   expeditionUI(s);
+  if(s.rules.manual&&s.built&&!s.march&&!s.allowNext&&countdown<=0&&s.dark==null){
+    banner.hidden=false;banner.textContent='수동 대기 · 자원 생산 중지';
+  }
+  if(s.rules.endless&&s.built&&!s.pending.length)banner.textContent='∞ 방어 · '+banner.textContent;
+  if(s.hiddenFight){banner.hidden=false;banner.textContent='빙하 협곡 · 마지막 별';$('summon').hidden=$('defer').hidden=true;}
   const life=s.rules.blind?'???':heartStrip(s.hero);
   if($('health').dataset.life!==life){$('health').dataset.life=life;$('health').innerHTML=life;}
   $('rushBar').value=Math.max(0,1-(s.next-s.time)/Math.max(1,s.next-(s.lastWave||0)));
@@ -809,7 +819,7 @@ function update(){
       button.title=buildings[type].name+' · '+costLabel({...buildings[type],cost:price})+' · '+buildings[type].hint;
       button.setAttribute('aria-label',button.title);
     }
-    if(s.rules.practice)$('objective').textContent=s.arena?(s.arena.result||'청팀 vs 홍팀')+' · 이동 WASD / 조이스틱 · 소환에서 대전 종료':'훈련장 · 소환으로 표적과 보스 선택';
+    if(s.rules.practice)$('objective').textContent=s.arena?(s.arena.result||'청 '+s.enemies.filter(u=>u.arenaTeam===0).length+' : '+s.enemies.filter(u=>u.arenaTeam===1).length+' 홍 · '+Math.floor(s.time-s.arena.since)+'초')+' · 이동 WASD / 조이스틱 · 소환에서 대전 종료':'훈련장 · 소환으로 표적과 보스 선택';
     button.disabled=!active||s.throne?.troops!=null||(type==='core'?s.built:!s.built)||(buildings[type].unique&&s.buildings.some(v=>v.type===type));
     button.classList.toggle('active',ui.place===type);
   }
@@ -937,11 +947,16 @@ function finish(){
   showBreach(s);
   if(active)countErrands(battle.state);
   save();active=false;keys.clear();ui.place=null;ui.drag=null;ui.wallStart=null;
-  submitRun(battle.state);
+  if(s.rules.endless){
+    const best=Math.max(Number(localStorage.getItem('ashBest31'))||0,progress);
+    localStorage.setItem('ashBest31',String(best));
+  }else submitRun(battle.state);
   const won=battle.state.status==='won';
   $('headline').textContent=won?'잿빛 변경 확보':'작전 실패';
   $('intro').textContent=s.hunted&&!won?'추격대에 포위됐습니다. 다음에는 제한 시간 안에 본진을 지어 보세요.':battle.state.timeout?'25초 안에 본진을 설치하지 못했습니다. 새 작전에서 빈 땅을 클릭하세요.':won?'적 본진을 파괴했습니다. 방어선을 넘어 변경을 탈환했습니다.':'개척자 또는 본진을 잃었습니다. 새 작전에서 다른 위치에 기지를 세워 보세요.';
   if(won)$('intro').textContent='붉은샛 탈환 · 다음 변이 '+nextRank+'단계';
+  if(s.rules.endless){$('headline').textContent='무한 방어 종료';$('intro').textContent=progress+'차 방어 성공 · 최고 '+localStorage.getItem('ashBest31')+'차';}
+  if(s.hiddenEnding)$('headline').textContent='빙하 협곡 · 새벽의 귀환';
   $('intro').textContent+=' · 코어 +'+payout;
   $('resume').disabled=true;$('overlay').hidden=false;afterAction(s,payout);
   update();
@@ -1042,7 +1057,7 @@ function frame(now){
     acc+=Math.min(.1,(now-previous)/1000)*speed;
     const mapRev=battle.state.landRev;
     while(acc>=1/30){battle.tick(1/30,keys);acc-=1/30;}
-    if(mapRev!==battle.state.landRev)terrain=terrainArt(battle.map);
+    if(mapRev!==battle.state.landRev)terrain=terrainArt(battle.map,battle.state.rules.region);
     camera=cameraFor(battle.state.hero,zoom,field.width,field.height);
     if(battle.state.time-saveMark>=5){saveMark=battle.state.time;save();}
     if(battle.state.status!=='playing'){flashHit(battle.state);finish();}
@@ -1566,7 +1581,7 @@ function receive(m){
    online=true;$('room').close();begin(m.state);$('radio').hidden=false;
    notify('협동 시작 · Enter 팀 채팅 · 내 위치로 신호 보내기');
  }else{
-   if(m.state.land){battle.map=m.state.land;terrain=terrainArt(battle.map);}
+   if(m.state.land){battle.map=m.state.land;terrain=terrainArt(battle.map,battle.state.rules.region);}
    Object.assign(battle.state,m.state);
    if(m.state.land||m.state.buildings||m.state.bases){
      // Health and turret rotation change frequently. Keep the static vision
@@ -1965,7 +1980,7 @@ function graph(s,view){
 }
 function afterAction(s,bonus){
  const win=s.status==='won';
- $('epilogue').textContent=!win?'':creditsAllowed(s)?'진엔딩  ·  왕의 귀환\n구산고 교문 앞에 이승준과 김강겸이 서 있었다. 김민혁이 종을 세 번 울리자 모두가 길을 열었다. 김준혁은 교단에 올라 고아의 왕으로 군림했다.':s.rules.beginner?'배드 엔딩  ·  빈집\n김준혁이 돌아온 집에는 아무도 없었다. 그날 밤, 그는 고아원 현관에 불을 켰다. 길을 잃은 아이들이 돌아올 곳을 지키며 훗날 원장이 되었다.':s.darkCleared?'다크룸  ·  마지막 불빛\n열 번째 균열이 무너졌다. 김준혁은 새벽빛 너머로 구산고의 종소리를 들었다. 왕의 문은 노말 변이 4단계부터 열린다.':'노말 엔딩  ·  딱 하나만 더\n집에 돌아온 김준혁은 릴스를 켰다. “딱 하나만 더.” 그렇게 세월을 다 보내고 아흔 살에 솔로로 생을 마감했다.';
+ $('epilogue').textContent=!win?'':s.hiddenEnding?'새벽의 귀환　/　파수꾼의 가슴에서 작은 등불이 떨어졌다. 준혁이 등불을 눈 위에 놓자 얼어붙은 협곡 너머로 하나씩 불빛이 켜졌다. 길을 잃었던 아이들이 돌아오고 있었다.':creditsAllowed(s)?'진엔딩  ·  왕의 귀환\n구산고 교문 앞에 이승준과 김강겸이 서 있었다. 김민혁이 종을 세 번 울리자 모두가 길을 열었다. 김준혁은 교단에 올라 고아의 왕으로 군림했다.':s.rules.beginner?'배드 엔딩  ·  빈집\n김준혁이 돌아온 집에는 아무도 없었다. 그날 밤, 그는 고아원 현관에 불을 켰다. 길을 잃은 아이들이 돌아올 곳을 지키며 훗날 원장이 되었다.':s.darkCleared?'다크룸  ·  마지막 불빛\n열 번째 균열이 무너졌다. 김준혁은 새벽빛 너머로 구산고의 종소리를 들었다. 왕의 문은 노말 변이 4단계부터 열린다.':'노말 엔딩  ·  딱 하나만 더\n집에 돌아온 김준혁은 릴스를 켰다. “딱 하나만 더.” 그렇게 세월을 다 보내고 아흔 살에 솔로로 생을 마감했다.';
  $('endReel').hidden=!win;
  const sigil=$('sigil');sigil.replaceChildren();
  const badge=document.createElement('canvas');badge.width=76;badge.height=44;
@@ -2590,10 +2605,11 @@ $('labControl').onclick=()=>{
      for(const k of ['D','C','B','A'])tier.add(new Option(k+' 티어',k));
      const cards=deskNode(d,'div');cards.className='practiceCards';
      sel.hidden=true;
+     const search=deskNode(line,'input');search.placeholder='모듈 이름·효과 검색';search.type='search';search.oninput=()=>tier.onchange();
      tier.onchange=()=>{
        cards.replaceChildren();
        sel.replaceChildren();
-       for(const [id,v] of Object.entries(list))if(v.tier===tier.value){
+       for(const [id,v] of Object.entries(list))if(v.tier===tier.value&&(v.name+v.desc).includes(search.value.trim())){
          sel.add(new Option(v.name,id));
          const card=deskNode(cards,'button',null,()=>{
            sel.value=id;line.querySelector('button').click();
@@ -2618,7 +2634,7 @@ $('labControl').onclick=()=>{
        const spot=[6,-6,5,-5,4,-4].map(n=>({x:s.hero.x+32*n,y:s.hero.y})).find(v=>battle.passable(v.x>>5,v.y>>5));
        if(!spot||!battle.spawn(spot,'enemies','heavy')){deskNode(d,'p','넓은 곳으로 이동하세요');return;}
        const u=s.enemies.at(-1);
-       crownBoss(s,u,['flux','riders','umbra','eclipse','omega'].includes(sel.value),sel.value);u.speed=68;
+       crownBoss(s,u,['flux','riders','umbra','eclipse','omega','winterStar'].includes(sel.value),sel.value);u.speed=68;
      }
      $('desk').close();
    });

@@ -96,10 +96,11 @@ export function volley(b){
  if(m.coronaArc&&n%4===0)for(let i=0;i<8;i++)ray(b,h,a+n*.067+i*tau/8,st.range*1.3,8,'#ffda6a',st.damage*m.coronaArc*1.6);
  if(m.jadeBloom&&n%5===0)for(let i=0;i<16;i++)shoot(a+i*tau/16,m.jadeBloom,{slowHit:true,bounce:2,color:'#83ffe0'});
  if(m.novaJaw&&n%3===0)for(const k of [-1,0,1])shoot(a+k*.17,1.7*m.novaJaw,{r:12,pierce:4,ignite:true,color:'#ff535e'});
- if(m.riftMaker&&n%6===0){
-   for(const u of h.lastRift?[h.lastRift,h]:[h])shoot(a,1.25,{x:u.x,y:u.y,r:8,color:'#9affe9',pierce:3});
-   h.lastRift={x:h.x,y:h.y,born:s.time};
- }
+
+ if((m.iceFork&&n%(m.frost?3:4)===0)||(h.role==='drifter'&&n%4===0))
+   for(const k of [-1,1])shoot(a+.24*k,.65*((m.iceFork||0)+Number(h.role==='drifter'&&n%4===0)),{slowHit:true,pierce:2,color:'#95faff'});
+ if(m.dawnBell&&n%6===0)for(let i=0;i<8;i+=m.iceFork?1:2)ray(b,h,a+n*.09+i*tau/8,st.range,5,'#ffbb86',st.damage*m.dawnBell);
+ if(m.auroraRing&&n%7===0)for(let i=0;i<10;i++)shoot(a+i*tau/10,1.35*m.auroraRing,{slowHit:true,bounce:m.dawnBell?2:0,color:'#66ffbc'});
  if(m.wickPin&&n%3===0)shoot(a,.85*m.wickPin,{ignite:true,slow:1.7,left:115,color:'#ffa053'});
  if(m.shuttle&&n%2===0)shoot(a+(n%4?.15:-.15),.5*m.shuttle,{pierce:2,color:'#ede0ac'});
  if(m.brakeLamp&&!h.moving&&n%4===0)for(const d of [-.46,0,.46])shoot(a+Math.PI+d,.5*m.brakeLamp,{slowHit:true,color:'#fc7378'});
@@ -174,6 +175,7 @@ export function volley(b){
  for(const [key,,ids] of loadouts){
    if(!equipped(m,ids))continue;
    const round=counts[key]=(counts[key]||0)+1;
+   if(key==='polaris31'&&round%8===0)for(let j=-1;j<=1;j++)shoot(a+j*.4,1.3,{seekFast:true,slowHit:true,color:'#9dfbff',left:st.range*1.45});
    if(key==='nine'&&round%9===0){
      for(let j=0;j<9;j++)shoot(a+j*tau/9,1.8,{nine:true,r:8,pierce:5,color:'#ffd95e'});
      b.floatText(h,'구성진','#ffd95e');
@@ -334,6 +336,16 @@ export function localTargets(list,radius,queries){
  return (p,reach)=>reach>radius||p.x<0||p.y<0?list:bins[(p.y>>7)*64+(p.x>>7)]||empty;
 }
 export function advance(b,dt,extra=false){
+ const owner=b.state.hero,r=owner.lastRift;
+ if(r){
+   if(!b.state.items.riftMaker||!Number.isFinite(r.ticks)||b.state.time-r.born>=1.5)delete owner.lastRift;
+   else if(owner.hp>0&&r.ticks<4&&b.state.time>=r.born+.35*r.ticks){
+     r.ticks++;let hits=0;
+     for(const t of b.state.enemies)if(t.hp>0&&dist(t,r)<=44){
+       b.damage(owner,t,7,true,'rift');if(++hits===6)break;
+     }
+   }
+ }
  if(extra&&!b.shots.length)return;
  const s=b.state,m=s.items,h=s.hero,targets=s.enemies.concat(s.bases),stats=b.stats(),speed=stats.velocity,stBoost=stats.boost;
  const candidates=localTargets(targets,64,b.shots.length);
@@ -735,6 +747,15 @@ function castHostile(b,u,target,dt){
  if(u.boss){
    const phase=u.stage===2||u.hp/u.maxHp<.45,seq=u.pattern;
    let type=seq[u.cycle++%seq.length];
+   if(u.boss==='winterStar'&&type==='ring'){
+     const points=[[target.x,target.y]];
+     for(let i=0;i<6;i++){
+       const angle=i*tau/6+s.time*.5;
+       points.push([target.x+98*Math.cos(angle),target.y+98*Math.sin(angle)]);
+     }
+     const time=phase?.78:1.15;
+     u.wind={ritual:true,type:'pillars',points,r:phase?33:27,left:time,time};return true;
+   }
    if(u.cycle%4===2&&!u.finalForm&&u.boss!=='flux'){
      const x=target.x,y=target.y;
      if(u.boss==='abyss'){u.wind={type:'beam',rotate:true,left:.88,time:.88,len:455};return true;}

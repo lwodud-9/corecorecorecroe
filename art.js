@@ -21,7 +21,7 @@ function tree(ctx,x,y){
   }
   block(ctx,'#9dbb77',x+8,y-2,3,2);
 }
-export function terrainArt(map){
+export function terrainArt(map,region){
   const canvas=document.createElement('canvas');canvas.width=width*size;canvas.height=height*size;
   const ctx=canvas.getContext('2d');
   for(let y=0;y<height;y++)for(let x=0;x<width;x++){
@@ -56,6 +56,14 @@ export function terrainArt(map){
     }
     if(t===5){block(ctx,'#373936',a+2,b+3,27,23);block(ctx,'#68675a',a+3,b+4,24,4);block(ctx,'#5c5b50',a+3,b+9,4,13);block(ctx,'#696458',a+14,b+21,12,3);}
     if(t===0&&hash(x,y)%7===0)stone(ctx,a+7,b+12,'#5b604d');
+  }
+  if(region==='ice'){
+    ctx.fillStyle='rgba(85,176,248,.29)';ctx.fillRect(0,0,canvas.width,canvas.height);
+    for(let i=0;i<map.length;i++){
+      const x=i%width*32,y=Math.floor(i/width)*32;
+      if(map[i]===1){block(ctx,'#95d9ef',x,y,32,4);block(ctx,'#dafaff',x+5,y+4,4,7);block(ctx,'#c3efff',x+20,y+4,3,4);}
+      else if(i%3===0)block(ctx,'#cdfaff',x+i%23,y+i%19,4,2);
+    }
   }
   return canvas;
 }
@@ -235,7 +243,7 @@ function structure(ctx,b,battle){
     block(ctx,light,x-6,y-4,12,3);
   }
 }
-const suits={
+const suits={drifter:['#23618e','#9cefff','#fff8ad'],
   pioneer:['#422766','#62ffe0','#ffe6a3'],weaver:['#614a91','#f598fb','#beffff'],reaper:['#343047','#bf97ff','#faedff'],oracle:['#2c6178','#67f2ff','#fffbbe'],
   pyro:['#933836','#ffa045','#ffeeb8'],nomad:['#277a76','#acffb9','#ffffff'],wardenX:['#937432','#ffe588','#fffdca'],
   forker:['#782737','#ff7751','#fff7af'],gyro:['#733066','#ff83e2','#fff1aa'],echoBot:['#873e28','#ffae45','#ffffaf'],

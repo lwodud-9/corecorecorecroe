@@ -144,9 +144,12 @@ function worldFrame(r){
    const row=[u.id,u.type,u.x,u.y,Math.ceil(u.hp),u.maxHp,u.level,Math.max(0,round(u.cool*100)),round((u.aim||0)*100),round(u.damage),u.paid,u.queue.length?u.queue:null,u.rally,u.grantWave];
    buildings.push(row);
    const prior=old?.structures.get(u.id);
-   // A queue mutates in place. Send it every frame while training.
-   const same=prior&&!u.queue?.length&&!prior[11]&&!u.rally&&!prior[12]&&row.every((value,i)=>value===prior[i]);
-   structures.set(u.id,row);
+   // Compare immutable snapshots, including progress on the active job.
+   const snapshot=row.slice();
+   if(u.queue.length)snapshot[11]=JSON.stringify(u.queue,(k,v)=>k==='left'?Math.ceil(v):v);
+   if(u.rally)snapshot[12]=JSON.stringify(u.rally);
+   const same=prior&&snapshot.every((value,i)=>value===prior[i]);
+   structures.set(u.id,snapshot);
    if(!same)changed.push(row);
  }
  if(old)for(const id of old.structures.keys())if(!structures.has(id))removed.push(id);

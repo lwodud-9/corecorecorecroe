@@ -337,6 +337,7 @@ for(const [id,def] of Object.entries(relics)){
  modules[id]={tier,name,desc};
 }
 export const loadouts=[
+ ['polaris31','북극성의 맹세',['iceFork','dawnBell','auroraRing'],'사격 8회마다 조준 방향으로 서리 유도탄 3발'],
  ['nine','구성진',['doubleShot','tripleShot','quadShot'],'사격 9회마다 9방향 관통탄'],
  ['lotus','적련검무',['ruby','razor','pilot'],'사격 4회마다 조종점에서 회전 칼날 8개 방출'],
  ['salvo','낙성 포대',['bombshell','mark','blast'],'세 번째 사격마다 조준점 주변에 추가 폭격 4회'],
@@ -428,8 +429,8 @@ for(const [i,[id,tier,name,desc,icon]] of breachGear.entries()){
  modules[id]={tier,name,desc,abyss:i>=12};
 }
 export const abyssGear=breachGear.filter(([id])=>modules[id].abyss);
-export const signatures={amberSlug:{tier:'C',name:'중량탄',desc:'탄환 피해 +50% · 사격 속도 −25%',icon:'183c3c7e7e3c18'},riftMaker:{tier:'B',name:'균열 생성기',icon:'183c66db663c18',desc:'심연 개척자 전용 · 6회 사격마다 발밑에 균열을 열고 관통탄을 발사합니다. 이전 균열이 있으면 그곳에서도 한 발 발사합니다.'}};
-classes.pioneer=['심연 개척자',0,'균열 생성기 하나로 시작 · 6회 사격마다 현재 위치와 직전 균열에서 관통탄 발사'];
+export const signatures={amberSlug:{tier:'C',name:'중량탄',desc:'탄환 피해 +50% · 사격 속도 −25%',icon:'183c3c7e7e3c18'},riftMaker:{tier:'B',name:'균열 생성기',icon:'183c66db663c18',desc:'심연 개척자 전용 · 적중 지점 44px 이내 최대 6명에게 7 피해 × 4회 · 재사용 2.5초'}};
+classes.pioneer=['심연 개척자',0,'균열 생성기 하나로 시작 · 적중 지점에 피해 균열 생성'];
 export function awardBreach(profile,s){
  if(s.status!=='won'||!(s.trueEnd||s.darkCleared)||s.dark!==10||s.rules.trial||profile.owned.includes('pioneer'))return false;
  profile.owned=[...profile.owned,'pioneer'];
@@ -485,7 +486,7 @@ export function pactStats(m,h,stats){
 export const citadelTiles=20;
 export const bossScale=players=>[1,2,3.2,4.5][(players||1)-1]||1;
 export const bossTempo=players=>[1.15,1.2,1.25,1.3][(players||1)-1]||1.15;
-export const marchWave=rules=>rules?.ultra?30:40;
+export const marchWave=rules=>rules?.endless?Infinity:rules?.ultra?30:40;
 export const bossInterval=rules=>rules.ultra?5:7;
 export function healthFloor(u,time){
  if(u.gateUntil>time||u.wind?.type==='vanish')return u.hp;
@@ -520,6 +521,7 @@ for(const [key,tier,name,desc,icon] of [
 
 export const focusTrees={
  steelEdge:{
+  edgeTip:['유리 칼끝','거리 40px 밖 베기 피해 +30%','01020408502040'],
   edgeHone:['연마석','베기 피해 +35%','081020407e3c18'],
   edgeGrip:['경량 손잡이','베기 속도 +25%','060c1830603018'],
   edgeReach:['연장 칼날','베기 거리 +16px','03060c18306040'],
@@ -527,6 +529,7 @@ export const focusTrees={
   edgeBoot:['검객의 보법','이동속도 +12%','18183c3c666600']
  },
  furnaceJet:{
+  jetCore:['백열 심지','거리 64px 안쪽 분사 피해 +25%','183c5a667e3c18'],
   jetHeat:['고압 연소','화염 피해 +28%','081c143e7e7e3c'],
   jetTank:['보조 연료통','연속 분사 +1초','183c667e7e7e3c'],
   jetCool:['급속 냉각','재장전 시간 ×0.8','245a3cff3c5a24'],
@@ -537,3 +540,16 @@ export const focusTrees={
 for(const [tree,entries] of Object.entries(focusTrees))for(const [id,[name,desc,icon]] of Object.entries(entries)){
  signatures[id]={tier:'C',tree,name,desc:modules[tree].name+' 전용 · '+desc,icon};
 }
+
+classes.drifter=['빙하 길잡이',180,'이동속도 +8% · 4회 사격마다 서리 관통탄 한 쌍'];
+for(const [id,tier,name,desc,icon] of [
+ ['iceFork','C','빙결 갈래','4회마다 감속 관통탄 두 발 · 서리와 결합 시 3회마다','8142241818183c'],
+ ['dawnBell','B','새벽 종소리','6회마다 회전하는 십자 광선 · 빙결 갈래와 결합 시 대각선 추가','185a3cff3c5a18'],
+ ['auroraRing','A','극야의 고리','7회마다 얼음 파편 10발 · 새벽 종소리와 결합 시 두 번 반사','3c4299a599423c']
+]){arsenal[id]=expansion[id]=[tier,name,desc,icon];modules[id]={tier,name,desc};}
+combos.push(['결빙선','iceFork','frost','갈래 발동 간격 3회'],['북극광','iceFork','dawnBell','대각선 광선 추가'],['잔광','auroraRing','dawnBell','얼음 파편 2회 반사']);
+for(const [key,item] of Object.entries(modules))if(item.tier==='A'){
+ item.desc+=' · 공격력 +4% (A 일반 모듈 합계 최대 16%)';
+ if(arsenal[key])arsenal[key][2]=item.desc;
+}
+for(const item of Object.values(curses))item.desc+=' · 공격력 +6% (저주 합계 최대 24%)';
