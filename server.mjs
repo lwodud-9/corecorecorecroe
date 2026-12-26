@@ -1,3 +1,4 @@
+import {gzipSync,gunzipSync} from 'node:zlib';
 import {winterAction} from './wing.js';
 import {rooms} from './rooms.mjs';
 import {readFileSync} from 'node:fs';
@@ -74,7 +75,7 @@ function titlePrefix(name,leaders){
 const lastVisit=new Map();
 function onlinePlayers(now){
  const names=party.active();
- for(const [name,time] of lastVisit)if(now-time>45000)lastVisit.delete(name);else names.add(name);
+ for(const [name,time] of lastVisit)if(now-time>150000)lastVisit.delete(name);else names.add(name);
  return [...names];
 }
 const server=createServer(async(req,res)=>{
@@ -84,18 +85,33 @@ const server=createServer(async(req,res)=>{
     return;
   }
   res.setHeader('Access-Control-Allow-Origin',allowed(req.headers.origin)?req.headers.origin:origin);
-  res.setHeader('Access-Control-Allow-Headers','Content-Type, Authorization');
+  res.setHeader('Access-Control-Allow-Headers','Content-Type, Authorization, Content-Encoding');
   res.setHeader('Access-Control-Allow-Methods','POST, OPTIONS');
+  res.setHeader('Access-Control-Max-Age','3600');
   res.setHeader('Cache-Control','no-store');
   res.setHeader('Content-Type','application/json');
-  function send(data,status=200){res.writeHead(status);res.end(JSON.stringify(data));}
+  function send(data,status=200){
+    if(req.url==='/load'&&data?.rev!=null)data={...data,gzip:true};
+    let body=JSON.stringify(data);
+    if(body?.length>600&&/\bgzip\b/.test(req.headers['accept-encoding']||'')){
+      res.setHeader('Content-Encoding','gzip');body=gzipSync(body,{level:4});
+    }
+    res.writeHead(status);res.end(body);
+  }
   function fail(error){send({error},400);}
   if(req.method==='OPTIONS')return send({});
   if(req.method!=='POST'||!allowed(req.headers.origin))return fail('접속 주소를 확인하세요.');
   try{
     let body='';
+    if(req.url==='/save'&&req.headers['content-encoding']==='gzip'){
+      const chunks=[];let n=0;
+      for await(const chunk of req){n+=chunk.length;if(n>550000)return fail('입력이 너무 깁니다.');chunks.push(chunk);}
+      body=gunzipSync(Buffer.concat(chunks),{maxOutputLength:1650000}).toString('utf8');
+      if(body.length>550000)return fail('입력이 너무 깁니다.');
+    }else{
     req.setEncoding('utf8');
     for await(const chunk of req){body+=chunk;if(body.length>(req.url==='/save'?550000:req.url==='/send'?100000:2048))return fail('입력이 너무 깁니다.');}
+    }
     const data=JSON.parse(body);
     const now=Date.now();
     if(req.url==='/wake')return send({ok:true,now});

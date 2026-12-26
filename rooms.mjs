@@ -170,11 +170,33 @@ function worldFrame(r){
  if(!old||drops.length!==old.drops.length||drops.some((d,i)=>d!==old.drops[i]))delta.drops=drops;
  const motion=encodeMotion(packed,delta,old?.motion);
  r.previous={structures,drops,baseKey,motion};
- let keyframe,patch;
+ let keyframe,patch,compact;
+ // Use previous row position and relative integer changes on negotiated streams.
+ function compressRows(){
+   const out={...delta,relative:true};
+   for(const key of ['enemies','friends','shots','bolts','effects']){
+     const prev=old?.motion[key],ids=new Map();
+     let n=0;
+     for(const id of prev?.keys()||[])ids.set(id,n++);
+     out[key]=delta[key].map((row,i)=>{
+       if(!Array.isArray(row)||row[0]>=0)return row;
+       const id=-row[0],base=prev.get(id);
+       const copy=[0,ids.get(id)-i,row[1]||0];
+       let k=2;
+       for(let j=1;j<base.length;j++)if(row[1]&(1<<j)){
+         const v=row[k++];
+         copy.push(Number.isSafeInteger(v)&&Number.isSafeInteger(base[j])&&j<=9?v-base[j]:[v]);
+       }
+       return copy;
+     });
+   }
+   return JSON.stringify(out);
+ }
  return p=>{
-   const reset=!p.ready||p.frame!==frame-1||frame%50===0;
+   const reset=!p.ready||p.frame!==frame-1||frame%(p.relative?300:50)===0;
    p.frame=frame;
    if(reset)return keyframe??=JSON.stringify({...packed,frame,reset:true,buildings,drops,bases});
+   if(p.relative)return compact??=compressRows();
    return patch??=JSON.stringify(delta);
  };
 }
@@ -338,7 +360,7 @@ function act(r,p,m){
  }
 }
 export function rooms(server,allowed,lookup,scoreRun,prefixFor=()=>'' ){
- const wss=new WebSocketServer({server,path:'/coop',maxPayload:4096,perMessageDeflate:{zlibDeflateOptions:{level:3}},verifyClient:i=>allowed(i.origin)});
+ const wss=new WebSocketServer({server,path:'/coop',maxPayload:4096,perMessageDeflate:{zlibDeflateOptions:{level:5}},verifyClient:i=>allowed(i.origin)});
  const rooms=new Map();
  const end=r=>{rooms.delete(r.code);for(const p of r.players){p.room=null;p.ws.close();}};
  function remove(p){
@@ -379,7 +401,7 @@ export function rooms(server,allowed,lookup,scoreRun,prefixFor=()=>'' ){
          }
          const old=seat.ws;
          p=ws.player=seat;
-         Object.assign(p,{ws,away:0,alive:true,ready:false,frame:-1,landRev:-1,inflight:[],seq:0,held:0,last:0,count:0});
+         Object.assign(p,{relative:m.relative===true,ws,away:0,alive:true,ready:false,frame:-1,landRev:-1,inflight:[],seq:0,held:0,last:0,count:0});
          p.keys.clear();room.dirty=true;
          if(old.readyState===1)old.close(4002);
          send(p,{self:p.name,host:!p.index,resumed:true});
@@ -394,7 +416,7 @@ export function rooms(server,allowed,lookup,scoreRun,prefixFor=()=>'' ){
        if(!room||room.game||room.players.length>=4||user&&room.players.some(v=>v.name===user.name))return send(p,{bye:'코드, 정원, 중복 접속 또는 진행 여부를 확인하세요.'});
        p.spec={evolved:m.evolved===true};
        for(const k of ['weapon','job','badge','trait'])if(typeof m[k]==='string'&&Object.hasOwn(upgrades[k],m[k]))p.spec[k]=m[k];
-       p.canResume=m.canResume===true;p.compact=m.compact===1;p.stream=p.compact&&m.stream===2;p.logged=!!user;p.clears=Number.isSafeInteger(m.clears)?Math.max(0,Math.min(m.clears,999)):0;
+       p.relative=m.relative===true;p.canResume=m.canResume===true;p.compact=m.compact===1;p.stream=p.compact&&m.stream===2;p.logged=!!user;p.clears=Number.isSafeInteger(m.clears)?Math.max(0,Math.min(m.clears,999)):0;
        const leader=room.players[0]||m;
        if(!leader.beginner&&(leader.superHard||leader.ultra)&&p.clears<3){
          if(!room.players.length)rooms.delete(code);
@@ -479,7 +501,7 @@ export function rooms(server,allowed,lookup,scoreRun,prefixFor=()=>'' ){
        if(waiting!==r.waiting){r.waiting=waiting;r.dirty=true;}
        if(!waiting)stepRoom(r);
        const done=r.game.state.status!=='playing';
-       if(done||ticks%3===0){
+       if(done||ticks%(r.players.every(p=>p.relative)?4:3)===0){
          r.common=r.world=null;
          for(const p of r.players){
            if(p.stream&&(r.paused||r.waiting)&&!r.dirty&&p.ready&&ticks%30!==0)continue;
