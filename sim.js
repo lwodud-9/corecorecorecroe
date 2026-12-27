@@ -533,6 +533,11 @@ export class Battle {
     if(h.role==='drifter')stats.speed*=1.08;
     if(m.amberSlug&&!m.steelEdge&&!m.furnaceJet)stats.rate*=.75;
     if(m.steelEdge){stats.rate*=.5*(1+.25*(m.edgeGrip||0));stats.range=.6*Math.min(118,54+stats.range*.16)+16*(m.edgeReach||0);stats.speed*=1+.12*(m.edgeBoot||0);}
+    if(this.state.rules.practice&&this.tune40){
+      const p=this.tune40;
+      for(const key of ['speed','range','rate','velocity'])if(p[key]!=null)stats[key]=p[key];
+      if(p.damage!=null)stats.damage=p.damage/stats.boost;
+    }
     return stats;
   }
   reach(b){
@@ -662,7 +667,7 @@ export class Battle {
     h.recovery=h.hp===h.maxHp?0:Math.max(0,total-gain);
   }
   hurtHero(h,royal=false){
-    if(this.state.rules.practice)return false;
+    if(this.state.rules.practice&&!this.tune40?.vulnerable)return false;
     const s=this.state;
     if(h.hp<=0||h.safe>s.time)return false;
     const owner=h===s.hero?s.items:this.teamGear?.(h);
@@ -672,6 +677,10 @@ export class Battle {
     h.hp=Math.max(0,h.hp-loss+shield);
     h.hitAt=s.time;if(!h.hp){h.recovery=0;h.diedAt=s.time;}
     h.safe=s.time+.5;
+    if(s.rules.practice&&!h.hp){
+      h.hp=h.maxHp;h.safe=s.time+2;delete h.diedAt;
+      this.floatText(h,'훈련 복귀 · 2초 무적','#7bfad7');
+    }
     this.floatText(h,loss===40?'−2칸':loss===20?'−1칸':'−½칸',shield?'#73eaff':'#ff827e');
     return true;
   }
@@ -1278,7 +1287,7 @@ export class Battle {
     const hero=s.hero,core=s.buildings.find(u=>u.type==='core');
     this.moveHero(dt,keys);
     for(const u of [hero,...s.buildings,...s.friends,...s.enemies])u.cool-=dt;
-    if(hero.hp>0&&core&&distance(core,hero)<105)this.healHero(hero,(s.rules.trial?4:2)*(1+(s.items.heartwood||0))*dt);
+    if(!(s.rules.practice&&this.tune40?.hold)&&hero.hp>0&&core&&distance(core,hero)<105)this.healHero(hero,(s.rules.trial?4:2)*(1+(s.items.heartwood||0))*dt);
     assistWing(this);
     if(hero.hp>0)this.fireHero(keys,dt);this.teamTick?.(dt,core);
     advance(this,dt);enemyFire(this,dt);

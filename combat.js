@@ -825,7 +825,7 @@ function strike37(b,u,w){
 
 function archiveCast34(u,t){
  const late=u.stage===2;
- const script=late?['rush','rush','rush','tomb','fan','fault','pool']:['fan','tomb','fault','pool','fan','fault'];
+ const script=late?['rush','rush','rush','graves40','fan','fault','pool','tomb']:['fan','tomb','fault','pool','fan','fault'];
  const k=script[u.cycle++%script.length],time=k==='rush'?.56:late?.91:1.18;
  const w=u.wind={type:k,archive:true,time,left:time,len:k==='rush'?265:520,x:t.x,y:t.y};
  if(k==='tomb'){
@@ -839,6 +839,10 @@ function archiveHit34(b,u,w){
  const s=b.state,late=u.stage===2;
  if(w.type==='rush'){
    u.dash=w.len/350;u.cool=.08;return;
+ }
+ if(w.type==='graves40'){
+   u.graves40={start:Math.round(s.time*1000),next:0,tiles:[]};
+   u.cool=5.25;return;
  }
  if(w.type==='fault'){
    u.sweep=late?3.18:2.30;u.pulseAt=s.time;u.cool=u.sweep+.49;return;
@@ -1079,10 +1083,37 @@ function castHostile(b,u,target,dt){
  u.wind={type,left:time,time,len:type==='dash'?152:type==='beam'?255:170};
  return true;
 }
+function graveWave40(b,u){
+ const s=b.state,g=u.graves40,ms=Math.round(s.time*1000)-g.start;
+ if(u.stage!==2||ms>5100){delete u.graves40;return}
+ if(g.next<14&&ms>=g.next*290){
+   const targets=s.arena?enemyTargets(s,u):[s.hero,...(s.others||[])];
+   const h=b.nearest(u,targets.filter(v=>v.hp>0),Infinity);
+   const i=g.next++;
+   if(h){
+     const dir=(i*3+Math.floor(i/4))%8;
+     g.tiles.push([Math.round(h.x),Math.round(h.y),dir,ms]);
+   }
+ }
+ // Store only active telegraphs and brief impact frames in the normal boss snapshot.
+ for(const tile of g.tiles){
+   const [x,y,d,at]=tile;
+   if(ms-at<830||tile[4])continue;
+   tile[4]=1;
+   const a=d*Math.PI/4,dx=Math.cos(a),dy=Math.sin(a);
+   for(const v of enemyTargets(s,u)){
+     const rx=v.x-x,ry=v.y-y;
+     if(v.hp>0&&Math.abs(rx*dx+ry*dy)<=94&&Math.abs(ry*dx-rx*dy)<=18)
+       b.damage(u,v,u.power*1.08,false,'impact');
+   }
+ }
+ while(g.tiles.length&&ms-g.tiles[0][3]>=1140)g.tiles.shift();
+}
 export function enemyFire(b,dt){
  const s=b.state;
  for(const group of [s.bases,s.enemies])for(const u of group){
    if(u.hp<=0||u.boss!=="static34")continue;
+   if(u.graves40)graveWave40(b,u);
    if(u.fall34?.end<=s.time)delete u.fall34;
    const z=u.zone34;if(!z)continue;
    if(s.time>=z.end){delete u.zone34;continue;}

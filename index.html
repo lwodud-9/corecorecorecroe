@@ -631,6 +631,12 @@ aside section[hidden]{display:none!important}
 #desk{width:min(730px,94vw);max-height:88dvh;overflow:auto;background:#101d29;border:2px solid #476175;padding:0;color:#ede7d3}
 body #desk header{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:2;background:#172c39;padding:10px 14px;height:auto}
 #desk h2{font-size:18px;margin:0;color:#a7ffe4}
+#deskBody .tune40{padding:10px;border:1px solid #477376;background:#101c27;margin:8px 0}
+.tune40 summary{cursor:pointer;color:#8af0d1;font-weight:bold}
+.tune40 .grid40{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:4px 12px}
+.tune40 .row40{display:grid;grid-template-columns:70px minmax(45px,1fr) 76px;align-items:center;font-size:13px}
+#deskBody .row40 input{min-width:0;width:100%;margin:0;padding:6px 2px;accent-color:#74ebcf}
+.row40 input[type=number]{background:#162e3c;border:1px solid #537084;color:#ffdb8c}
 #deskBody{padding:14px;line-height:1.55}
 #deskBody :is(select,button,input){max-width:100%;margin:3px;padding:9px;font:inherit}
 #deskBody [aria-pressed=true]{border-color:#74ebcf;color:#74ebcf}
@@ -2814,7 +2820,7 @@ function strike37(b,u,w){
 
 function archiveCast34(u,t){
  const late=u.stage===2;
- const script=late?['rush','rush','rush','tomb','fan','fault','pool']:['fan','tomb','fault','pool','fan','fault'];
+ const script=late?['rush','rush','rush','graves40','fan','fault','pool','tomb']:['fan','tomb','fault','pool','fan','fault'];
  const k=script[u.cycle++%script.length],time=k==='rush'?.56:late?.91:1.18;
  const w=u.wind={type:k,archive:true,time,left:time,len:k==='rush'?265:520,x:t.x,y:t.y};
  if(k==='tomb'){
@@ -2828,6 +2834,10 @@ function archiveHit34(b,u,w){
  const s=b.state,late=u.stage===2;
  if(w.type==='rush'){
    u.dash=w.len/350;u.cool=.08;return;
+ }
+ if(w.type==='graves40'){
+   u.graves40={start:Math.round(s.time*1000),next:0,tiles:[]};
+   u.cool=5.25;return;
  }
  if(w.type==='fault'){
    u.sweep=late?3.18:2.30;u.pulseAt=s.time;u.cool=u.sweep+.49;return;
@@ -3068,10 +3078,37 @@ function castHostile(b,u,target,dt){
  u.wind={type,left:time,time,len:type==='dash'?152:type==='beam'?255:170};
  return true;
 }
+function graveWave40(b,u){
+ const s=b.state,g=u.graves40,ms=Math.round(s.time*1000)-g.start;
+ if(u.stage!==2||ms>5100){delete u.graves40;return}
+ if(g.next<14&&ms>=g.next*290){
+   const targets=s.arena?enemyTargets(s,u):[s.hero,...(s.others||[])];
+   const h=b.nearest(u,targets.filter(v=>v.hp>0),Infinity);
+   const i=g.next++;
+   if(h){
+     const dir=(i*3+Math.floor(i/4))%8;
+     g.tiles.push([Math.round(h.x),Math.round(h.y),dir,ms]);
+   }
+ }
+ // Store only active telegraphs and brief impact frames in the normal boss snapshot.
+ for(const tile of g.tiles){
+   const [x,y,d,at]=tile;
+   if(ms-at<830||tile[4])continue;
+   tile[4]=1;
+   const a=d*Math.PI/4,dx=Math.cos(a),dy=Math.sin(a);
+   for(const v of enemyTargets(s,u)){
+     const rx=v.x-x,ry=v.y-y;
+     if(v.hp>0&&Math.abs(rx*dx+ry*dy)<=94&&Math.abs(ry*dx-rx*dy)<=18)
+       b.damage(u,v,u.power*1.08,false,'impact');
+   }
+ }
+ while(g.tiles.length&&ms-g.tiles[0][3]>=1140)g.tiles.shift();
+}
 function enemyFire(b,dt){
  const s=b.state;
  for(const group of [s.bases,s.enemies])for(const u of group){
    if(u.hp<=0||u.boss!=="static34")continue;
+   if(u.graves40)graveWave40(b,u);
    if(u.fall34?.end<=s.time)delete u.fall34;
    const z=u.zone34;if(!z)continue;
    if(s.time>=z.end){delete u.zone34;continue;}
@@ -4070,6 +4107,11 @@ class Battle {
     if(h.role==='drifter')stats.speed*=1.08;
     if(m.amberSlug&&!m.steelEdge&&!m.furnaceJet)stats.rate*=.75;
     if(m.steelEdge){stats.rate*=.5*(1+.25*(m.edgeGrip||0));stats.range=.6*Math.min(118,54+stats.range*.16)+16*(m.edgeReach||0);stats.speed*=1+.12*(m.edgeBoot||0);}
+    if(this.state.rules.practice&&this.tune40){
+      const p=this.tune40;
+      for(const key of ['speed','range','rate','velocity'])if(p[key]!=null)stats[key]=p[key];
+      if(p.damage!=null)stats.damage=p.damage/stats.boost;
+    }
     return stats;
   }
   reach(b){
@@ -4199,7 +4241,7 @@ class Battle {
     h.recovery=h.hp===h.maxHp?0:Math.max(0,total-gain);
   }
   hurtHero(h,royal=false){
-    if(this.state.rules.practice)return false;
+    if(this.state.rules.practice&&!this.tune40?.vulnerable)return false;
     const s=this.state;
     if(h.hp<=0||h.safe>s.time)return false;
     const owner=h===s.hero?s.items:this.teamGear?.(h);
@@ -4209,6 +4251,10 @@ class Battle {
     h.hp=Math.max(0,h.hp-loss+shield);
     h.hitAt=s.time;if(!h.hp){h.recovery=0;h.diedAt=s.time;}
     h.safe=s.time+.5;
+    if(s.rules.practice&&!h.hp){
+      h.hp=h.maxHp;h.safe=s.time+2;delete h.diedAt;
+      this.floatText(h,'훈련 복귀 · 2초 무적','#7bfad7');
+    }
     this.floatText(h,loss===40?'−2칸':loss===20?'−1칸':'−½칸',shield?'#73eaff':'#ff827e');
     return true;
   }
@@ -4815,7 +4861,7 @@ class Battle {
     const hero=s.hero,core=s.buildings.find(u=>u.type==='core');
     this.moveHero(dt,keys);
     for(const u of [hero,...s.buildings,...s.friends,...s.enemies])u.cool-=dt;
-    if(hero.hp>0&&core&&distance(core,hero)<105)this.healHero(hero,(s.rules.trial?4:2)*(1+(s.items.heartwood||0))*dt);
+    if(!(s.rules.practice&&this.tune40?.hold)&&hero.hp>0&&core&&distance(core,hero)<105)this.healHero(hero,(s.rules.trial?4:2)*(1+(s.items.heartwood||0))*dt);
     assistWing(this);
     if(hero.hp>0)this.fireHero(keys,dt);this.teamTick?.(dt,core);
     advance(this,dt);enemyFire(this,dt);
@@ -5686,6 +5732,33 @@ function blood37(g,x,y,a,len,r,t,bw){
  }
  g.restore();
 }
+function drawGraves40(g,w,time){
+ for(const [x,y,d,at,hit] of w.tiles){
+   const age=time*1000-w.start-at,a=d*Math.PI/4;
+   if(age<0||age>=1140)continue;
+   g.save();g.translate(x,y);g.rotate(a);
+   if(!hit){
+     const hot=age>570;
+     block(g,hot?'#ff35504d':'#ba9cff32',-94,-18,188,36);
+     for(const sign of [-1,1])block(g,hot?'#ffbd9d':'#c5aaff',-94,sign*17-1,188,2);
+     for(let j=-76;j<94;j+=24)for(let k=0;k<4;k++)
+       block(g,'#ffefd4',j-k*3,-k*3,3,6*k+2);
+     block(g,'#fff',-94,14,Math.round(188*Math.min(1,age/830)),2);
+     g.translate(-89,0);g.rotate(-a);
+     const lift=Math.min(1,age/240);
+     g.scale(1,lift);block(g,'#161427',-15,-54,30,55);block(g,'#161427',-10,-59,20,5);
+     block(g,'#d7ceee',-12,-51,24,49);block(g,'#9084ab',-9,-55,18,52);
+     block(g,'#211d32',-2,-45,4,25);block(g,'#211d32',-7,-39,14,4);
+     block(g,hot?'#ff234c':'#fff',-16,-17,32,3);
+   }else{
+     g.globalAlpha=Math.max(.15,1-(age-830)/310);
+     block(g,'#fff',-94,-18,188,36);block(g,'#19152b',-91,-15,182,30);
+     for(let i=0;i<12;i++)block(g,i%3?'#b2a8c9':'#fdfcff',-90+i*15,-12+i%3*2,13,22);
+     for(let i=-5;i<=5;i++)block(g,'#e3deff',i*17,(i%2?1:-1)*(18+Math.max(0,age-830)*.1),5,5);
+   }
+   g.restore();
+ }
+}
 function omen37(g,u,w,t,impact){
  const {x,y,special:k}=w,ice=k==='rift',p=impact?1:1-w.left/w.time;
  const col=ice?'#99faff':k==='dawnfall'?'#ffed94':'#ff8a52';
@@ -5980,6 +6053,7 @@ function draw(ctx,mini,terrain,battle,cam,ui){
     for(const r of [p.r,p.r*Math.max(.01,Math.min(1,p.at-s.time))]){ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.stroke();}
   }
   for(const u of [...s.enemies,...s.bases]){
+    if(u.graves40)drawGraves40(ctx,u.graves40,s.time);
     if(u.scar37?.end>s.time)omen37(ctx,u,u.scar37,s.time,true);
     if(u.wind?.special){omen37(ctx,u,u.wind,s.time,false);continue}
     if(u.boss==='static34'){
@@ -5989,7 +6063,7 @@ function draw(ctx,mini,terrain,battle,cam,ui){
       if(w?.archive){
         const k=w.type,t=1-w.left/w.time;
         ctx.font='bold 14px sans-serif';ctx.fillStyle='#fff';ctx.textAlign='center';
-        ctx.fillText(({fault:'오류 혈사포',rush:'연속 돌진',tomb:'비석 붕괴',fan:'지연 깃털',pool:'버그 웅덩이'})[k],u.x,u.y-64);
+        ctx.fillText(({graves40:'추적 비석 · 매장 행렬',fault:'오류 혈사포',rush:'연속 돌진',tomb:'비석 붕괴',fan:'지연 깃털',pool:'버그 웅덩이'})[k],u.x,u.y-64);
         if(k==='tomb'||k==='rush'||k==='fault'){
           const [x,y,a,d,r]=k==='tomb'?[w.x,w.y,w.a,200,21]:[u.x,u.y,u.aim,w.len,23];
           const ex=x+d*Math.cos(a),ey=y+d*Math.sin(a);
@@ -9434,6 +9508,49 @@ function rememberRun(s){
  for(const id in s.items)if(allGear[id])journal[id]=true;
  for(const group of [s.enemies,s.bases])for(const u of group)journal['@'+(u.boss||u.type)]=true;
 }
+function practicePanel40(d,b){
+ const s=b.state,h=s.hero,box=deskNode(d,'details'),st=b.stats();
+ box.className='tune40';deskNode(box,'summary','개척자 능력치 조절 · '+(b.tune40?.vulnerable?'피격 ON':'무적'));
+ deskNode(box,'p','변경한 항목만 고정됩니다. 하트는 0.5칸 단위로 조절하며 변경 시 본진 자동 회복이 멈춥니다.');
+ const grid=deskNode(box,'div');grid.className='grid40';
+ const fields={},changes={};
+ for(const [key,label,value,min,max,step] of [
+   ['damage','피해',st.damage*st.boost,1,10000,.1],['rate','연사/초',st.rate,.1,30,.01],
+   ['velocity','탄속',st.velocity,10,2500,1],['speed','이속',st.speed,10,600,1],
+   ['range','사거리',st.range,20,2000,1],['maxHp','최대 하트',h.maxHp/20,.5,12,.5],['hp','현재 하트',h.hp/20,.5,12,.5]
+ ]){
+   const row=deskNode(grid,'div');row.className='row40';deskNode(row,'span',label);
+   const slider=deskNode(row,'input'),num=fields[key]=deskNode(row,'input');
+   for(const input of [slider,num]){
+     Object.assign(input,{type:input===slider?'range':'number',min,max,step,value:+value.toFixed(2)});
+     input.setAttribute('aria-label',label+(input===slider?' 슬라이더':' 입력'));
+   }
+   const change=()=>{if(num.value==='')return;slider.value=num.value;changes[key]=+slider.value;};
+   slider.oninput=()=>{num.value=slider.value;change()};
+   num.oninput=change;num.onchange=()=>{if(num.value==='')delete changes[key];num.value=slider.value};
+ }
+ const label=deskNode(box,'label'),hurt=deskNode(label,'input');
+ hurt.type='checkbox';hurt.checked=!!b.tune40?.vulnerable;label.append(' 피격 허용 · 쓰러지면 자동 회복');
+ const buttons=deskNode(box,'div');
+ deskNode(buttons,'button','적용',()=>{
+   if(b!==battle||!s.rules.practice)return;
+   const p=b.tune40??={};p.vulnerable=hurt.checked;
+   if('maxHp' in changes||'hp' in changes){
+     b.hpBase40??={maxHp:h.maxHp,machine:h.machine||0};
+     if('maxHp' in changes)h.maxHp=changes.maxHp*20;
+     h.hp=Math.min(h.maxHp,(changes.hp??h.maxHp/20)*20);
+     h.machine=Math.min(h.machine||0,240-h.maxHp);h.recovery=0;p.hold=true;
+     delete changes.hp;delete changes.maxHp;
+   }
+   Object.assign(p,changes);h.cool=0;
+   $('desk').close();update();notify('훈련 능력치 적용 · '+(p.vulnerable?'피격 허용':'무적'));
+ });
+ deskNode(buttons,'button','기본값 복원',()=>{
+   if(b.hpBase40)Object.assign(h,b.hpBase40);
+   delete b.hpBase40;delete b.tune40;h.hp=h.maxHp;h.cool=0;h.recovery=0;
+   $('desk').close();update();notify('기본 능력치 복원 · 무적');
+ });
+}
 function deskNode(parent,tag,label,action){
  const el=document.createElement(tag);if(label)el.textContent=label;
  if(action)el.onclick=action;parent.append(el);return el;
@@ -9493,13 +9610,14 @@ $('labControl').onclick=()=>{
  if(!active||online||!battle.state.rules.lab)return;
  const practice=battle.state.rules.practice;
  if(!practice&&(!account?.admin||account.expired))return;
- keys.clear();const d=openDesk(practice?'훈련장 · 무적 연습':'실험실 · 저장과 보상 없음');
+ keys.clear();const d=openDesk(practice?'훈련장 · '+(battle.tune40?.vulnerable?'피격 연습':'무적 연습'):'실험실 · 저장과 보상 없음');
  if(practice){
    deskNode(d,'p','소환 가능한 보스 '+Object.keys(monarchs).filter(k=>trainingBook32()['@'+k]).length+'종 · 훈련 기록과 보상은 저장되지 않습니다.');
+   practicePanel40(d,battle);
    deskNode(d,'button','훈련 모듈 비우기',()=>{
      const s=battle.state;battle.clearPractice();s.items={};s.rewards=[];battle.shots=[];
      for(const k of ['focus','pendingFocus','curse','lastRift','pool32','cursor','heartBonus'])delete s.hero[k];
-     s.hero.hp=s.hero.maxHp=100;$('desk').close();notify('훈련 장비 초기화');
+     s.hero.hp=s.hero.maxHp=100;delete battle.hpBase40;if(battle.tune40)delete battle.tune40.hold;$('desk').close();notify('훈련 장비 초기화');
    });
    deskNode(d,'button','훈련 표적 설치',()=>{
      const s=battle.state;
