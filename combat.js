@@ -437,10 +437,15 @@ export function localTargets(list,radius,queries){
 export function advance(b,dt,extra=false){
  const owner=b.state.hero,r=owner.lastRift;
  if(r){
-   if(!b.state.items.riftMaker||!Number.isFinite(r.ticks)||b.state.time-r.born>=1.5)delete owner.lastRift;
+   if(!b.state.items.riftMaker||!Number.isFinite(r.ticks)||b.state.time-r.born>=2)delete owner.lastRift;
    else if(owner.hp>0&&r.ticks<4&&b.state.time>=r.born+.35*r.ticks){
      r.ticks++;let hits=0;
      for(const t of b.state.enemies)if(t.hp>0&&dist(t,r)<=44){
+       if(r.ticks===1&&!t.boss&&!t.part&&!t.royal&&t.id>0&&!(t.voidAt45>b.state.time)){
+         const loss=Math.min(t.hp*.1,Math.max(0,t.hp-healthFloor(t,b.state.time)));
+         t.voidAt45=b.state.time+2;t.hp-=loss;b.credit(owner,loss);
+         if(loss>0)b.floatText(t,+loss.toFixed(1),'#bf87ff');
+       }
        b.damage(owner,t,7,true,'rift');if(++hits===6)break;
      }
    }
@@ -470,13 +475,22 @@ export function advance(b,dt,extra=false){
  const s=b.state,m=s.items,h=s.hero,targets=s.enemies.concat(s.bases),stats=b.stats(),speed=stats.velocity,stBoost=stats.boost;
  const candidates=localTargets(targets,64,b.shots.length);
  if(!extra)for(const t of targets){
-   if(t.burn>0||t.acid>0){
-     const both=t.burn>0&&t.acid>0;
-     const before=t.hp,floor=healthFloor(t,s.time);
-     t.hp-=(t.id===-2?1-b.shield():1)*dt*((t.burn>0?6*(m.ember||1):0)+(t.acid>0?4*(m.toxin||1):0))*(both?2:1);
-     if(floor)t.hp=Math.max(t.hp,floor);
-     b.credit({owner:t.dotOwner},Math.min(before,before-t.hp));
-     t.burn=(t.burn||0)-dt;t.acid=(t.acid||0)-dt;
+   if(t.burn>0||t.acid>0||t.shock45>0){
+     const mult=(t.burn>0&&t.acid>0?2:1)*(t.id===-2?1-b.shield():1);
+     const tick=(key,dps,color,offset,who)=>{
+       if(!(t[key]>0))return;
+       const life=t[key],end=Math.max(0,life-dt),floor=healthFloor(t,s.time);
+       const loss=Math.max(0,Math.min(t.hp-floor,dps*(life-end)));
+       t.hp-=loss;t[key]=end;b.credit({owner:who},loss);
+       const id=key+'Sum45';t[id]=(t[id]||0)+loss;
+       if(end<1e-6||t.hp<=0||t[id]>=dps*.5-1e-6&&dps>0){
+         if(t[id]>=.05&&b.effects.length<(s.rules.coop?45:100))b.floatText({x:t.x+offset,y:t.y-10},+t[id].toFixed(1),color);
+         t[id]=0;
+       }
+     };
+     tick('burn',6*(m.ember||1)*mult,'#ff7840',-15,t.dotOwner);
+     tick('acid',4*(m.toxin||1)*mult,'#a6fa46',15,t.dotOwner);
+     tick('shock45',4,'#ffe24c',0,t.sparkOwner45);
    }
    ageEffects(t,dt);
  }
@@ -1304,7 +1318,7 @@ export function enemyFire(b,dt){
    }
    if(v){
      const before=v.hitAt;b.damage(p,v,p.power,false,'impact');
-     if(v.type==='hero'&&v.hitAt!==before&&!s.rules.trial&&b.random()<.005)v.scare=s.time;
+
      p.left=0;
    }
  }

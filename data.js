@@ -50,7 +50,7 @@ export const modules = {
   frost:{tier:'B',name:'빙결 회로',desc:'2초간 둔화. 일반 적 40%, 중간 보스 20%, 30차·최종 보스 10%.'},
   echo:{tier:'A',name:'쌍둥이 별',desc:'개척자가 사격할 때마다 좌우로 탄환 두 개를 추가합니다.'},
   split:{tier:'B',name:'분열 회로',desc:'적중한 적 주변의 다른 적에게 분열탄을 보내 원래 피해의 55%를 줍니다.',combo:'초전도체와 함께 사용하면 분열탄이 세 번째 적에게 전기를 전달합니다.'},
-  chain:{tier:'B',name:'초전도체',desc:'적중한 적 주변의 다른 적 하나에게 원래 피해의 40%를 전기로 전달합니다.',combo:'분열 회로와 함께 사용하면 분열탄에서 이어진 전기가 세 번째 적에게 원래 피해의 25%를 줍니다.'},
+  chain:{tier:'B',name:'초전도체',desc:'적중한 적 주변의 다른 적 하나에게 원래 피해의 40%를 전기로 전달 · 감전 1.5초간 초당 4 피해.',combo:'분열 회로와 함께 사용하면 분열탄에서 이어진 전기가 세 번째 적에게 원래 피해의 25%를 줍니다.'},
   twin:{tier:'A',name:'복제 모듈',desc:'병영에서 보병 생산을 마칠 때 추가 광물 없이 보병 한 기가 더 나옵니다.'},
   alloy:{tier:'A',name:'생체 합금',desc:'손상된 모든 아군 건물이 매초 내구도 3을 회복합니다. 전투 중에도 작동합니다.'}
 };
@@ -429,7 +429,7 @@ for(const [i,[id,tier,name,desc,icon]] of breachGear.entries()){
  modules[id]={tier,name,desc,abyss:i>=12};
 }
 export const abyssGear=breachGear.filter(([id])=>modules[id].abyss);
-export const signatures={amberSlug:{tier:'C',name:'중량탄',desc:'탄환 피해 +50% · 사격 속도 −25%',icon:'183c3c7e7e3c18'},riftMaker:{tier:'B',name:'균열 생성기',icon:'183c66db663c18',desc:'심연 개척자 전용 · 적중 지점 44px 이내 최대 6명에게 7 피해 × 4회 · 재사용 2.5초'}};
+export const signatures={amberSlug:{tier:'C',name:'중량탄',desc:'탄환 피해 +50% · 사격 속도 −25%',icon:'183c3c7e7e3c18'},riftMaker:{tier:'B',name:'균열 생성기',icon:'183c66db663c18',desc:'심연 개척자 전용 · 반경 44 내 최대 6명에게 7 피해 × 4회 · 일반 적 현재 체력 10% 추가 피해 · 재사용 2초'}};
 classes.pioneer=['심연 개척자',0,'균열 생성기 하나로 시작 · 적중 지점에 피해 균열 생성'];
 export function awardBreach(profile,s){
  if(s.status!=='won'||!(s.trueEnd||s.darkCleared)||s.dark!==10||s.rules.trial||profile.owned.includes('pioneer'))return false;

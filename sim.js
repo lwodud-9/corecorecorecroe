@@ -168,7 +168,7 @@ export class Battle {
       }
       for(let i=0;i<this.map.length;i++)if(!visited.has(i)&&[0,4,5].includes(this.map[i]))this.map[i]=2;
       this.specialist({role:options.role},s.items);
-      s.hero.skin=options.skin;s.hero.pet=options.pet;s.hero.winter=options.winter;s.hero.winter2=options.winter2;s.hero.gearBoost2=options.gearBoost2;s.hero.gearBoost=options.gearBoost;s.hero.petBoost=options.petBoost;
+      s.hero.training45=options.training45;s.hero.skin=options.skin;s.hero.pet=options.pet;s.hero.winter=options.winter;s.hero.winter2=options.winter2;s.hero.gearBoost2=options.gearBoost2;s.hero.gearBoost=options.gearBoost;s.hero.petBoost=options.petBoost;
       s.hero.iceOpen=!!options.iceOpen;s.hero.abyss=!!options.abyss;
       s.hero.role=options.role||'hero';
       if(!options.trial)for(const k of ['job','weapon','badge','trait','evolved'])s.hero[k]=options[k];
@@ -329,7 +329,7 @@ export class Battle {
     return '';
   }
   wallQuote(ids){
-    const walls=this.state.buildings.filter(u=>u.type==='wall'&&u.hp>0&&u.level<3&&ids.has(u.id));
+    const walls=this.state.buildings.filter(u=>u.type==='wall'&&u.hp>0&&u.level<5&&ids.has(u.id));
     const price={cost:0,wood:0,metal:0};
     for(const u of walls){
       const one=this.upgradePrice(u);
@@ -348,7 +348,7 @@ export class Battle {
   upgrade(b){
     if(this.state.throne?.troops!=null)return false;
     const price=this.upgradePrice(b),{cost,wood,metal}=price;
-    if(b.level>=3||!this.canPay(price))return false;
+    if(b.level>=(b.type==="wall"?5:3)||!this.canPay(price))return false;
     this.state.wood-=wood;this.state.metal-=metal;
     this.state.ore-=cost;this.state.metrics.spent+=cost;
     b.level++;
@@ -389,7 +389,8 @@ export class Battle {
       return '약제사 · 이동 가속 18초 + 연사 2배 15초';
     }
     if(kind==='알약'){
-      const h=s.hero,k=Math.floor(this.random()*14);
+      const h=s.hero,k=Math.floor(this.random()*15);
+      if(k===14){s.effectsUntil.mono=s.time+15;return '무채색 · 15초간 흑백 화면'}
       if(k===11){s.effectsUntil.pixel=s.time+15;return '화면 깨짐 · 15초';}
       if(k===12){s.effectsUntil.babel=s.time+15;return '바벨 · 언어 혼선 15초';}
       if(k===13){h.safe=Math.max(h.safe||0,s.time+3);return '위상 이동 · 3초 무적';}
@@ -518,7 +519,11 @@ export class Battle {
       const kit=winterKit[id];
       if(kit)for(const k in kit.mods)stats[k]*=1+kit.mods[k]*(power||100)/10000;
     }
-    if(!this.state.rules.trial)fieldStats(stats,h);
+    if(!this.state.rules.trial){
+      const v=h.training45;
+      if(v){stats.damage+=v[0]*.5;stats.rate*=1+v[1]*.025;stats.speed+=v[2]*3;stats.range+=v[3]*7;stats.velocity+=v[4]*8}
+      fieldStats(stats,h);
+    }
     const low=h.hp<=h.maxHp/2;
     stats.velocity*=1+(h.moving?.35*(m.fin34||0):0)+.15*(m.scope34||0)+.65*(m.zero34||0);
     stats.range+=(!h.moving?35*(m.coil34||0):0)+55*(m.scope34||0)+90*(m.zero34||0);
@@ -746,7 +751,7 @@ export class Battle {
       if(allied&&source.type==="hero"&&mods.steelEdge)power=Math.min(700,power);
       const dealt=Math.max(0,Math.min(b.hp-floor,power));b.hp-=dealt;
       if(allied&&dealt>0&&kind==='impact'&&source===this.state.hero&&mods.riftMaker&&!(source.riftReady>this.state.time)){
-        source.lastRift={x:b.x,y:b.y,born:this.state.time,ticks:0};source.riftReady=this.state.time+2.5;
+        source.lastRift={x:b.x,y:b.y,born:this.state.time,ticks:0};source.riftReady=this.state.time+2;
       }
       if(!allied&&b.hp<=0&&a.type==='cleaner'&&economyTarget(b)&&!b.looted){
         b.looted=true;
@@ -754,7 +759,8 @@ export class Battle {
         this.floatText(b,'약탈 · 자원 −1%','#ff8877');
       }
       if(allied)this.credit(source,dealt);
-      this.floatText(b,Math.ceil(dealt),allied?'#ffdf96':'#ff786c');
+      if(allied&&dealt>0&&kind==='arc'&&b.id>0){b.shock45=1.5;b.sparkOwner45=source.id}
+      this.floatText(b,Math.ceil(dealt),allied&&kind==='arc'?'#ffe24c':allied&&kind==='rift'?'#bf87ff':allied?'#ffdf96':'#ff786c');
       if(buildings[source.type]?.gun)source.damage+=dealt;
       this.effects.push({kind,x:a.x,y:a.y,tx:b.x,ty:b.y,life:.15});
     };
@@ -1612,7 +1618,7 @@ export class Battle {
   baseProduction(b,level){
     const m=this.state.items;
     if(b.type==='forge')return .48*level*(1+.5*(m.reactor||0));
-    const scale=[0,1,1.25,1.5][level];
+    const scale=(b.type==='mine'?[0,1,1.3,1.6]:[0,1,1.25,1.5])[level];
     if(b.type==='mill')return .65*scale*(1+.4*(m.timber||0));
     const vein=terrainAt(this.map,cell(b.x),cell(b.y))===tiles.ore;
     return (vein?1.1:.55)*scale*(1+.35*(m.drill||0));

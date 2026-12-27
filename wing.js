@@ -63,7 +63,7 @@ export function petDescription(p,h={}){
    '빠른 단일 표적 공격',more+' (주변 130)', '1.5초 냉각 · 일반 적 이속 −40%',
    '추가 피해 '+n(s.power*.45)+' · 3초 발화 (기본 6/초)',
    more+' · 연쇄 범위 130',more+' · 직선 관통 (130 이내)',more+' · 폭발 반경 68',
-   '단일 표적 낙뢰',more+' · 폭발 반경 95',more+' · 삼중 광선 (주변 130)'
+   '낙뢰 · 감전 1.5초간 초당 4 피해',more+' · 폭발 반경 95',more+' · 삼중 광선 (주변 130)'
  ][k];
  return p.skill.split(' · ')[0]+' | 피해 '+n(s.damage)+' · '+n(s.rate)+'초마다 · 사거리 '+s.range+' | '+effect;
 }
@@ -79,6 +79,7 @@ export function assistWing(b){
  hit(t,k===5||k===7?1.6:1);
  if(k===2)t.chill=1.5;
  if(k===3){t.dotOwner=h.id;t.burn=3;hit(t,.45)}
+ if(k===7&&t.id>0){t.shock45=1.5;t.sparkOwner45=h.id}
  if(k===7)b.effects.push({kind:'beam',x:t.x-24,y:t.y-320,tx:t.x,ty:t.y,color:p.color,r:6,life:.21});
  if(radius)b.effects.push({kind:'burst',x:t.x,y:t.y,color:p.color,r:radius,life:.25});
  let left=stats.extras;
@@ -232,11 +233,7 @@ export function atelier(p,op,now){
  }
  if(!['pet','gear'].includes(op.kind))return fail('종류 오류');
  const {kind,id}=op;
- if(op.action==='buyPack'){
-   const ids=shopPacks[kind],owned=p[kind==='pet'?'pets':'winterOwned']??=[];
-   if(ids.some(n=>owned.includes(n))||p.cores<15990)return fail('보유 중이거나 코어가 부족합니다.');
-   p.cores-=15990;owned.push(...ids);return {purchased:true};
- }
+ if(op.action==='buyPack')return fail('판매 종료');
  const entry=benchInfo(p,kind,id);
  if(op.action!=='strike'||!entry||entry.level>=4||entry.level!==op.level||p.cores<entry.cost)return fail('강화 조건을 확인하세요.');
  const power=entry.power+(op.perfect===true?25:20);
