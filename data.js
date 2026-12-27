@@ -591,6 +591,22 @@ winterMods.forEach(([id,tier,name,desc],i)=>{
  if(ice)desc='빙하 해금 · '+desc;
  arsenal[id]=expansion[id]=[tier,name,desc,icon];modules[id]={tier,name,desc,ice};
 });
+// Apply grades before generating the A-tier attack bonus description.
+for(const id of ['nova','sunwheel','haloShot','jadeBloom','polaris']){
+ modules[id].tier=arsenal[id][0]='B';
+}
+for(const [id,tier,name,desc,icon] of [
+ ['spear39','A','성벽 관통포','3회마다 전방으로 사거리 1.5배, 위력 380%의 관통 광선','0103070e1c3870'],
+ ['hunter39','A','매의 표식','4회마다 적을 추적하는 145% 탄 4발을 연속 발사','8142245a241818'],
+ ['drill39','A','심판의 말뚝','2회마다 위력 180% 관통탄 발사 · 보스에게 2배 피해','18183c7e18183c'],
+ ['twin39','A','쌍성 포신','매번 조준 방향 양옆에 위력 70%의 평행 관통탄 2발','6666ffff666624'],
+ ['needle39','B','길잡이 바늘','2회마다 적을 따라 휘어지는 130% 유도탄','0305192141817e'],
+ ['frost39','B','서리 올빼미','4회마다 적을 둔화하는 110% 유도탄 2발','81425a3c187e18'],
+ ['hound39','B','사냥개의 이빨','5회마다 적을 추적하며 관통하는 90% 탄 3발','8181c366242418']
+]){
+ arsenal[id]=expansion[id]=[tier,name,desc,icon];
+ modules[id]={tier,name,desc};
+}
 for(const [key,item] of Object.entries(modules))if(item.tier==='A'){
  item.desc+=' · 공격력 +2% (A 일반 모듈 합계 최대 8%)';
  if(arsenal[key])arsenal[key][2]=item.desc;

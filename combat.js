@@ -86,6 +86,13 @@ export function volley(b){
    b.shots.push({x:h.x,y:h.y,dx:Math.cos(angle),dy:Math.sin(angle),r:radius,color:crit?'#ffeb47':color,
      power:st.damage*mul*(m.amberSlug?1.5:1)*(crit?1+m.lucky:1),left:st.range,bounce:m.bounce||0,hits:[],travel:0,...opt});
  }
+ if(m.spear39&&n%3===0)ray(b,h,a,st.range*1.5,8,'#ffd569',st.damage*3.8*m.spear39);
+ if(m.hunter39&&n%4===0)for(let i=0;i<4;i++)shoot(a+(i%2?1:-1)*.13,1.45*m.hunter39,{hunt:true,delay:i*.095,color:'#ffbe49'});
+ if(m.drill39&&n%2===0)shoot(a,1.8*m.drill39,{r:7,pierce:5,drill39:true,color:'#ff834d'});
+ if(m.twin39)for(const d of [-9,9])shoot(a,.7*m.twin39,{x:h.x-d*Math.sin(a),y:h.y+d*Math.cos(a),pierce:1,color:'#ffdd84'});
+ if(m.needle39&&n%2===0)shoot(a,1.3*m.needle39,{hunt:true,color:'#87ffcf'});
+ if(m.frost39&&n%4===0)for(const d of [-1,1])shoot(a+d*.31,1.1*m.frost39,{hunt:true,slowHit:true,color:'#75eaff'});
+ if(m.hound39&&n%5===0)for(let i=-1;i<=1;i++)shoot(a+i*.4,.9*m.hound39,{hunt:true,pierce:2,color:'#d99aff'});
  const pair32=[-1,1],cold32={color:'#9bf6ff',slowHit:true};
  if(m.badTube&&n%3===0)shoot(a+(n%2?.27:-.27),.47);
  if(m.caseSnow&&n%5===0)shoot(a,.38,{crystal:true});
@@ -460,7 +467,7 @@ export function advance(b,dt,extra=false){
        const radius=p.r+(t.part?(t.side?21:35):10);
        if(t.hp<=0||Math.abs(t.x-x)>radius||dist(t,p)>radius||p.hits.includes(t.id))continue;
        if(p.warhead){p.dead=true;break;}
-       const power=p.power*(1+(p.travel<85?.45*(m.pin||0):0))*(1+(t.chill>0?.6*(m.icepick||0)*(m.frost?2:1):0))*(1+(p.travel>=(m.needle?60:120)?.8*(m.sniper||0):0))*
+       const power=p.power*(p.drill39&&t.boss?2:1)*(1+(p.travel<85?.45*(m.pin||0):0))*(1+(t.chill>0?.6*(m.icepick||0)*(m.frost?2:1):0))*(1+(p.travel>=(m.needle?60:120)?.8*(m.sniper||0):0))*
          (1+.3*(m.drillbit||0)*p.hits.length)*(1+(t.hp/t.maxHp<=.35?.8*(m.finish||0):0));
        const bonus=p.freeze?inflict(t,'freeze',.85,h):1;
        if(p.charm)inflict(t,'charm',2.4,h);
