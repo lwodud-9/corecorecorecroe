@@ -1490,7 +1490,7 @@ for(const [i,[id,tier,name,desc,icon]] of breachGear.entries()){
  modules[id]={tier,name,desc,abyss:i>=12};
 }
 const abyssGear=breachGear.filter(([id])=>modules[id].abyss);
-const signatures={amberSlug:{tier:'C',name:'중량탄',desc:'탄환 피해 +50% · 사격 속도 −25%',icon:'183c3c7e7e3c18'},riftMaker:{tier:'B',name:'균열 생성기',icon:'183c66db663c18',desc:'심연 개척자 전용 · 반경 44 내 최대 6명에게 7 피해 × 4회 · 일반 적 현재 체력 10% 추가 피해 · 재사용 2초'}};
+const signatures={spire47:{tier:'B',name:'빙하의 첨탑',icon:'18185a5a7eff7e',desc:'빙하 길잡이 전용 · 적중 0.22초 뒤 반경 60에 피해 36 · 일반 적 빙결 0.6초, 보스 피해 54 · 재사용 2.6초'},amberSlug:{tier:'C',name:'중량탄',desc:'탄환 피해 +50% · 사격 속도 −25%',icon:'183c3c7e7e3c18'},riftMaker:{tier:'B',name:'균열 생성기',icon:'183c66db663c18',desc:'심연 개척자 전용 · 반경 44 내 최대 6명에게 7 피해 × 4회 · 일반 적 현재 체력 10% 추가 피해 · 재사용 5초'}};
 classes.pioneer=['심연 개척자',0,'균열 생성기 하나로 시작 · 적중 지점에 피해 균열 생성'];
 function awardBreach(profile,s){
  if(s.status!=='won'||!(s.trueEnd||s.darkCleared)||s.dark!==10||s.rules.trial||profile.owned.includes('pioneer'))return false;
@@ -1602,7 +1602,7 @@ for(const [tree,entries] of Object.entries(focusTrees))for(const [id,[name,desc,
  signatures[id]={tier:'C',tree,name,desc:modules[tree].name+' 전용 · '+desc,icon};
 }
 
-classes.drifter=['빙하 길잡이',180,'이동속도 +8% · 4회 사격마다 서리 관통탄 한 쌍'];
+classes.drifter=['빙하 길잡이',180,'이동속도 +8% · B급 빙하의 첨탑으로 시작'];
 for(const [id,tier,name,desc,icon] of [
  ['iceFork','C','빙결 갈래','4회마다 감속 관통탄 두 발 · 서리와 결합 시 3회마다','8142241818183c'],
  ['dawnBell','B','새벽 종소리','6회마다 회전하는 십자 광선 · 빙결 갈래와 결합 시 대각선 추가','185a3cff3c5a18'],
@@ -2356,8 +2356,8 @@ function volley(b,contact=null,charge=0){
  if(m.jadeBloom&&n%5===0)for(let i=0;i<16;i++)shoot(a+i*tau/16,m.jadeBloom,{slowHit:true,bounce:2,color:'#83ffe0'});
  if(m.novaJaw&&n%3===0)for(const k of [-1,0,1])shoot(a+k*.17,1.7*m.novaJaw,{r:12,pierce:4,ignite:true,color:'#ff535e'});
 
- if((m.iceFork&&n%(m.frost?3:4)===0)||(h.role==='drifter'&&n%4===0))
-   for(const k of [-1,1])shoot(a+.24*k,.65*((m.iceFork||0)+Number(h.role==='drifter'&&n%4===0)),{slowHit:true,pierce:2,color:'#95faff'});
+ if(m.iceFork&&n%(m.frost?3:4)===0)
+   for(const k of [-1,1])shoot(a+.24*k,.65*m.iceFork,{slowHit:true,pierce:2,color:'#95faff'});
  if(m.dawnBell&&n%6===0)for(let i=0;i<8;i+=m.iceFork?1:2)ray(b,h,a+n*.09+i*tau/8,st.range,5,'#ffbb86',st.damage*m.dawnBell);
  if(m.auroraRing&&n%7===0)for(let i=0;i<10;i++)shoot(a+i*tau/10,1.35*m.auroraRing,{slowHit:true,bounce:m.dawnBell?2:0,color:'#66ffbc'});
  if(m.wickPin&&n%3===0)shoot(a,.85*m.wickPin,{ignite:true,slow:1.7,left:115,color:'#ffa053'});
@@ -2595,7 +2595,13 @@ function localTargets(list,radius,queries){
  return (p,reach)=>reach>radius||p.x<0||p.y<0?list:bins[(p.y>>7)*64+(p.x>>7)]||empty;
 }
 function advance(b,dt,extra=false){
- const owner=b.state.hero,r=owner.lastRift;
+ const owner=b.state.hero,r=owner.lastRift,ice=owner.spire47;
+ if(ice&&ice.at<=b.state.time){
+   delete owner.spire47;
+   if(owner.hp>0&&b.state.items.spire47)for(const u of b.state.enemies.concat(b.state.bases)){
+     if(u.hp>0&&dist(ice,u)<=60)b.damage(owner,u,36*inflict(u,'freeze',.6,owner),true,'iceHit47');
+   }
+ }
  if(r){
    if(!b.state.items.riftMaker||!Number.isFinite(r.ticks)||b.state.time-r.born>=2)delete owner.lastRift;
    else if(owner.hp>0&&r.ticks<4&&b.state.time>=r.born+.35*r.ticks){
@@ -2603,7 +2609,7 @@ function advance(b,dt,extra=false){
      for(const t of b.state.enemies)if(t.hp>0&&dist(t,r)<=44){
        if(r.ticks===1&&!t.boss&&!t.part&&!t.royal&&t.id>0&&!(t.voidAt45>b.state.time)){
          const loss=Math.min(t.hp*.1,Math.max(0,t.hp-healthFloor(t,b.state.time)));
-         t.voidAt45=b.state.time+2;t.hp-=loss;b.credit(owner,loss);
+         t.voidAt45=b.state.time+5;t.hp-=loss;b.credit(owner,loss);
          if(loss>0)b.floatText(t,+loss.toFixed(1),'#bf87ff');
        }
        b.damage(owner,t,7,true,'rift');if(++hits===6)break;
@@ -3983,6 +3989,7 @@ class Battle {
     const s=this.state;
     s.rules??=options;
     // Legacy runs retain their already acquired lance and class skill.
+    if(saved&&!s.rules.trial&&!s.hero.focus&&s.hero.role==='drifter')s.items.spire47=1;
     if(saved&&!s.hero.focus&&s.hero.role==='pioneer'&&!s.items.riftMaker)s.items.riftMaker=1;
     if(s.rules.beginner||s.rules.trial){s.rules.ultra=false;s.rules.superHard=false;}
     else if(s.rules.ultra)s.rules.superHard=false;
@@ -4114,7 +4121,7 @@ class Battle {
     if(typeof id==='string')this.takeItem({id,reason:'전용무기'});
   }
   specialist(h,items){
-    const gift={pioneer:'riftMaker',weaver:'loom',reaper:'sickle',oracle:'relay',pyro:'fuse',nomad:'orbit',wardenX:'duet'}[h.role];
+    const gift={drifter:'spire47',pioneer:'riftMaker',weaver:'loom',reaper:'sickle',oracle:'relay',pyro:'fuse',nomad:'orbit',wardenX:'duet'}[h.role];
     if(gift)items[gift]=1;
   }
   floatText(unit,label,color='#fff4bd'){
@@ -4647,8 +4654,13 @@ class Battle {
       const floor=healthFloor(b,this.state.time);
       if(allied&&source.type==="hero"&&mods.steelEdge)power=Math.min(700,power);
       const dealt=Math.max(0,Math.min(b.hp-floor,power));b.hp-=dealt;
+      if(allied&&dealt>0&&kind==='impact'&&source===this.state.hero&&mods.spire47&&!(source.iceReady47>this.state.time)){
+        source.iceReady47=this.state.time+2.6;
+        source.spire47={x:b.x,y:b.y,at:this.state.time+.22};
+        this.effects.push({kind:'ice47',x:b.x,y:b.y,life:1.12});
+      }
       if(allied&&dealt>0&&kind==='impact'&&source===this.state.hero&&mods.riftMaker&&!(source.riftReady>this.state.time)){
-        source.lastRift={x:b.x,y:b.y,born:this.state.time,ticks:0};source.riftReady=this.state.time+2;
+        source.lastRift={x:b.x,y:b.y,born:this.state.time,ticks:0};source.riftReady=this.state.time+5;
       }
       if(!allied&&b.hp<=0&&a.type==='cleaner'&&economyTarget(b)&&!b.looted){
         b.looted=true;
@@ -4657,11 +4669,11 @@ class Battle {
       }
       if(allied)this.credit(source,dealt);
       if(allied&&dealt>0&&kind==='arc'&&b.id>0){b.shock45=1.5;b.sparkOwner45=source.id}
-      this.floatText(b,Math.ceil(dealt),allied&&kind==='arc'?'#ffe24c':allied&&kind==='rift'?'#bf87ff':allied?'#ffdf96':'#ff786c');
+      this.floatText(b,Math.ceil(dealt),kind==='iceHit47'?'#84efff':allied&&kind==='arc'?'#ffe24c':allied&&kind==='rift'?'#bf87ff':allied?'#ffdf96':'#ff786c');
       if(buildings[source.type]?.gun)source.damage+=dealt;
-      this.effects.push({kind,x:a.x,y:a.y,tx:b.x,ty:b.y,life:.15});
+      this.effects.push({kind:kind==='iceHit47'?'impact':kind,x:a.x,y:a.y,tx:b.x,ty:b.y,life:.15});
     };
-    strike(source,target,damage,impact);if(impact==="rift")return;
+    strike(source,target,damage,impact);if(impact==="rift"||impact==="iceHit47")return;
     if(!allied)return;
     if(mods.frost)inflict(target,'chill',2*mods.frost,source);
     const items=this.state.items;
@@ -6095,7 +6107,7 @@ for(const [id,name,desc] of [
  ['builder','Engineer','Turrets fire 25% faster and heal 2 HP/s'],
  ['captain','Commander','Guard and soldier at HQ · training +50%'],
  ['pioneer','Abyss Pioneer','Rift generator · hits open damaging rifts'],
- ['drifter','Ice Guide','Speed +8% · twin frost shots every 4 shots']
+ ['drifter','Ice Guide','Speed +8% · Glacial Spire']
 ]){
  terms41[classes[id][0]]=name;
  terms41[classes[id][2]]=desc;
@@ -6315,6 +6327,30 @@ function beamArt42(g,h,t){
    if(!ring){block(g,'#fff8d4',len-4,-5,8,10);block(g,'#fff',len-1,-10,3,20)}
    g.restore();
  }
+}
+function spireArt47(g,e){
+ const a=1.12-e.life,q=clamp((a-.22)/.13,0,1),fall=clamp((a-.72)/.4,0,1);
+ g.save();g.translate(Math.round(e.x),Math.round(e.y));g.globalAlpha=1-fall;
+ const box=(x,y,w,h,c)=>block(g,c,Math.round(x),Math.round(y),Math.ceil(w),Math.ceil(h));
+ for(let i=0;i<60;i++){
+   const t=i*Math.PI/30,r=60*(1-.1*(1-q));
+   box(Math.cos(t)*r,Math.sin(t)*r,3,2,i%5?'#49c5fe99':'#e4ffff');
+   if(i%10===0)for(let j=1;j<13;j++)box(Math.cos(t)*j*4+Math.sin(j*2)*2,Math.sin(t)*j*4,4,3,'#75e5ff99');
+ }
+ for(const [x,y,h,w] of [[-19,-7,42,8],[19,-5,50,9],[-31,6,25,6],[30,9,23,6],[0,7,78,14]]){
+   const height=Math.floor(h*q*(1-fall));
+   for(let j=0;j<height;j+=2){
+     const z=x+j*x*.017,b=Math.max(1,Math.round(w*Math.min(1,(height-j)/(w*2.3))));
+     box(z-b-1,y-j,2*b+2,2,'#17437d');box(z-b,y-j,b,2,'#5ad9ff');
+     box(z,y-j,b,2,'#278ad8');box(z-b,y-j,2,2,'#edffff');
+     if(j>height-w*2)box(z,y-j,b,2,'#acf5ff');
+   }
+ }
+ if(q>0)for(let j=0;j<24;j++){
+   const t=j*2.4,f=clamp((a-.22)*1.8,0,1);
+   if(f<1)box(Math.cos(t)*60*f,Math.sin(t)*34*f-(35+j%5*8)*4*f*(1-f),2+j%3,5,j%2?'#cbffff':'#47caff');
+ }
+ g.restore();
 }
 function wingArt46(g,e){
  const p=flock[e.r];if(!p)return;
@@ -6829,6 +6865,7 @@ function draw(ctx,mini,terrain,battle,cam,ui){
   }
   if(s.items.satellite)orb(s.hero.x+23*Math.cos(s.time*3),s.hero.y+23*Math.sin(s.time*3),5,'#58f6dc');
   for(const e of battle.effects){
+    if(e.kind==='ice47'){spireArt47(ctx,e);continue}
     if(e.kind==='pet46'){wingArt46(ctx,e);continue}
     if(e.kind==='beam'){
       if(['#ff103a','#ff1249','#ff184b','#ff3056'].includes(e.color)){
@@ -6849,7 +6886,7 @@ function draw(ctx,mini,terrain,battle,cam,ui){
   }
   ctx.restore();
   for(const e of battle.effects){
-    if(['text','debris','beam','burst','heel','pillar','pet46'].includes(e.kind))continue;
+    if(['text','debris','beam','burst','heel','pillar','pet46','ice47'].includes(e.kind))continue;
     ctx.strokeStyle={ring:'#f2c88d',shot:'#f7dc9a',red:'#dd7865',arc:'#8eeafa',split:'#b3e590',impact:'#ffe1a3'}[e.kind];
     ctx.beginPath();
     if(e.kind==='ring'){

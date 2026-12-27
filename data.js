@@ -429,7 +429,7 @@ for(const [i,[id,tier,name,desc,icon]] of breachGear.entries()){
  modules[id]={tier,name,desc,abyss:i>=12};
 }
 export const abyssGear=breachGear.filter(([id])=>modules[id].abyss);
-export const signatures={amberSlug:{tier:'C',name:'중량탄',desc:'탄환 피해 +50% · 사격 속도 −25%',icon:'183c3c7e7e3c18'},riftMaker:{tier:'B',name:'균열 생성기',icon:'183c66db663c18',desc:'심연 개척자 전용 · 반경 44 내 최대 6명에게 7 피해 × 4회 · 일반 적 현재 체력 10% 추가 피해 · 재사용 2초'}};
+export const signatures={spire47:{tier:'B',name:'빙하의 첨탑',icon:'18185a5a7eff7e',desc:'빙하 길잡이 전용 · 적중 0.22초 뒤 반경 60에 피해 36 · 일반 적 빙결 0.6초, 보스 피해 54 · 재사용 2.6초'},amberSlug:{tier:'C',name:'중량탄',desc:'탄환 피해 +50% · 사격 속도 −25%',icon:'183c3c7e7e3c18'},riftMaker:{tier:'B',name:'균열 생성기',icon:'183c66db663c18',desc:'심연 개척자 전용 · 반경 44 내 최대 6명에게 7 피해 × 4회 · 일반 적 현재 체력 10% 추가 피해 · 재사용 5초'}};
 classes.pioneer=['심연 개척자',0,'균열 생성기 하나로 시작 · 적중 지점에 피해 균열 생성'];
 export function awardBreach(profile,s){
  if(s.status!=='won'||!(s.trueEnd||s.darkCleared)||s.dark!==10||s.rules.trial||profile.owned.includes('pioneer'))return false;
@@ -541,7 +541,7 @@ for(const [tree,entries] of Object.entries(focusTrees))for(const [id,[name,desc,
  signatures[id]={tier:'C',tree,name,desc:modules[tree].name+' 전용 · '+desc,icon};
 }
 
-classes.drifter=['빙하 길잡이',180,'이동속도 +8% · 4회 사격마다 서리 관통탄 한 쌍'];
+classes.drifter=['빙하 길잡이',180,'이동속도 +8% · B급 빙하의 첨탑으로 시작'];
 for(const [id,tier,name,desc,icon] of [
  ['iceFork','C','빙결 갈래','4회마다 감속 관통탄 두 발 · 서리와 결합 시 3회마다','8142241818183c'],
  ['dawnBell','B','새벽 종소리','6회마다 회전하는 십자 광선 · 빙결 갈래와 결합 시 대각선 추가','185a3cff3c5a18'],

@@ -196,8 +196,8 @@ export function volley(b,contact=null,charge=0){
  if(m.jadeBloom&&n%5===0)for(let i=0;i<16;i++)shoot(a+i*tau/16,m.jadeBloom,{slowHit:true,bounce:2,color:'#83ffe0'});
  if(m.novaJaw&&n%3===0)for(const k of [-1,0,1])shoot(a+k*.17,1.7*m.novaJaw,{r:12,pierce:4,ignite:true,color:'#ff535e'});
 
- if((m.iceFork&&n%(m.frost?3:4)===0)||(h.role==='drifter'&&n%4===0))
-   for(const k of [-1,1])shoot(a+.24*k,.65*((m.iceFork||0)+Number(h.role==='drifter'&&n%4===0)),{slowHit:true,pierce:2,color:'#95faff'});
+ if(m.iceFork&&n%(m.frost?3:4)===0)
+   for(const k of [-1,1])shoot(a+.24*k,.65*m.iceFork,{slowHit:true,pierce:2,color:'#95faff'});
  if(m.dawnBell&&n%6===0)for(let i=0;i<8;i+=m.iceFork?1:2)ray(b,h,a+n*.09+i*tau/8,st.range,5,'#ffbb86',st.damage*m.dawnBell);
  if(m.auroraRing&&n%7===0)for(let i=0;i<10;i++)shoot(a+i*tau/10,1.35*m.auroraRing,{slowHit:true,bounce:m.dawnBell?2:0,color:'#66ffbc'});
  if(m.wickPin&&n%3===0)shoot(a,.85*m.wickPin,{ignite:true,slow:1.7,left:115,color:'#ffa053'});
@@ -435,7 +435,13 @@ export function localTargets(list,radius,queries){
  return (p,reach)=>reach>radius||p.x<0||p.y<0?list:bins[(p.y>>7)*64+(p.x>>7)]||empty;
 }
 export function advance(b,dt,extra=false){
- const owner=b.state.hero,r=owner.lastRift;
+ const owner=b.state.hero,r=owner.lastRift,ice=owner.spire47;
+ if(ice&&ice.at<=b.state.time){
+   delete owner.spire47;
+   if(owner.hp>0&&b.state.items.spire47)for(const u of b.state.enemies.concat(b.state.bases)){
+     if(u.hp>0&&dist(ice,u)<=60)b.damage(owner,u,36*inflict(u,'freeze',.6,owner),true,'iceHit47');
+   }
+ }
  if(r){
    if(!b.state.items.riftMaker||!Number.isFinite(r.ticks)||b.state.time-r.born>=2)delete owner.lastRift;
    else if(owner.hp>0&&r.ticks<4&&b.state.time>=r.born+.35*r.ticks){
@@ -443,7 +449,7 @@ export function advance(b,dt,extra=false){
      for(const t of b.state.enemies)if(t.hp>0&&dist(t,r)<=44){
        if(r.ticks===1&&!t.boss&&!t.part&&!t.royal&&t.id>0&&!(t.voidAt45>b.state.time)){
          const loss=Math.min(t.hp*.1,Math.max(0,t.hp-healthFloor(t,b.state.time)));
-         t.voidAt45=b.state.time+2;t.hp-=loss;b.credit(owner,loss);
+         t.voidAt45=b.state.time+5;t.hp-=loss;b.credit(owner,loss);
          if(loss>0)b.floatText(t,+loss.toFixed(1),'#bf87ff');
        }
        b.damage(owner,t,7,true,'rift');if(++hits===6)break;

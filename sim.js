@@ -86,6 +86,7 @@ export class Battle {
     const s=this.state;
     s.rules??=options;
     // Legacy runs retain their already acquired lance and class skill.
+    if(saved&&!s.rules.trial&&!s.hero.focus&&s.hero.role==='drifter')s.items.spire47=1;
     if(saved&&!s.hero.focus&&s.hero.role==='pioneer'&&!s.items.riftMaker)s.items.riftMaker=1;
     if(s.rules.beginner||s.rules.trial){s.rules.ultra=false;s.rules.superHard=false;}
     else if(s.rules.ultra)s.rules.superHard=false;
@@ -217,7 +218,7 @@ export class Battle {
     if(typeof id==='string')this.takeItem({id,reason:'전용무기'});
   }
   specialist(h,items){
-    const gift={pioneer:'riftMaker',weaver:'loom',reaper:'sickle',oracle:'relay',pyro:'fuse',nomad:'orbit',wardenX:'duet'}[h.role];
+    const gift={drifter:'spire47',pioneer:'riftMaker',weaver:'loom',reaper:'sickle',oracle:'relay',pyro:'fuse',nomad:'orbit',wardenX:'duet'}[h.role];
     if(gift)items[gift]=1;
   }
   floatText(unit,label,color='#fff4bd'){
@@ -750,8 +751,13 @@ export class Battle {
       const floor=healthFloor(b,this.state.time);
       if(allied&&source.type==="hero"&&mods.steelEdge)power=Math.min(700,power);
       const dealt=Math.max(0,Math.min(b.hp-floor,power));b.hp-=dealt;
+      if(allied&&dealt>0&&kind==='impact'&&source===this.state.hero&&mods.spire47&&!(source.iceReady47>this.state.time)){
+        source.iceReady47=this.state.time+2.6;
+        source.spire47={x:b.x,y:b.y,at:this.state.time+.22};
+        this.effects.push({kind:'ice47',x:b.x,y:b.y,life:1.12});
+      }
       if(allied&&dealt>0&&kind==='impact'&&source===this.state.hero&&mods.riftMaker&&!(source.riftReady>this.state.time)){
-        source.lastRift={x:b.x,y:b.y,born:this.state.time,ticks:0};source.riftReady=this.state.time+2;
+        source.lastRift={x:b.x,y:b.y,born:this.state.time,ticks:0};source.riftReady=this.state.time+5;
       }
       if(!allied&&b.hp<=0&&a.type==='cleaner'&&economyTarget(b)&&!b.looted){
         b.looted=true;
@@ -760,11 +766,11 @@ export class Battle {
       }
       if(allied)this.credit(source,dealt);
       if(allied&&dealt>0&&kind==='arc'&&b.id>0){b.shock45=1.5;b.sparkOwner45=source.id}
-      this.floatText(b,Math.ceil(dealt),allied&&kind==='arc'?'#ffe24c':allied&&kind==='rift'?'#bf87ff':allied?'#ffdf96':'#ff786c');
+      this.floatText(b,Math.ceil(dealt),kind==='iceHit47'?'#84efff':allied&&kind==='arc'?'#ffe24c':allied&&kind==='rift'?'#bf87ff':allied?'#ffdf96':'#ff786c');
       if(buildings[source.type]?.gun)source.damage+=dealt;
-      this.effects.push({kind,x:a.x,y:a.y,tx:b.x,ty:b.y,life:.15});
+      this.effects.push({kind:kind==='iceHit47'?'impact':kind,x:a.x,y:a.y,tx:b.x,ty:b.y,life:.15});
     };
-    strike(source,target,damage,impact);if(impact==="rift")return;
+    strike(source,target,damage,impact);if(impact==="rift"||impact==="iceHit47")return;
     if(!allied)return;
     if(mods.frost)inflict(target,'chill',2*mods.frost,source);
     const items=this.state.items;
