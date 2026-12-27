@@ -591,6 +591,17 @@ winterMods.forEach(([id,tier,name,desc],i)=>{
  if(ice)desc='빙하 해금 · '+desc;
  arsenal[id]=expansion[id]=[tier,name,desc,icon];modules[id]={tier,name,desc,ice};
 });
+// Old inventory keys remain valid, but these no longer drop.
+for(const id of ['magnet','kilnwood','mulch','shardsmith','scrap'])modules[id].retired41=true;
+for(const [id,name,desc,icon] of [
+ ['pike41','전격 송곳','3회마다 직선으로 위력 170% 탄 발사 · 관통 3회, 적중 시 추가 전격','03070e3c183060'],
+ ['scout41','매복 드론','3회마다 위력 85% 유도탄 2발을 시차 발사','81425a3c5a4281'],
+ ['cleave41','반월 쌍검','4회마다 위력 125%의 휘어지는 관통 칼날 2개','81422418244281'],
+ ['shatter41','산호 포탄','4회마다 위력 140% 포탄 · 적중하면 7조각 이상으로 분열','18245a7e5a2418'],
+ ['rail41','백금 총열','5회마다 전방에 사거리 1.4배, 위력 240%의 관통 광선','03070f1e3c78c0']
+]){
+ arsenal[id]=expansion[id]=['B',name,desc,icon];modules[id]={tier:'B',name,desc};
+}
 // Apply grades before generating the A-tier attack bonus description.
 for(const id of ['nova','sunwheel','haloShot','jadeBloom','polaris']){
  modules[id].tier=arsenal[id][0]='B';

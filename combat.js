@@ -1,3 +1,4 @@
+import {crownBoss} from './frontier.js';
 import {width,height,size,healthFloor,mutationPressure,bossTempo,index,loadouts,equipped} from './data.js';
 const tau=2*Math.PI;
 const disables=['freeze','root','stun','fear','charm'];
@@ -86,6 +87,11 @@ export function volley(b){
    b.shots.push({x:h.x,y:h.y,dx:Math.cos(angle),dy:Math.sin(angle),r:radius,color:crit?'#ffeb47':color,
      power:st.damage*mul*(m.amberSlug?1.5:1)*(crit?1+m.lucky:1),left:st.range,bounce:m.bounce||0,hits:[],travel:0,...opt});
  }
+ if(m.pike41&&n%3===0)shoot(a,1.7*m.pike41,{electric:true,pierce:3,color:'#8cefff'});
+ if(m.scout41&&n%3===0)for(const d of [-1,1])shoot(a+d*.26,.85*m.scout41,{hunt:true,delay:d<0?0:.16,color:'#b8ff74'});
+ if(m.cleave41&&n%4===0)for(const d of [-1,1])shoot(a+d*.19,1.25*m.cleave41,{blade:true,bend:-d*.48,pierce:3,color:'#b695ff'});
+ if(m.shatter41&&n%4===0)shoot(a,1.4*m.shatter41,{crystal:true,r:7,color:'#ff937b'});
+ if(m.rail41&&n%5===0)ray(b,h,a,st.range*1.4,6,'#f2f6ff',st.damage*2.4*m.rail41);
  if(m.spear39&&n%3===0)ray(b,h,a,st.range*1.5,8,'#ffd569',st.damage*3.8*m.spear39);
  if(m.hunter39&&n%4===0)for(let i=0;i<4;i++)shoot(a+(i%2?1:-1)*.13,1.45*m.hunter39,{hunt:true,delay:i*.095,color:'#ffbe49'});
  if(m.drill39&&n%2===0)shoot(a,1.8*m.drill39,{r:7,pierce:5,drill39:true,color:'#ff834d'});
@@ -823,11 +829,25 @@ function strike37(b,u,w){
  }
 }
 
+// Rebuild peripheral puddles from the compact center, angle and count on each client.
+function pools41(x,y,seed,count,visit){
+ visit(x,y);
+ for(let i=0;i<count-1;i++){
+   const d=seed*.73+tau*i/(count-1);
+   visit(Math.round(x+156*Math.cos(d)),Math.round(y+137*Math.sin(d)));
+ }
+}
+function spill41(u,x,y,time,count,seed){
+ const z=u.spills41??=[];
+ z.push([Math.round(x),Math.round(y),seed%9,count,Math.round(time*1000)+6800]);
+ while(z.length>3)z.shift();
+}
 function archiveCast34(u,t){
  const late=u.stage===2;
- const script=late?['rush','rush','rush','graves40','fan','fault','pool','tomb']:['fan','tomb','fault','pool','fan','fault'];
+ const script=late?['rush','rush','rush','graves40','fan','fault','pool','tomb']:['fan','pool','fault','tomb','pool','fan','fault'];
  const k=script[u.cycle++%script.length],time=k==='rush'?.56:late?.91:1.18;
  const w=u.wind={type:k,archive:true,time,left:time,len:k==='rush'?265:520,x:t.x,y:t.y};
+ if(k==='pool'){w.count41=late?6:4;w.seed41=u.cycle%9;}
  if(k==='tomb'){
    w.a=u.aim+Math.PI/2;
    w.x-=100*Math.cos(w.a);w.y-=100*Math.sin(w.a);
@@ -853,8 +873,9 @@ function archiveHit34(b,u,w){
  }
  if(w.type==='pool'||w.type==='tomb'&&late){
    const x=w.type==='pool'?w.x:w.x+100*Math.cos(w.a),y=w.type==='pool'?w.y:w.y+100*Math.sin(w.a);
-   u.zone34={x,y,end:s.time+4.5,next:s.time+.25};
+   spill41(u,x,y,s.time,w.count41||3,w.seed41??u.cycle);
  }
+ if(w.type==='rushEnd'&&late)spill41(u,u.x,u.y,s.time,1,0);
  if(w.type==='fan'||w.type==='rushEnd'){
   const n=w.type==='rushEnd'?16:late?38:26;
   for(let j=0;j<n&&s.bolts.length<360;j++){
@@ -875,7 +896,7 @@ function castHostile(b,u,target,dt){
    u.sweep-=dt;
    if(u.boss==='static34'){
      const mark=s.arena?target:b.nearest(u,[s.hero,...(s.others||[])].filter(v=>v.hp>0),520)||target;
-     if(mark){const delta=Math.atan2(mark.y-u.y,mark.x-u.x)-u.aim,limit=dt*Math.min(u.stage===2?.53:.41,79/Math.max(1,Math.hypot(mark.y-u.y,mark.x-u.x)));
+     if(mark){const delta=Math.atan2(mark.y-u.y,mark.x-u.x)-u.aim,limit=dt*Math.min(u.stage===2?.61:.47,91/Math.max(1,Math.hypot(mark.y-u.y,mark.x-u.x)));
        u.aim+=Math.max(-limit,Math.min(limit,Math.atan2(Math.sin(delta),Math.cos(delta))));}
      if(!faultOn38(u))u.pulseAt=s.time;
      else if(s.time>=u.pulseAt){
@@ -892,7 +913,7 @@ function castHostile(b,u,target,dt){
      return true;
    }
    if(u.boss==='umbra'){
-     u.aim+=dt*u.spin*(u.stage===2?1.06:.82);
+     u.aim+=dt*u.spin*(u.stage===2?.90:.70);
      if(u.pulseAt<=s.time){
        for(let i=0;i<4;i++)ray(b,u,u.aim+i*tau/4,540,12,'#ff1249',u.power*.52,true);
        u.pulseAt=s.time+.075;
@@ -976,7 +997,16 @@ function castHostile(b,u,target,dt){
      return true;
    }
    if(w.type==='swarm'||w.type==='tide'){
-     if(w.type==='swarm')for(let i=0;i<(u.boss==='riders'?12:6)&&s.enemies.length<220;i++){
+     if(w.type==='swarm'&&u.boss==='omega'){
+       const i=u.guard41||0;
+       if(i<3&&s.enemies.length<220&&!s.enemies.some(v=>v.omega41===u.id&&v.hp>0)&&b.spawn(u,'enemies','heavy',i+1)){
+         const v=s.enemies.at(-1);
+         crownBoss(s,v,false,['ram','eye','wasp'][i]);
+         v.omega41=u.id;v.wave=u.wave;v.march=u.march;v.cool=1.25;
+         v.hp=v.maxHp=Math.max(1,Math.round(u.maxHp*.055));v.power=Math.round(u.power*.52);
+         u.guard41=i+1;
+       }
+     }else if(w.type==='swarm')for(let i=0;i<(u.boss==='riders'?12:6)&&s.enemies.length<220;i++){
        if(b.spawn({x:u.x,y:u.y},'enemies',i%3?'runner':'caster',i)){
          const add=s.enemies.at(-1);add.wave=u.wave;add.hp=add.maxHp*=3;
        }
@@ -1111,15 +1141,36 @@ function graveWave40(b,u){
 }
 export function enemyFire(b,dt){
  const s=b.state;
+ let alive41=false,wet41=null;
  for(const group of [s.bases,s.enemies])for(const u of group){
    if(u.hp<=0||u.boss!=="static34")continue;
+   alive41=true;
    if(u.graves40)graveWave40(b,u);
    if(u.fall34?.end<=s.time)delete u.fall34;
-   const z=u.zone34;if(!z)continue;
-   if(s.time>=z.end){delete u.zone34;continue;}
-   if(s.time<z.next)continue;
-   z.next=s.time+.5;
-   for(const v of enemyTargets(s,u))if(v.hp>0&&staticGround37(v.x-z.x,v.y-z.y))b.damage(u,v,u.power*.28,false,'red');
+   if(u.zone34){const z=u.zone34;u.spills41=[[z.x,z.y,0,1,z.end*1000]];delete u.zone34}
+   const pools=u.spills41;if(!pools)continue;
+   while(pools.length&&pools[0][4]<=s.time*1000)pools.shift();
+   if(!pools.length){delete u.spills41;continue}
+   const pulse=!(s.time<u.tick41);
+   if(pulse)u.tick41=s.time+.5;
+   const targets=pulse?enemyTargets(s,u):s.arena?[]:[s.hero,...s.others||[]];
+   const hit=new Set();
+   const check=(x,y)=>{
+     for(const v of targets)if(v.hp>0&&Math.abs(v.x-x)<=90&&Math.abs(v.y-y)<=60&&!hit.has(v)&&staticGround37(v.x-x,v.y-y)){
+       hit.add(v);
+       if(v.type==='hero'&&!s.arena)(wet41??=new Set()).add(v);
+       if(pulse)b.damage(u,v,u.power*.28,false,'red');
+     }
+   };
+   for(const [x,y,d,n] of pools)pools41(x,y,d,n,check);
+ }
+ for(const h of [s.hero,...s.others||[]]){
+   if(!alive41||s.arena||h.blackout41<=s.time){
+     if(h.noise41||h.blackout41){delete h.noise41;delete h.blackout41}
+   }else if(wet41?.has(h)&&!h.blackout41){
+     h.noise41=Math.round(((h.noise41||0)+dt)*1e6)/1e6;
+     if(h.noise41>=14.9995){h.noise41=15;h.blackout41=s.time+3}
+   }
  }
  if(!s.bolts.length)return;
  for(const h of [s.hero,...s.others||[]]){

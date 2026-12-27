@@ -434,7 +434,7 @@ export class Battle {
   pool(shared=false){
     const s=this.state;
     const unlocked=s.hero.abyss&&(!shared||!s.others?.some(h=>!h.abyss));
-    return Object.keys(modules).filter(k=>s.rules.trial?!expansion[k]:(unlocked||!modules[k].abyss)&&(!modules[k].ice||s.hero.iceOpen&&(!shared||!s.others?.some(h=>!h.iceOpen))));
+    return Object.keys(modules).filter(k=>!modules[k].retired41&&(s.rules.trial?!expansion[k]:(unlocked||!modules[k].abyss)&&(!modules[k].ice||s.hero.iceOpen&&(!shared||!s.others?.some(h=>!h.iceOpen)))));
   }
   reward(reason){
     if(this.state.hero.focus&&!this.state.others?.some(h=>!h.focus))return;
@@ -1177,6 +1177,7 @@ export class Battle {
   clearPractice(){
     const s=this.state;
     if(!s.rules.practice)return;
+    delete s.hero.noise41;delete s.hero.blackout41;
     s.enemies=[];s.bolts=[];this.effects=[];this.shots=[];delete s.arena;
   }
   startArena(left,right,count,known={}){
