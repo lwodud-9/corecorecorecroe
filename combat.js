@@ -926,12 +926,23 @@ function pools41(x,y,seed,count,visit){
  visit(x,y);
  for(let i=0;i<count-1;i++){
    const d=seed*.73+tau*i/(count-1);
-   visit(Math.round(x+156*Math.cos(d)),Math.round(y+137*Math.sin(d)));
+   visit(Math.round(x+194*Math.cos(d)),Math.round(y+162*Math.sin(d)));
  }
+}
+function mirrorSites48(x,y,seed,n,visit){
+ visit(x,y);
+ for(let i=1;i<n;i++){
+   const a=seed*.73+(i-1)*Math.PI;
+   visit(Math.round(x+129*Math.cos(a)),Math.round(y+113*Math.sin(a)));
+ }
+}
+function onMirror48(v,sites){
+ for(const [x,y] of sites)if(Math.abs(x-v.x)/48+Math.abs(y-v.y)/36<=1)return true;
+ return false;
 }
 function spill41(u,x,y,time,count,seed){
  const z=u.spills41??=[];
- z.push([Math.round(x),Math.round(y),seed%9,count,Math.round(time*1000)+6800]);
+ z.push([Math.round(x),Math.round(y),seed%9,count,Math.round(time*1000)+8200]);
  while(z.length>3)z.shift();
 }
 function archiveCast34(u,t){
@@ -939,7 +950,8 @@ function archiveCast34(u,t){
  const script=late?['rush','rush','rush','graves40','fan','fault','pool','tomb']:['fan','pool','fault','tomb','pool','fan','fault'];
  const k=script[u.cycle++%script.length],time=k==='rush'?.56:late?.91:1.18;
  const w=u.wind={type:k,archive:true,time,left:time,len:k==='rush'?265:520,x:t.x,y:t.y};
- if(k==='pool'){w.count41=late?6:4;w.seed41=u.cycle%9;}
+ if(k==='fan'){w.mirrors48=late?3:2;w.seed48=u.cycle%9}
+ if(k==='pool'){w.count41=late?8:6;w.seed41=u.cycle%9;}
  if(k==='tomb'){
    w.a=u.aim+Math.PI/2;
    w.x-=100*Math.cos(w.a);w.y-=100*Math.sin(w.a);
@@ -963,11 +975,14 @@ function archiveHit34(b,u,w){
    ray(b,u,w.a,200,21,'#efacff',u.power*1.5,true,w,true);
    u.fall34={x:w.x,y:w.y,a:w.a,end:s.time+.42};
  }
- if(w.type==='pool'||w.type==='tomb'&&late){
-   const x=w.type==='pool'?w.x:w.x+100*Math.cos(w.a),y=w.type==='pool'?w.y:w.y+100*Math.sin(w.a);
-   spill41(u,x,y,s.time,w.count41||3,w.seed41??u.cycle);
+ if(w.type==='fan'&&w.mirrors48&&!s.arena){
+   u.mirror48=[Math.round(w.x),Math.round(w.y),w.seed48,w.mirrors48,Math.round(s.time*1000)+9000];
  }
- if(w.type==='rushEnd'&&late)spill41(u,u.x,u.y,s.time,1,0);
+ if(w.type==='pool'||w.type==='tomb'){
+   const x=w.type==='pool'?w.x:w.x+100*Math.cos(w.a),y=w.type==='pool'?w.y:w.y+100*Math.sin(w.a);
+   spill41(u,x,y,s.time,w.count41||(late?5:3),w.seed41??u.cycle);
+ }
+ if(w.type==='rushEnd'&&late)spill41(u,u.x,u.y,s.time,3,u.cycle);
  if(w.type==='fan'||w.type==='rushEnd'){
   const n=w.type==='rushEnd'?16:late?38:26;
   for(let j=0;j<n&&s.bolts.length<360;j++){
@@ -1247,13 +1262,18 @@ function graveWave40(b,u){
 }
 export function enemyFire(b,dt){
  const s=b.state;
- let alive41=false,wet41=null;
+ let alive41=false,wet41=null,sites48=null;
  for(const group of [s.bases,s.enemies])for(const u of group){
    if(u.hp<=0||u.boss!=="static34")continue;
    alive41=true;
    if(u.graves40)graveWave40(b,u);
    if(u.fall34?.end<=s.time)delete u.fall34;
    if(u.zone34){const z=u.zone34;u.spills41=[[z.x,z.y,0,1,z.end*1000]];delete u.zone34}
+   if(u.mirror48){
+     const [x,y,d,n,end]=u.mirror48;
+     if(end<=s.time*1000||s.arena)delete u.mirror48;
+     else mirrorSites48(x,y,d,n,(a,b)=>(sites48??=[]).push([a,b]));
+   }
    const pools=u.spills41;if(!pools)continue;
    while(pools.length&&pools[0][4]<=s.time*1000)pools.shift();
    if(!pools.length){delete u.spills41;continue}
@@ -1262,7 +1282,7 @@ export function enemyFire(b,dt){
    const targets=pulse?enemyTargets(s,u):s.arena?[]:[s.hero,...s.others||[]];
    const hit=new Set();
    const check=(x,y)=>{
-     for(const v of targets)if(v.hp>0&&Math.abs(v.x-x)<=90&&Math.abs(v.y-y)<=60&&!hit.has(v)&&staticGround37(v.x-x,v.y-y)){
+     for(const v of targets)if(v.hp>0&&Math.abs(v.x-x)<=117&&Math.abs(v.y-y)<=78&&!hit.has(v)&&staticGround37((v.x-x)/1.3,(v.y-y)/1.3)){
        hit.add(v);
        if(v.type==='hero'&&!s.arena)(wet41??=new Set()).add(v);
        if(pulse&&v.type!=='hero')b.damage(u,v,u.power*.28,false,'red');
@@ -1271,12 +1291,24 @@ export function enemyFire(b,dt){
    for(const [x,y,d,n] of pools)pools41(x,y,d,n,check);
  }
  for(const h of [s.hero,...s.others||[]]){
+   if(!alive41||s.arena||h.hp<=0||h.reverse48<=s.time)delete h.reverse48;
+   if(sites48&&h.hp>0&&!h.reverse48&&onMirror48(h,sites48)){
+     h.since48??=s.time-dt;
+     if(s.time-h.since48>=5-1e-6){h.reverse48=s.time+5;delete h.since48;b.floatText(h,'혼란 · 조작 반전 5초','#ff85ee')}
+   }else delete h.since48;
    if(!alive41||s.arena||h.blackout41<=s.time){
      if(h.noise41||h.blackout41){delete h.noise41;delete h.blackout41}
    }else if(wet41?.has(h)&&!h.blackout41){
      h.noise41=Math.round(((h.noise41||0)+dt)*1e6)/1e6;
      if(h.noise41>=14.9995){h.noise41=15;h.blackout41=s.time+3}
    }
+ }
+ if(sites48||b.jam48!==false){
+   for(const f of s.friends){
+     if(sites48&&onMirror48(f,sites48))f.jam48=true;
+     else if(f.jam48)delete f.jam48;
+   }
+   b.jam48=!!sites48;
  }
  if(!s.bolts.length)return;
  for(const h of [s.hero,...s.others||[]]){

@@ -792,6 +792,7 @@ export class Battle {
     if(m.aim33)for(const key of keys)if(typeof key==='string'&&/^aim-?[0-9]{1,4}$/.test(key)){
       const dir=Number(key.slice(3))/100;dx=Math.cos(dir);dy=Math.sin(dir);break;
     }
+    if(hero.reverse48>s.time){dx=-dx;dy=-dy}
     const continuous=m.novaLance&&(m.pilot||m.fizz42||m.milkFog);
     if(!continuous||m.steelEdge||m.furnaceJet)delete hero.line42;
     if(!m.novaLance){hero.charge=0;hero.burstLeft=0}
@@ -1208,7 +1209,8 @@ export class Battle {
   clearPractice(){
     const s=this.state;
     if(!s.rules.practice)return;
-    delete s.hero.noise41;delete s.hero.blackout41;
+    delete s.hero.noise41;delete s.hero.blackout41;delete s.hero.reverse48;delete s.hero.since48;
+    for(const f of s.friends)delete f.jam48;
     s.enemies=[];s.bolts=[];this.effects=[];this.shots=[];delete s.arena;
   }
   startArena(left,right,count,known={}){
@@ -1301,6 +1303,7 @@ export class Battle {
   moveHero(dt,keys){
     const hero=this.state.hero;
     let dx=Number(keys.has('d'))-Number(keys.has('a')),dy=Number(keys.has('s'))-Number(keys.has('w'));
+    if(hero.reverse48>this.state.time){dx=-dx;dy=-dy}
     hero.moving=!!(dx||dy);
     const mult=this.stats().speed*dt/(Math.hypot(dx,dy)||1);
     const rink=this.state.rink33;
@@ -1417,7 +1420,7 @@ export class Battle {
       if(target&&distance(unit,target)>unit.range)this.walk(unit,target,dt,unit.speed*(unit.iced>s.time?.65:1)*(s.sky==="폭설"?.72:s.sky==="폭염"?.85:1));
       else if(target||attack){
         const victim=target??attack;
-        if(unit.cool<=0){
+        if(!unit.jam48&&unit.cool<=0){
           const power=unit.power*(1+.25*(s.items.squad||0)+.3*this.aura(unit,'depot'))*(unit.type==='lancer'&&victim.id<0?3:1);
           this.hit(unit,victim,power,troops[unit.type].delay,true);
           if(unit.type==='bomber'){
