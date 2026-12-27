@@ -36,7 +36,56 @@ function turn(p,a,step){
 function enemyTargets(s,u){
  return s.arena&&u.arenaTeam!=null?s.enemies.filter(v=>v.arenaTeam!==u.arenaTeam&&v.hp>0):[...s.buildings,...s.friends,s.hero,...(s.others||[])];
 }
-function ray(b,u,a,len,r,color,power,hostile=false,origin=u,through=false){
+function lance42(b,dt,held,st){
+ const s=b.state,h=s.hero,m=s.items,p=h.cursor;
+ const ring=!!m.pilot,stream=ring||m.fizz42||m.milkFog;
+ const lanes=1+(m.doubleShot?1:0)+(m.tripleShot?2:0)+(m.quadShot?3:0);
+ if(stream){
+   h.charge=0;h.burstLeft=0;
+   if(ring?!p:!held){delete h.line42;h.lanceAt=0;return}
+   if(s.time+1e-6<h.lanceAt)return;
+   h.lanceAt=s.time+.1;
+ }else{
+   delete h.line42;
+   if(!h.burstLeft){
+     h.charge=held?Math.min(1,(h.charge||0)+dt/.9):0;
+     if(h.charge>=.99999){h.burstLeft=6;h.charge=0;h.lanceAt=s.time;h.lanceAim=h.aim;}
+   }
+   if(!h.burstLeft||s.time+1e-6<h.lanceAt)return;
+   h.burstLeft--;h.lanceAt=s.time+.09;
+ }
+ const a=stream?h.aim:h.lanceAim,r=m.giant?15:8;
+ const power=st.damage*m.novaLance*(stream?(m.fizz42||m.milkFog?3.6:.85):1.35)*(ring?1+.25*(lanes-1):1);
+ let first=null,nearest=Infinity;
+ const hit=(v,d)=>{
+   if(d<nearest){first=v;nearest=d}
+   const bonus=(m.finish&&v.hp<=.35*v.maxHp?1+.8*m.finish:1)*(m.sniper&&d>120?1+.8*m.sniper:1)*(m.pin&&d<85?1+.45*m.pin:1);
+   b.damage(h,v,power*bonus,true,'impact');
+   if(m.ember||m.toxin)v.dotOwner=h.id;
+   if(m.ember)v.burn=3;
+   if(m.toxin)v.acid=5;
+   if(m.gravity)inflict(v,'root',.35*m.gravity,h);
+ };
+ if(ring){
+   delete h.line42;
+   for(const group of [s.enemies,s.bases])for(const v of group)if(v.hp>0&&Math.abs(dist(v,p)-p.radius)<=r+(v.boss?16:10))hit(v,dist(v,h));
+ }else{
+   const lens=[];
+   for(let j=0;j<lanes;j++){
+     const dir=a+(j-(lanes-1)/2)*.16;
+     lens.push(ray(b,h,dir,st.range*1.45,r,'#ff2457',power,false,h,false,hit,!!stream));
+   }
+   if(stream)h.line42={lens,r};
+ }
+ // One trigger per contact window regardless of intersecting beams or targets.
+ if(first&&!(s.time+1e-6<h.proc42)){
+   h.proc42=s.time+Math.max(.13,1/Math.max(.1,st.rate));
+   if(m.nest)shards(b,first,st.damage*.36*m.nest,4,first.id);
+   if(m.blast)for(const v of s.enemies)if(v!==first&&v.hp>0&&dist(first,v)<55)b.damage(h,v,power*.45*m.blast,true,'rift');
+   volley(b,first);
+ }
+}
+function ray(b,u,a,len,r,color,power,hostile=false,origin=u,through=false,onContact=null,quiet=false){
  const s=b.state,dx=Math.cos(a),dy=Math.sin(a);
  if(hostile&&u.boss&&r<19)r=Math.max(10,r*1.35);
  const candidates=hostile?enemyTargets(s,u):[...s.enemies,...s.bases];
@@ -47,8 +96,9 @@ function ray(b,u,a,len,r,color,power,hostile=false,origin=u,through=false){
  }
  for(const v of candidates){
    const x=v.x-origin.x,y=v.y-origin.y,t=x*dx+y*dy;
-   if(v.hp>0&&t>=0&&t<=len&&Math.abs(x*dy-y*dx)<=r+(v.part?(v.side?21:35):9))b.damage(u,v,power,!hostile,'impact');
+   if(v.hp>0&&t>=0&&t<=len&&Math.abs(x*dy-y*dx)<=r+(v.part?(v.side?21:35):9)){if(onContact)onContact(v,t);else b.damage(u,v,power,!hostile,'impact');}
  }
+ if(quiet)return Math.round(len);
  if(color==='#dadada'&&u.boss==='static34')return;
  b.effects.push({kind:'beam',x:origin.x,y:origin.y,tx:origin.x+dx*len,ty:origin.y+dy*len,color,r,life:.18});
 }
@@ -60,33 +110,35 @@ export function manualWeapons(b,dt,held){
    h.dialAt=s.time+.75;
    b.shots.push({x:p.x,y:p.y,dx:0,dy:0,impactTime:.45,warhead:true,r:8,color:'#ff9938',power:st.damage*3*m.siegeDial});
  }
- if(m.novaLance){
-   if(!h.burstLeft){
-     h.charge=held?Math.min(1,(h.charge||0)+dt/.9):0;
-     if(h.charge>=.99999){h.burstLeft=6;h.charge=0;h.lanceAt=s.time;h.lanceAim=h.aim;}
-   }
-   if(h.burstLeft&&s.time>=h.lanceAt){
-     h.burstLeft--;h.lanceAt=s.time+.09;
-     const lanes=1+(m.doubleShot?1:0)+(m.tripleShot?2:0)+(m.quadShot?3:0);
-     for(let j=0;j<lanes;j++)ray(b,h,h.lanceAim+(j-(lanes-1)/2)*.16,st.range*1.45,m.giant?16:9,'#ff2457',st.damage*m.novaLance*1.35);
-   }
- }
+ if(m.novaLance)lance42(b,dt,held,st);
  if(m.ionKite&&p&&!(h.wireAt>s.time)){
    h.wireAt=s.time+.21;
    ray(b,h,Math.atan2(p.y-h.y,p.x-h.x),dist(p,h)+6,6,'#57eaff',st.damage*.75*m.ionKite);
  }
 }
-export function volley(b){
- const s=b.state,h=s.hero,m=s.items,st=b.stats(),a=h.aim+(m.tilt?Math.sin(s.time*13)*.42:0)+(m.milkFog?(b.random()-.5)*1.22:0);
+export function volley(b,contact=null,charge=0){
+ const s=b.state,h=s.hero,m=s.items,st=b.stats(),a=(contact?Math.atan2(contact.y-h.y,contact.x-h.x):h.aim)+(m.fizz42?(b.random()-.5)*.28:0)+(m.tilt?Math.sin(s.time*13)*.42:0)+(m.milkFog?(b.random()-.5)*1.22:0);
  const n=h.volley=(h.volley||0)+1;
  const color=m.amberSlug?'#ff9c26':m.toxin?'#bafd4c':m.ember?'#ff702e':m.frost?'#79efff':m.chain?'#ab89ff':m.guide?'#ff8ffc':m.seeker?'#6affbb':m.giant?'#ff9e45':m.laser?'#5ef5ff':'#ffc469';
- const radius=Math.min(17,4+(m.shortSun?5:0)+4*(m.giant||0)+(m.hammer?2:0));
+ if(charge)st.damage*=1+7*charge*charge;
+ const radius=Math.min(25,4+Math.round(charge*14)+(m.shortSun?5:0)+4*(m.giant||0)+(m.hammer?2:0));
  function shoot(angle,mul=1,opt={}){
    if(b.shots.length>=320)return;
    const crit=m.lucky&&b.random()<.2;
    b.shots.push({x:h.x,y:h.y,dx:Math.cos(angle),dy:Math.sin(angle),r:radius,color:crit?'#ffeb47':color,
-     power:st.damage*mul*(m.amberSlug?1.5:1)*(crit?1+m.lucky:1),left:st.range,bounce:m.bounce||0,hits:[],travel:0,...opt});
+     pierce:charge>.78?5:0,power:st.damage*mul*(m.amberSlug?1.5:1)*(crit?1+m.lucky:1),left:st.range,bounce:m.bounce||0,hits:[],travel:0,...opt});
+   if(contact){
+     const v=b.shots.at(-1);
+     if(v.impactTime==null){v.x+=contact.x-h.x;v.y+=contact.y-h.y;v.hits.push(contact.id);}
+   }
  }
+ if(m.zip42&&n%3===0)for(const d of [-1,1])shoot(a+d*.25,1.3*m.zip42,{wave:-d,pierce:3,color:'#5dfff0'});
+ if(m.comet42&&n%4===0){
+   shoot(a,.8*m.comet42,{pierce:2,color:'#ffffcc'});
+   shoot(a,1.9*m.comet42,{warhead:true,delay:.14,r:9,color:'#ff8a44'});
+ }
+ if(m.spore42&&n%5===0)for(let j=-1;j<=1;j++)shoot(a+j*.42,.95*m.spore42,{hunt:true,crystal:true,color:'#beff6a'});
+ if(m.sting42&&n%6===0)for(let i=-4;i<=4;i++)shoot(a+i*.115,1.25*m.sting42,{delay:Math.abs(i)*.055,pierce:3,color:'#de9aff',r:5});
  if(m.pike41&&n%3===0)shoot(a,1.7*m.pike41,{electric:true,pierce:3,color:'#8cefff'});
  if(m.scout41&&n%3===0)for(const d of [-1,1])shoot(a+d*.26,.85*m.scout41,{hunt:true,delay:d<0?0:.16,color:'#b8ff74'});
  if(m.cleave41&&n%4===0)for(const d of [-1,1])shoot(a+d*.19,1.25*m.cleave41,{blade:true,bend:-d*.48,pierce:3,color:'#b695ff'});
@@ -215,7 +267,7 @@ export function volley(b){
      if(m.mark)strike(focus.x-17*offset*Math.sin(a),focus.y+17*offset*Math.cos(a),i*.055);
      else shoot(ang,hit*m.bombshell,{warhead:true,slow:.78,r:7,color:'#ffad46'});
    }
-   if(!m.razor&&!m.bombshell&&!m.ruby)shoot(ang,hit);
+   if(!contact&&!m.razor&&!m.bombshell&&!m.ruby)shoot(ang,hit,charge?{color:'#ffac53'}:{});
  }
  if(m.cadence&&n%5===0)shoot(a,3*m.cadence,{r:radius*3,color:'#f9a5ff'});
  const counts=h.setShots??={};
@@ -738,7 +790,7 @@ function cracks37(w){
  }
  return paths;
 }
-const sets37={winterStar:[null,'rift',null,'whiteout','hail',null],omega:['trident38',null,'corona38','heel','scatter38',null,'loom38',null],abyss:['cinder38',null,'slag38',null,null],heart:['pulse37','valves',null,'echo37'],dawn:['choir',null,'halo38','dawnfall',null,'wings38',null],gauntlet:['claw',null,'quake37'],eclipse:[null,'quake37',null,null,'bite'],umbra:[null,'crescent','redMoon38',null,'eclipse37',null,'horns38',null,null],static34:[null,null,null,'scan',null,'cut',null,null,'dropout',null]};
+const sets37={anvil42:['anvil42',null,'slag42',null],moth42:['wing42',null,'shard42',null],reef42:['reef42',null,'ink42',null],winterStar:[null,'rift',null,'whiteout','hail',null],omega:['trident38',null,'corona38','heel','scatter38',null,'loom38',null],abyss:['cinder38',null,'slag38',null,null],heart:['pulse37','valves',null,'echo37'],dawn:['choir',null,'halo38','dawnfall',null,'wings38',null],gauntlet:['claw',null,'quake37'],eclipse:[null,'quake37',null,null,'bite'],umbra:[null,'crescent','redMoon38',null,'eclipse37',null,'horns38',null,null],static34:[null,null,null,'scan',null,'cut',null,null,'dropout',null]};
 function plan37(u,t,n,late){
  const seq=sets37[u.boss],pick=seq?.[(n-1)%seq.length],k=pick==='claw'&&!(u.side<0)?'quake37':pick;
  if(!k)return false;
@@ -756,7 +808,27 @@ function strike37(b,u,w){
  const hit=(test,p)=>{for(const v of enemyTargets(s,u))if(v.hp>0&&test(v))b.damage(u,v,u.power*p,false,'impact')};
  u.cool=late?.59:.85;
  if(['rift','quake37','claw','heel','bite','dawnfall'].includes(k))u.scar37={...w,end:s.time+(k==='rift'?1.65:.58)};
- if(k==='rift'||k==='quake37'){
+ if(k==='anvil42'){
+   for(const side of [-1,1])for(let j=-3;j<=3;j++)if(j!==side){
+     const ox=x+side*174,oy=y+j*40;
+     shoot(ox,oy,side>0?Math.PI:0,late?224:188,side>0?.34:0,'#ff9a5c',{left:350});
+   }
+ }else if(k==='slag42'){
+   for(let j=0;j<3;j++)ring(u.x,u.y,8,a+j*.26,123+j*31,j*.27,j===1?'#ffdb74':'#fa7044',{r:8});
+ }else if(k==='wing42'){
+   for(const side of [-1,1])for(let i=0;i<(late?9:7);i++)
+     shoot(u.x+side*36,u.y-8,a+side*(.3+i*.13),185,i*.086,'#a5f9ff',{turnRate:-side*1.08});
+ }else if(k==='shard42'){
+   for(let j=-2;j<=2;j++)shoot(u.x,u.y,a+j*.52,136,Math.abs(j)*.09,'#7acaff',{children:4,split:122,r:7});
+ }else if(k==='reef42'){
+   for(let j=0;j<14;j++){
+     if(j%7===0||j%7===1)continue;
+     const d=j*tau/14+w.seed;
+     shoot(x+191*Math.cos(d),y+191*Math.sin(d),d+Math.PI+.44,146,j%2*.28,'#e59aff',{left:355,turnRate:.37});
+   }
+ }else if(k==='ink42'){
+   for(let j=0;j<8;j++)for(let d=-1;d<=1;d++)shoot(u.x,u.y,a+d*2.094+j*.195,132+j*9,j*.11,'#ff7ebf',{zig:d||1});
+ }else if(k==='rift'||k==='quake37'){
    const paths=cracks37(w);
    hit(v=>paths.some(path=>path.slice(1).some(([ex,ey],i)=>{
      const [sx,sy]=path[i],dx=ex-sx,dy=ey-sy,f=Math.max(0,Math.min(1,((v.x-sx)*dx+(v.y-sy)*dy)/(dx*dx+dy*dy)));
@@ -913,7 +985,7 @@ function castHostile(b,u,target,dt){
      return true;
    }
    if(u.boss==='umbra'){
-     u.aim+=dt*u.spin*(u.stage===2?.90:.70);
+     u.aim+=dt*u.spin*(u.stage===2?.79:.61);
      if(u.pulseAt<=s.time){
        for(let i=0;i<4;i++)ray(b,u,u.aim+i*tau/4,540,12,'#ff1249',u.power*.52,true);
        u.pulseAt=s.time+.075;
@@ -942,6 +1014,16 @@ function castHostile(b,u,target,dt){
    w.left=w.type==='vanish'&&u.gateUntil?u.gateUntil-s.time:w.left-dt*tempo;
    if(w.left>0)return true;
    u.wind=null;u.cool=u.boss?(u.stage===2||u.hp<u.maxHp*.45?.42:.82)/tempo:w.type==='beam'?2.2:1.45;
+   if(w.mut42){
+     const dart=w.mut42==='dart42',hook=w.mut42==='hook42';
+     const n=dart?3:hook?2:7;
+     for(let j=0;j<n&&s.bolts.length<360;j++){
+       const d=u.aim+(dart?0:hook?(j?-.56:.56):j*tau/n);
+       s.bolts.push({x:u.x,y:u.y,dx:Math.cos(d),dy:Math.sin(d),speed:dart?226:hook?158:124,left:255,
+         delay:dart?j*.135:0,turnRate:hook?(j?1.05:-1.05):0,power:u.power*(dart?.49:.72),color:dart?'#ffb542':hook?'#60ffe7':'#e594ff'});
+     }
+     u.cool=dart?1.13:hook?1.22:1.54;return true;
+   }
    if(w.special){strike37(b,u,w);return true;}
    if(w.archive){archiveHit34(b,u,w);return true;}
    if(w.kind33){
@@ -1107,6 +1189,10 @@ function castHostile(b,u,target,dt){
    const time=(type==='swarm'||type==='tide'?1.55:type==='beam'?1.25:.87)*(phase?.8:1);
    u.wind={type,left:time,time,len:type==='dash'?185:365};return true;
  }
+ if(['dart42','hook42','drum42'].includes(u.type)){
+   const time=u.type==='drum42'?1.12:.78;
+   u.wind={type:'fan',mut42:u.type,left:time,time,len:210};return true;
+ }
  const patterns={rotSpit:'fan',rotRush:'dash',boneThrow:'single',forker:'fork',gyro:'spiral',echoBot:'echo',medusa:'ring',siegebot:'beam',stalker:'dash',runner:'dash',caster:'fan',heavy:'ring',sniperBot:'beam',outpost:'fan',raider:'single'};
  const type=u.type==='outpost'&&!s.rules.trial?['fan','beam','ring'][(u.cycle=(u.cycle||0)+1)%3]:patterns[u.type]||['ring','beam','fan'][(u.cycle=(u.cycle||0)+1)%3];
  const time=['fork','spiral','echo'].includes(type)?.9:type==='beam'?1.05:type==='dash'?.78:.55;
@@ -1159,7 +1245,7 @@ export function enemyFire(b,dt){
      for(const v of targets)if(v.hp>0&&Math.abs(v.x-x)<=90&&Math.abs(v.y-y)<=60&&!hit.has(v)&&staticGround37(v.x-x,v.y-y)){
        hit.add(v);
        if(v.type==='hero'&&!s.arena)(wet41??=new Set()).add(v);
-       if(pulse)b.damage(u,v,u.power*.28,false,'red');
+       if(pulse&&v.type!=='hero')b.damage(u,v,u.power*.28,false,'red');
      }
    };
    for(const [x,y,d,n] of pools)pools41(x,y,d,n,check);

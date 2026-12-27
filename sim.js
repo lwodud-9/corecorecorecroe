@@ -533,6 +533,7 @@ export class Battle {
     if(h.role==='drifter')stats.speed*=1.08;
     if(m.amberSlug&&!m.steelEdge&&!m.furnaceJet)stats.rate*=.75;
     if(m.steelEdge){stats.rate*=.5*(1+.25*(m.edgeGrip||0));stats.range=.6*Math.min(118,54+stats.range*.16)+16*(m.edgeReach||0);stats.speed*=1+.12*(m.edgeBoot||0);}
+    if(m.fizz42){stats.rate*=6;stats.damage*=.2}
     if(this.state.rules.practice&&this.tune40){
       const p=this.tune40;
       for(const key of ['speed','range','rate','velocity'])if(p[key]!=null)stats[key]=p[key];
@@ -779,6 +780,10 @@ export class Battle {
     if(m.aim33)for(const key of keys)if(typeof key==='string'&&/^aim-?[0-9]{1,4}$/.test(key)){
       const dir=Number(key.slice(3))/100;dx=Math.cos(dir);dy=Math.sin(dir);break;
     }
+    const continuous=m.novaLance&&(m.pilot||m.fizz42||m.milkFog);
+    if(!continuous||m.steelEdge||m.furnaceJet)delete hero.line42;
+    if(!m.novaLance){hero.charge=0;hero.burstLeft=0}
+    if(!m.cocoa42||continuous)hero.cocoa42=0;
     if(m.steelEdge||m.furnaceJet){
       this.shots.length=0;delete hero.cursor;
       hero.firing=!!(dx||dy);
@@ -815,9 +820,9 @@ export class Battle {
       p.x=clamp(p.x+dx*step,1,width*size-1);p.y=clamp(p.y+dy*step,1,height*size-1);
       const d=distance(p,hero);
       if(d>st.range){p.x=hero.x+(p.x-hero.x)*st.range/d;p.y=hero.y+(p.y-hero.y)*st.range/d;}
-      p.mark=!!(m.mark||m.siegeDial);p.ion=!!m.ionKite;p.ring=!!(m.pilot&&m.ruby);p.blades=!!(m.pilot&&m.razor);
-      p.radius=m.pilot?19+(m.ruby?34:0)+(m.razor?12:0)+(m.giant?16:0):0;
-      if(m.pilot&&!(hero.pulseAt>s.time)){
+      p.mark=!!(m.mark||m.siegeDial);p.ion=!!m.ionKite;p.ring=!!(m.pilot&&(m.ruby||m.novaLance));p.laser42=m.pilot&&m.novaLance?(m.giant?15:8):0;p.blades=!!(m.pilot&&m.razor);
+      p.radius=m.pilot?19+(p.laser42?39:m.ruby?34:0)+(m.razor?12:0)+(m.giant?16:0):0;
+      if(m.pilot&&!m.novaLance&&!(hero.pulseAt>s.time)){
         hero.pulseAt=s.time+.21;
         for(const v of [...s.enemies,...s.bases])if(v.hp>0&&distance(p,v)<p.radius+9)this.damage(hero,v,st.damage*.56*m.pilot,true,'impact');
       }
@@ -825,6 +830,15 @@ export class Battle {
     if(dx||dy)hero.aim=hero.cursor?Math.atan2(hero.cursor.y-hero.y,hero.cursor.x-hero.x):Math.atan2(dy,dx);
     manualWeapons(this,dt,!!(dx||dy));
     hero.firing=!!(dx||dy);
+    if(continuous)return;
+    if(m.cocoa42){
+      if(hero.firing)hero.cocoa42=Math.min(1,(hero.cocoa42||0)+dt*Math.min(5,this.stats().rate*.37)/1.06);
+      else if(hero.cocoa42>0){
+        if(hero.cool<=0){volley(this,null,hero.cocoa42);hero.cool=.09}
+        hero.cocoa42=0;
+      }
+      return;
+    }
     if(!hero.firing)return;
     if(hero.cool>0)return;
     hero.cool=1/this.stats().rate;
@@ -894,14 +908,14 @@ export class Battle {
     const options=places.map(([px,py])=>[cell(base.x)+px,cell(base.y)+py]).filter(([x,y])=>this.passable(x,y));
     if(!options.length)return false;
     const [x,y]=options[offset%options.length];
-    const stats=troops[type]?.stats??{cleaner:[9,10,103,35],boneThrow:[43,12,58,186],boneBlade:[60,14,72,34],rotSpit:[65,10,49,149],rotRush:[78,17,54,115],forker:[85,12,61,210],gyro:[115,14,51,174],echoBot:[96,12,65,185],raider:[50,13,70,28],runner:[36,10,112,26],heavy:[170,30,49,35],caster:[68,13,54,164],medusa:[88,14,62,180],siegebot:[220,38,41,190],stalker:[67,19,124,90],sniperBot:[79,24,55,192]}[type];
+    const stats=troops[type]?.stats??{dart42:[59,14,105,144],hook42:[96,18,71,173],drum42:[145,21,52,158],cleaner:[9,10,103,35],boneThrow:[43,12,58,186],boneBlade:[60,14,72,34],rotSpit:[65,10,49,149],rotRush:[78,17,54,115],forker:[85,12,61,210],gyro:[115,14,51,174],echoBot:[96,12,65,185],raider:[50,13,70,28],runner:[36,10,112,26],heavy:[170,30,49,35],caster:[68,13,54,164],medusa:[88,14,62,180],siegebot:[220,38,41,190],stalker:[67,19,124,90],sniperBot:[79,24,55,192]}[type];
     s[side].push({id:s.id++,type,x:center(x),y:center(y),hp:stats[0],maxHp:stats[0],power:stats[1],speed:stats[2],range:stats[3],cool:0,order:null});
     const unit=s[side].at(-1);if(this.state.arena&&base.arenaTeam!=null)unit.arenaTeam=base.arenaTeam;if(side==='friends')unit.owner=base.owner??s.hero.id;
     if(side==='enemies'&&!s.rules.trial){
       unit.hp=unit.maxHp=Math.ceil(unit.hp*1.3*(s.rules.endless?1+Math.floor(s.wave/5)*.12:1));
       if(s.rules.ultra)unit.hp=unit.maxHp=Math.round(unit.hp*1.5);
       if(s.rules.superHard){unit.hp=unit.maxHp=Math.round(unit.hp*1.18);unit.speed*=1.08;unit.power*=1.12;}
-      if(s.rules.region==='ice'&&s.dark==null){
+      if(s.rules.region==='ice'&&s.dark==null&&!type.endsWith('42')){
         unit.frozenKind=1+(unit.id%8);
         if(type==='cleaner'){unit.frozenKind=9;unit.title='빙벽 청소부';unit.speed*=1.08;}
         else if(type.startsWith('rot')||type.startsWith('bone')){unit.frozenKind=10;unit.title='영구동토 망자';unit.hp=unit.maxHp=Math.ceil(unit.hp*1.15);}
@@ -1107,6 +1121,11 @@ export class Battle {
             if(wave>=12&&i%17===11)type='echoBot';
           }
           if(s.counter&&i%3===0)type=s.counter.type;
+          const mutation=s.rules.clears||0;
+          if(!s.rules.trial&&!s.counter&&mutation>=1&&i%9===4){
+            const pool=mutation>=5?3:mutation>=3?2:1;
+            type=['dart42','hook42','drum42'][(wave+Math.floor(i/9))%pool];
+          }
           if(scouting)type='runner';
           if(base.rebuilt)type=salvagers[i%4];
           s.pending.push({wave,base:base.id,type,i,at:s.time+cadence*i+(i>=Math.ceil(count/2)?regroup:0)});
@@ -1184,10 +1203,10 @@ export class Battle {
     const s=this.state;
     if(!s.rules.practice)return false;
     const teams=[left,right].map(v=>Array.isArray(v)?v:[{id:v,count}]);
-    const normal=['raider','heavy','runner','caster','sniperBot','gyro','boneBlade','boneThrow','siegebot','medusa','stalker','forker','echoBot','cleaner','rotRush','rotSpit'];
+    const normal=['dart42','hook42','drum42','raider','heavy','runner','caster','sniperBot','gyro','boneBlade','boneThrow','siegebot','medusa','stalker','forker','echoBot','cleaner','rotRush','rotSpit'];
     for(const team of teams){
       if(!team.length||team.some(({id,count:n})=>!Number.isInteger(n)||n<1||
-        !(normal.includes(id)||Object.hasOwn(monarchs,id)&&known['@'+id]))||team.reduce((n,v)=>n+v.count,0)>100)return false;
+        !(normal.includes(id)||Object.hasOwn(monarchs,id)))||team.reduce((n,v)=>n+v.count,0)>100)return false;
     }
     this.clearPractice();
     const x=clamp(s.hero.x,330,width*size-330),y=clamp(s.hero.y,190,height*size-190);
@@ -1575,7 +1594,7 @@ export class Battle {
         s.enemies.push(mask);s.afterMask=true;s.march=true;s.bolts=[];s.vote=null;s.pending=[];
         this.floatText(mask,'천면인마 · 마지막 추격','#ff8af5');
       }
-      else if(core&&core.hp>0&&!s.rules.trial&&(s.rules.ultra||s.rules.superHard||s.rules.beginner||s.rules.expedition&&this.random()<.6)){
+      else if(core&&core.hp>0&&!s.rules.trial&&(s.rules.ultra||s.rules.superHard||s.rules.beginner||s.rules.expedition)){
         s.portal=true;s.vote=null;s.unresolved=[];s.pending=[];s.market=null;
       }else s.status='won';
     }

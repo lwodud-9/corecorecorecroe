@@ -591,6 +591,16 @@ winterMods.forEach(([id,tier,name,desc],i)=>{
  if(ice)desc='빙하 해금 · '+desc;
  arsenal[id]=expansion[id]=[tier,name,desc,icon];modules[id]={tier,name,desc,ice};
 });
+for(const [id,tier,name,desc,icon] of [
+ ['fizz42','A','폭주 탄산','연사 6배 · 공격력 20% · 탄도가 조금씩 흔들립니다.','2442183c247e7e'],
+ ['cocoa42','A','흑당 응축기','사격을 누르고 놓아 발사 · 완충 시 위력 8배의 대형 관통탄.','183c665a66423c'],
+ ['zip42','B','지퍼 탄띠','3회마다 두 줄의 교차탄이 표적을 꿰뚫습니다.','81422418244281'],
+ ['comet42','B','후발 혜성','4회마다 작은 선행탄 뒤로 폭발탄이 따라갑니다.','01030e1c387870'],
+ ['spore42','B','유리 민들레','5회마다 적중 지점에서 흩어지는 유도 씨앗 3발.','245a3c18185838'],
+ ['sting42','A','검은 성게','6회마다 전방에 관통 가시 9발을 시간차 발사.','105438fe385410']
+]){
+ arsenal[id]=expansion[id]=[tier,name,desc,icon];modules[id]={tier,name,desc};
+}
 // Old inventory keys remain valid, but these no longer drop.
 for(const id of ['magnet','kilnwood','mulch','shardsmith','scrap'])modules[id].retired41=true;
 for(const [id,name,desc,icon] of [

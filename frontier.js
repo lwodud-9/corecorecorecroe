@@ -2,6 +2,9 @@ import {healthFloor,bossInterval,bossHealth,marchWave,citadelTiles,size} from '.
 const skies=['폭우','질풍','지진','폭염','유성우','자기 폭풍'];
 const skyNear=(u,v,d)=>Math.hypot(u.x-v.x,u.y-v.y)<d;
 export const monarchs={
+ anvil42:['녹슨 집행관','#ff874e','dash ring fan'],
+ moth42:['유리날개 나방','#83ecff','fan beam fork'],
+ reef42:['심해의 종지기','#de97ff','spiral echo ring'],
  winterStar:['겨울별의 파수꾼','#91efff','ice snow skate snow ice'],
  riders:['황혼의 기수','#cf8aff','fan dash beam ring'],
  emberKnight:['화염 기사','#ff7d4e','dash fan dash'],
@@ -24,6 +27,7 @@ export function bossKind(level,wave,final=false,interval=7){
  if(final)return level>=6?'static34':level>=5?'umbra':level===4?'riders':level>=2?'eclipse':'flux';
  if(wave===35)return 'sentinel';
  if(wave===30)return ['abyss','dawn','heart'][Math.min(2,level)];
+ if(level>=3)return ['anvil42','moth42','reef42','abyss','dawn'][(Math.floor(wave/interval)+4)%5];
  const pool=['ram','eye','wasp',...['abyss','dawn'].slice(0,level)];
  return pool[(wave/interval-1)%pool.length];
 }
@@ -34,6 +38,9 @@ export function crownBoss(s,t,final,forced){
  const wave=s.rules.practice?({abyss:30,dawn:30,heart:30,sentinel:35,ram:7,eye:14,wasp:21}[kind]||21):s.wave;
  const hp=Math.round((final?(s.rules.practice&&kind==="omega"?72000:23500):wave===35?37000:wave===30?23000:1150+wave*175)*(1+.27*lv)*bossHealth(s.rules));
  Object.assign(t,{boss:kind,title,tint,pattern:pattern.split(' '),maxHp:hp,hp,cool:.35,wind:null,cycle:0,power:final?Math.round((30+lv*4)*1.3):wave===30?48+4*lv:17+wave*.44+lv*2,range:275});
+ if(['anvil42','moth42','reef42'].includes(kind)){
+   t.hp=t.maxHp=Math.round(hp*1.14);t.power=Math.round(t.power*1.08);
+ }
  if(final){
    t.stage=1;t.finalForm=true;
    if(kind==="static34")t.hp=t.maxHp=Math.round(t.hp*2.35);
