@@ -7145,7 +7145,19 @@ const field=$('field'),ctx=field.getContext('2d'),mini=$('mini').getContext('2d'
 const guestKey='goa-frontier-v1';
 let saveKey=guestKey,account=null,revision=0,loadingCloud=false,uploading=false,pendingSlot=null;
 const emptyProfile=()=>({cores:0,clears:0,role:'hero',skin:'plain',owned:['hero','plain']});
-try{account=JSON.parse(sessionStorage.getItem('frontier-account')||localStorage.getItem('frontier-account'));}catch{}
+const API_ORIGIN='https://goa-ashland-9.onrender.com';
+const decemberUntil=Date.parse('2027-01-01T00:05:00Z');
+const decemberHost='https://goa-december-production.up.railway.app';
+const gameHost=location.hostname==='lwodud-9.github.io'&&Date.now()<decemberUntil?decemberHost:API_ORIGIN;
+function gameEndpoint(){
+  if(gameHost===decemberHost&&Date.now()>=decemberUntil+55*60000)throw Error('임시 서버 운영이 종료됐습니다. 새로고침 후 다시 로그인하세요.');
+  return gameHost;
+}
+try{account=JSON.parse(sessionStorage.getItem('frontier-account')||localStorage.getItem('frontier-account'));
+ if(account&&(account.serverOrigin||API_ORIGIN)!==gameHost){
+   account=null;sessionStorage.removeItem('frontier-account');localStorage.removeItem('frontier-account');
+ }
+}catch{}
 if(account)saveKey=guestKey+'-'+account.name;
 function applySlot(file){
  profile=file?.profile||emptyProfile();modeUI();decorateCamp();
@@ -8297,7 +8309,6 @@ update();
 requestAnimationFrame(frame);
 
 // Set this to the HTTPS origin of the ranking service when publishing.
-const API_ORIGIN='https://goa-ashland-9.onrender.com';
 $('scores').hidden=$('coop').hidden=!API_ORIGIN;
 if(account)loadCloud();
 // Warm the sleeping host without sending credentials or requiring a CORS preflight.
@@ -8305,7 +8316,7 @@ if(account)loadCloud();
 async function prepareAccountServer(){
   for(let attempt=0;attempt<2;attempt++){
     try{
-      const response=await fetch(API_ORIGIN+'/wake',{method:'POST',body:'{}',signal:AbortSignal.timeout(attempt?65000:45000)});
+      const response=await fetch(gameEndpoint()+'/wake',{method:'POST',body:'{}',signal:AbortSignal.timeout(attempt?65000:45000)});
       if(response.ok&&(await response.json()).ok===true)return;
     }catch{}
     if(!attempt)await new Promise(resolve=>setTimeout(resolve,1200));
@@ -8324,7 +8335,7 @@ async function api(path,payload={},anonymous=false){
       if(bytes.byteLength<body.length){body=bytes;headers['Content-Encoding']='gzip';}
     }catch{}
   }
-  const response=await fetch(API_ORIGIN+'/'+path,{method:'POST',headers,body,signal:AbortSignal.timeout(85000)});
+  const response=await fetch(gameEndpoint()+'/'+path,{method:'POST',headers,body,signal:AbortSignal.timeout(85000)});
   const result=await response.json().catch(()=>{throw Error('서버가 응답하지 않습니다. 잠시 후 다시 시도하세요.');});
   if(response.status===401&&owner&&owner===account){
     try{sessionStorage.removeItem('frontier-account');localStorage.removeItem('frontier-account');}catch{}
@@ -8547,7 +8558,7 @@ $('auth').onsubmit=async event=>{
       throw error;
     }
     try{sessionStorage.removeItem('frontier-account');localStorage.removeItem('frontier-account');
-    ($('keepLogin').checked?localStorage:sessionStorage).setItem('frontier-account',JSON.stringify(account));}catch{}
+    ($('keepLogin').checked?localStorage:sessionStorage).setItem('frontier-account',JSON.stringify({...account,serverOrigin:gameHost}));}catch{}
     saveKey=guestKey+'-'+account.name;pendingSlot=null;revision=0;
     $('secret').value='';await loadCloud();accountUI();heartbeat();fetchWeekly();
     if(action==='register'&&!account.expired&&!active){$('board').close();tutorial32();}
@@ -8906,7 +8917,7 @@ async function joinRoom(code){
  const attempt={close(){}};socket=attempt;
  try{
    await api('wake').catch(()=>api('rank'));if(socket!==attempt)return;
-   const ws=socket=new WebSocket(API_ORIGIN.replace(/^http/,'ws')+'/coop');
+   const ws=socket=new WebSocket(gameEndpoint().replace(/^http/,'ws')+'/coop');
    ws.onopen=()=>{if(socket===ws)transmit('join',{relative:true,thin32:true,endless:$('loop31').checked,iceOpen:!!profile.iceOpen,hasDrifter:profile.owned.includes('drifter'),canResume:true,beginner:easyMode,easyClears:pickLevel(true),abyss:profile.owned.includes('pioneer'),compact:1,stream:2,ultra:$('ultra').checked,superHard:$('superHard').checked,...outfit(profile),pet:profile.pet,winter:profile.winterOwned?.includes(profile.winter)?profile.winter:null,code,clears:pickLevel(false),role:$('role').value,token:account?.expired?undefined:account?.session});};
    ws.onmessage=e=>{if(socket===ws)receive(JSON.parse(e.data));};
    ws.onclose=e=>lostConnection(ws,e);
@@ -10469,7 +10480,7 @@ function retryTick(){
    const stale=socket;socket=null;stale.close();
  }
  retryStarted=now;attempts++;
- const ws=socket=new WebSocket(API_ORIGIN.replace(/^http/,'ws')+'/coop');
+ const ws=socket=new WebSocket(gameEndpoint().replace(/^http/,'ws')+'/coop');
  ws.onopen=()=>{
    if(socket===ws&&seat)transmit('resume',{relative:true,code:seat.code,ticket:seat.ticket,token:account?.session});
  };
