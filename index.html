@@ -864,11 +864,75 @@ body #desk header{display:flex;justify-content:space-between;align-items:center;
  #deskBody button:active,#commands button:active{transform:translateY(2px);filter:brightness(1.24)}
  #bossBars:not(:empty){animation:ashFade42 .25s ease-out}
 }
+</style><style>#lobbyExtras #draw43{background:linear-gradient(115deg,#292853,#512d62);border:1px solid #cbb5ff;color:#ffedb4}
+#forge,#hall43{box-sizing:border-box;width:min(610px,95vw);padding:14px 18px;border-radius:13px;border:1px solid #678293;max-height:95dvh;overflow:auto;color:#f2fbff;text-align:center;background:linear-gradient(158deg,#17253e,#090d1c 78%);box-shadow:0 15px 60px #000b}
+#forge::backdrop,#hall43::backdrop{background:#020616db}
+#forge{border-color:var(--shine);transition:border-color .22s}
+#hall43{width:min(500px,94vw)}
+#hall43 header,#hall43 nav,#hall43 .roll34{display:flex;align-items:center;justify-content:space-between;gap:9px;margin:0 0 9px}
+#hall43 header b{font-size:19px}
+#balance43{margin-left:auto;color:#ffe3a4;font-size:14px}
+#hall43 nav button,#hall43 .roll34 button{flex:1;margin:0;padding:10px 3px;font-size:14px}
+#hall43 button,#forge button:not(#lever){background:#1b2a43;color:#e0efff;border:1px solid #45617e;border-radius:6px;box-shadow:none;min-height:35px}
+#hall43 nav button[aria-pressed=true],#hall43 .roll34 button:enabled{color:var(--tone);border-color:var(--tone);background:linear-gradient(105deg,#243358,#171931)}
+#hall43 button:disabled{opacity:.56}
+#hall43 p{color:#d6dff4;line-height:1.6;font-size:13px;margin:8px 0}
+#pan43,.bay #hatch,#forge[data-many] #hatch{display:block;width:100%;height:auto;max-height:44dvh;object-fit:cover;image-rendering:pixelated;border-radius:7px}
+#forge .bay{border:0;margin-bottom:10px;border-radius:7px}
+#forge #chip{display:none}
+#forge #seal{font-size:clamp(15px,2.25vw,21px);display:block;line-height:1.4;text-shadow:0 0 17px color-mix(in srgb,var(--shine) 40%,transparent)}
+#forge #reveal{min-height:1.5em;margin:5px 0 10px;color:#dce7fd}
+#forge #dismissForge{color:var(--shine);border-color:var(--shine)}
+#railTrack{max-width:390px;margin:0 auto 12px;border-radius:27px;border:2px solid #458684;height:50px;box-sizing:border-box;background:linear-gradient(90deg,#218483 var(--pull),transparent var(--pull)),repeating-linear-gradient(115deg,#122439 0 10px,#182e46 10px 12px)}
+#railTrack:after{content:'✦';position:absolute;right:16px;top:6px;font-size:24px;color:#8affee;pointer-events:none}
+#forge #lever{z-index:1;height:46px;background:linear-gradient(#bdfff9,#60ddd9);border:0;border-radius:24px;color:#12273a;box-shadow:0 0 19px #59dfd675}
+#forge #batch:empty{display:none}
+#forge #batch{gap:6px;max-height:none}
+#forge #batch>div{font-size:12px;padding:6px 2px;border:1px solid currentColor;border-radius:5px;background:linear-gradient(0deg,color-mix(in srgb,currentColor 15%,#080f21),#070d1c)}
+#forge #batch .glyph{margin:9px auto 23px;position:relative;left:-10px}
+#forge.summary43 .bay{display:none}
+#forge #batch>div span{color:#f2f6ff;display:block;margin:2px 0}
+@media(max-height:540px) and (min-width:560px){
+ #hall43[open]{width:min(96vw,780px);display:grid;grid-template-columns:45% 1fr;column-gap:15px;align-items:center}
+ #hall43 header{grid-column:1/-1}#hall43 #pan43{grid-column:1;grid-row:2/4;max-height:54dvh;object-fit:contain}
+ #hall43 nav,#hall43 section{grid-column:2}
+ #forge[open]{width:min(92vw,780px);padding:10px}
+ #forge:not(.summary43) .bay{width:min(100%,84dvh);margin:0 auto 4px}
+ #forge:not(.summary43) #batch{display:none}
+ #forge #reveal{margin:3px 0;font-size:12px}
+ #forge #seal{font-size:15px}#railTrack{margin-bottom:4px}
+ #forge #batch>div{padding:3px 1px;font-size:11px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #forge[open],#hall43[open],#forge #batch>div{animation:drop43 .24s ease-out}
+ #forge.arrive43 #seal,#forge.arrive43 #reveal{animation:drop43 .23s ease-out}
+ @keyframes drop43{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+}
+#forge[data-many] #batch{max-height:none;overflow:visible}
+#forge:not(.summary43) #batch{display:none}
+#forge:not(.summary43) #batch:empty{display:none}
+#forge #batch>div{min-width:0}
+#forge #batch>div span{overflow-wrap:anywhere;word-break:keep-all}
+#hall43 #petResult:empty{display:none}
+#hall43 #lot34{max-height:105px;overflow:auto;font-size:13px}
+#forge #seal{color:color-mix(in srgb,var(--shine) 72%,white)}
+#forge #batch>div{color:color-mix(in srgb,var(--grade43) 74%,white)}
+@media(max-height:540px) and (min-width:560px){
+ #forge[open]:not(.summary43){display:grid;grid-template-columns:58% minmax(0,1fr);align-items:center;column-gap:14px;padding:14px 20px}
+ #forge:not(.summary43) .bay{grid-row:1/6;grid-column:1;width:100%;margin:0}
+ #forge .bay #hatch,#forge[data-many] .bay #hatch{max-height:76dvh;object-fit:contain}
+ #forge:not(.summary43) :is(#seal,#reveal,#railTrack,#skip35,#dismissForge){grid-column:2;margin:4px 0;width:100%}
+ #forge:not(.summary43) #seal{font-size:16px;align-self:end}
+ #forge:not(.summary43) #reveal{font-size:13px;align-self:start}
+ #forge:not(.summary43) #railTrack{width:100%;margin-inline:auto}
+ #forge.summary43 #batch canvas{height:28px}
+ #forge.summary43 #batch{gap:4px;margin-bottom:5px}
+}
 </style></head>
 <body>
 <header><div class="brand"><i>▰</i><div><small>겨울나기 · 3.2</small><h1>고아지키기</h1></div></div><div class="resources"><div><small><i id="res-ore"></i>광물</small><strong id="ore">0</strong><em id="income"></em></div><div><small><i id="res-wood"></i>목재</small><strong id="wood"></strong><em id="woodRate"></em></div><div><small><i id="res-metal"></i>합금</small><strong id="metal"></strong><em id="metalRate"></em></div><div><small>개척자</small><strong id="health">5 / 5</strong></div><div><small>웨이브</small><strong id="wave">대기 중</strong></div></div><div class="actions"><button id="speed">1×</button><button id="pause">일시정지</button><button id="help">조작법 · H</button><button id="labControl" hidden>소환</button><button id="menu">메뉴</button></div></header>
 <main><section class="map"><canvas id="field" width="768" height="512" aria-label="전장"></canvas><button id="revive" type="button" hidden></button><div id="radio" hidden><div id="teamToast"></div><div id="liveGraph" hidden></div><button id="damageToggle">딜량</button><button id="talk">팀 채팅</button><button id="ping">내 위치</button></div><button id="summon" hidden>공세 수락</button><div id="hazards"><div id="climate"></div><div id="bossBars"></div></div><div id="stats"></div><div class="map-top"><span>01 / 잿빛 변경</span><span id="alert" hidden></span><span id="clock">00:00</span></div><button id="trader" hidden>떠돌이 상인 · M</button><div id="planner"><button id="quick">추천 설치</button><button id="defer">공세 +30초</button></div><div id="tips"></div><div class="viewTools"><button id="zoom">1.0× 보기</button><button id="screen">전체화면</button><button id="consume">Q 사용</button><button id="pads">조작 설정</button></div>
-<progress id="rushBar" max="1" value="0"></progress><div id="item-preview" class="item-card" hidden></div><div id="toast" role="status"></div><div class="modal" id="overlay"><canvas id="sunset" width="480" height="270"></canvas><div class="dialog"><nav id="deskNav"><button id="exchange"><svg viewBox="0 0 20 20"><path fill="#ffbc62" d="M2 3h16v3h2v4h-2v8H2v-8H0V6h2z"/><path fill="#763a37" d="M4 10h12v6H4zM4 4h3v4H4zm9 0h3v4h-3z"/><path fill="#fff1b0" d="M8 10h4v4H8z"/></svg>거래소</button><button id="journal"><svg viewBox="0 0 20 20"><path fill="#59d6c8" d="M0 3h8v2h4V3h8v14h-8v2H8v-2H0z"/><path fill="#174761" d="M9 6h2v11H9zM2 6h5v2H2zm0 4h5v2H2zm11-4h5v2h-5zm0 4h5v2h-5z"/></svg>도감</button></nav><section id="lobby" hidden><button id="foldChat" aria-expanded="true">로비 채팅　−</button><div id="chatBody"><div id="messages"></div><label>사진 첨부<input type="file" id="photo" accept="image/jpeg,image/png,image/webp"></label><form id="say"><input id="message" placeholder="메시지 입력" maxlength="120"><button>보내기</button></form><small id="chatError" role="status"></small></div></section><div id="weekly"><small>★　이 주의 고아</small><strong id="weekName">집계 중</strong><b id="weekPoints"></b><span>노말 최고 점수 · 월요일 0시 갱신</span></div><small>겨울나기　/　v3.2</small><h2 id="headline">고아지키기</h2><div id="hardNotice">슈퍼 하드 <b>+10,000</b>　울트라 <b>+20,000 코어</b><small>노말 변이 4단계부터 · 두 모드 모두 다크룸 10차 필수</small></div><p id="intro">제한 시간 안에 본진을 세우세요. 늦으면 추격대가 몰려옵니다. 전초기지를 점령해 보호막을 약화하고 가장 먼 붉은 본진을 파괴하세요.</p><p id="sync">손님 · 기기 저장</p><div id="opModes"><button id="standard">노말</button><button id="beginner">김준혁용 모드</button></div><button id="stagePick" title="변이 선택">변이</button><div id="modeHint"></div><div id="lobbyExtras"><button id="daily">출석 체크</button><button id="kitOpen">고아 장비</button><button id="tale">스토리</button><button id="quests">일일·주간</button><button id="workshop">대장간</button><button id="launchShop">상점</button><button id="island33">고아농장</button><button id="town">별빛 목장</button><button id="xmasDay">성야 출석</button><button id="guild">길드</button><button id="practice">훈련장</button><button hidden id="laboratory">실험실</button></div><div class="modal-actions"><button id="start">새 작전</button><button id="trial">동아리 · 5분 방어전</button><button id="routes31">작전 설정</button><button id="resume">이어하기</button><button id="tutorial">조작법</button><button id="camp">캠프</button><button id="returnGame" hidden>협동전 재접속</button><button id="coop" hidden>친구와 협동 ↗</button><button id="scores" hidden>온라인 순위</button><button id="learn">튜토리얼</button><button id="rank">내 계정</button><button id="loginEntry">로그인</button><button id="signupEntry">회원가입</button></div></div></div></section>
+<progress id="rushBar" max="1" value="0"></progress><div id="item-preview" class="item-card" hidden></div><div id="toast" role="status"></div><div class="modal" id="overlay"><canvas id="sunset" width="480" height="270"></canvas><div class="dialog"><nav id="deskNav"><button id="exchange"><svg viewBox="0 0 20 20"><path fill="#ffbc62" d="M2 3h16v3h2v4h-2v8H2v-8H0V6h2z"/><path fill="#763a37" d="M4 10h12v6H4zM4 4h3v4H4zm9 0h3v4h-3z"/><path fill="#fff1b0" d="M8 10h4v4H8z"/></svg>거래소</button><button id="journal"><svg viewBox="0 0 20 20"><path fill="#59d6c8" d="M0 3h8v2h4V3h8v14h-8v2H8v-2H0z"/><path fill="#174761" d="M9 6h2v11H9zM2 6h5v2H2zm0 4h5v2H2zm11-4h5v2h-5zm0 4h5v2h-5z"/></svg>도감</button></nav><section id="lobby" hidden><button id="foldChat" aria-expanded="true">로비 채팅　−</button><div id="chatBody"><div id="messages"></div><label>사진 첨부<input type="file" id="photo" accept="image/jpeg,image/png,image/webp"></label><form id="say"><input id="message" placeholder="메시지 입력" maxlength="120"><button>보내기</button></form><small id="chatError" role="status"></small></div></section><div id="weekly"><small>★　이 주의 고아</small><strong id="weekName">집계 중</strong><b id="weekPoints"></b><span>노말 최고 점수 · 월요일 0시 갱신</span></div><small>겨울나기　/　v3.2</small><h2 id="headline">고아지키기</h2><div id="hardNotice">슈퍼 하드 <b>+10,000</b>　울트라 <b>+20,000 코어</b><small>노말 변이 4단계부터 · 두 모드 모두 다크룸 10차 필수</small></div><p id="intro">제한 시간 안에 본진을 세우세요. 늦으면 추격대가 몰려옵니다. 전초기지를 점령해 보호막을 약화하고 가장 먼 붉은 본진을 파괴하세요.</p><p id="sync">손님 · 기기 저장</p><div id="opModes"><button id="standard">노말</button><button id="beginner">김준혁용 모드</button></div><button id="stagePick" title="변이 선택">변이</button><div id="modeHint"></div><div id="lobbyExtras"><button id="daily">출석 체크</button><button id="draw43">✦ 뽑기</button><button id="kitOpen">고아 장비</button><button id="tale">스토리</button><button id="quests">일일·주간</button><button id="workshop">대장간</button><button id="launchShop">상점</button><button id="island33">고아농장</button><button id="town">별빛 목장</button><button id="xmasDay">성야 출석</button><button id="guild">길드</button><button id="practice">훈련장</button><button hidden id="laboratory">실험실</button></div><div class="modal-actions"><button id="start">새 작전</button><button id="trial">동아리 · 5분 방어전</button><button id="routes31">작전 설정</button><button id="resume">이어하기</button><button id="tutorial">조작법</button><button id="camp">캠프</button><button id="returnGame" hidden>협동전 재접속</button><button id="coop" hidden>친구와 협동 ↗</button><button id="scores" hidden>온라인 순위</button><button id="learn">튜토리얼</button><button id="rank">내 계정</button><button id="loginEntry">로그인</button><button id="signupEntry">회원가입</button></div></div></div></section>
 <aside><section><div class="section-title">전술 지도</div><canvas id="mini" width="192" height="128" aria-label="미니맵"></canvas></section><section><div class="section-title">현재 목표</div><p id="objective"></p></section><section><div class="section-title">선택 정보</div><div id="inspect">건물이나 병력을 선택하세요.</div></section><section><div class="section-title">획득 모듈</div><button id="fab">모듈 조립 · 광물 10,000</button><small id="odds">D 58% · C 29% · B 8% · A 5%</small><div id="links"></div><div id="loot"></div><div id="item-detail" class="item-card" hidden></div></section></aside>
 <section class="bar"><div class="section-title">건설 <span id="build-info"></span></div><div id="filters"></div><div id="build"></div><div class="controls">Space 정지 · T 추천 설치 · G 전군 · H 도움말</div></section><div id="touch"><button id="radar" aria-label="미니맵 확대 또는 축소" aria-pressed="false"><canvas id="miniTouch" width="192" height="128"></canvas></button>
   <div class="stick" id="walkPad"><span>이동</span><i></i></div>
@@ -896,8 +960,7 @@ body #desk header{display:flex;justify-content:space-between;align-items:center;
 <dialog id="basecamp"><button id="back">닫기</button><h2>원정 캠프</h2>
 <p id="wealth"></p><details id="breachBook"><summary></summary><div></div></details><details id="chips34"><summary>고아모듈　<span id="qty34"></span></summary>
 <p id="slot34"></p><small>장비와 별개로 새 작전 시작 시 1종 적용 · 중복은 100코어 반환<br>D 69.9%　C 20%　B 8%　A 2%　S 0.1%</small>
-<div class="roll34"><button id="one34">1회 · 500코어</button><button id="ten34">10회 · 5,000코어</button></div>
-<div id="lot34" role="status"></div><div id="list34"></div></details><details id="hangar"><summary>동료 격납고　<span id="petQty"></span></summary><p>★ 75%　★★ 24%　★★★ 1%<br>한 마리만 동행 · 중복은 100코어 반환 · 다음 작전부터 적용</p><button id="petRoll">동료 영입 · 500코어</button><button id="tenPets">10회 영입 · 5,000코어</button><p id="petResult" role="status"></p><div id="pets"></div></details><h3>일반 작전 속도</h3><label><input type="checkbox" id="relaxed"> 느긋한 작전 · 공세 간격 1.5배</label><p>첫 공세 80초 → 120초. 설정은 다음 새 작전에 적용됩니다.</p><h3>챌린지</h3><p>다음 새 작전에 적용 · 하나당 승리 보상 +25%</p>
+<div id="list34"></div></details><details id="hangar"><summary>동료 격납고　<span id="petQty"></span></summary><p>★ 75%　★★ 24%　★★★ 1%<br>한 마리만 동행 · 중복은 100코어 반환 · 다음 작전부터 적용</p><div id="pets"></div></details><h3>일반 작전 속도</h3><label><input type="checkbox" id="relaxed"> 느긋한 작전 · 공세 간격 1.5배</label><p>첫 공세 80초 → 120초. 설정은 다음 새 작전에 적용됩니다.</p><h3>챌린지</h3><p>다음 새 작전에 적용 · 하나당 승리 보상 +25%</p>
 <div id="modes"><label title="기지 분석으로 약한 방향에 증원 · 협동은 방장 설정 적용"><input type="checkbox" id="superHard">슈퍼 하드 · 노말 변이 4단계 이상<small>적응형 AI · 강화 공세 · 추가 천면인마 · 다크룸 10차 필수</small></label>
 <label id="ultraLabel"><input type="checkbox" id="ultra">울트라 슈퍼 하드　<b>+20,000 코어</b>
 <small>노말 변이 4단계 이상 · 적응형 AI · 일반 적 체력 ×1.5 · 자원 생산 −25%<br>보스 체력·재생률 ×2 · 공격 속도 ×1.3<br>5차마다 중간 보스 · 30차 최종 보스 침공 · 처치 후 천면인마 등장<br>다크룸 10차까지 생존해야 승리 · 협동은 각자 지급</small></label><label><input type="checkbox" id="blind">내 체력 숨김</label><label><input type="checkbox" id="wide">광역 지도</label><label><input type="checkbox" id="elite">정예 증원</label><label><input type="checkbox" id="double">공세 병력 2배</label></div>
@@ -980,10 +1043,17 @@ body #desk header{display:flex;justify-content:space-between;align-items:center;
 <dialog id="storybook" class="snowBox"><div class="winterTop"><strong>잿빛 변경　/　길을 잃은 날</strong><button id="storyClose">닫기</button></div>
 <canvas id="scene" width="256" height="112"></canvas><h3 id="sceneName"></h3><p id="narration"></p>
 <div class="winterTop"><button id="storyBack">◀ 이전</button><span id="pageNum"></span><button id="storyNext">다음 ▶</button></div></dialog>
+<dialog id="hall43" aria-label="뽑기">
+<header><b>뽑기</b><span id="balance43"></span><button id="leave43">닫기</button></header>
+<nav><button id="petTab43">펫</button><button id="modTab43">고아모듈</button></nav>
+<canvas id="pan43" width="400" height="200"></canvas>
+<section id="petPane43"><p>★ 75%　★★ 24%　★★★ 1%<br>중복 시 100코어 반환 · 캠프에서 동행 설정</p><div class="roll34"><button id="petRoll">동료 영입 · 500코어</button><button id="tenPets">10회 영입 · 5,000코어</button></div><p id="petResult" role="status"></p></section>
+<section id="modPane43" hidden><p>D 69.9%　C 20%　B 8%　A 2%　S 0.1%<br>중복 시 100코어 반환 · 캠프에서 시작 모듈 설정</p><div class="roll34"><button id="one34">1회 · 500코어</button><button id="ten34">10회 · 5,000코어</button></div>
+<div id="lot34" role="status"></div></section></dialog>
 <dialog id="forge" aria-labelledby="seal">
-<div class="bay"><canvas id="hatch" width="160" height="88"></canvas><span id="chip" hidden></span></div>
+<div class="bay"><canvas id="hatch" width="400" height="200"></canvas><span id="chip" hidden></span></div>
 <strong id="seal"></strong><p id="reveal" aria-live="polite"></p>
-<div id="railTrack"><button id="lever" aria-label="오른쪽으로 당겨 열기 또는 Enter 키로 확정">❯❯</button></div>
+<div id="railTrack"><button id="lever" aria-label="오른쪽으로 당겨 유성 발사 또는 Enter 키로 확정">❯❯</button></div>
 <div id="batch"></div><button id="skip35" hidden>전체 보기</button> <button id="dismissForge">취소</button></dialog>
 <script type="module">
 const size = 32;
@@ -7153,6 +7223,7 @@ function gameEndpoint(){
   if(gameHost===decemberHost&&Date.now()>=decemberUntil+55*60000)throw Error('임시 서버 운영이 종료됐습니다. 새로고침 후 다시 로그인하세요.');
   return gameHost;
 }
+
 try{account=JSON.parse(sessionStorage.getItem('frontier-account')||localStorage.getItem('frontier-account'));
  if(account&&(account.serverOrigin||API_ORIGIN)!==gameHost){
    account=null;sessionStorage.removeItem('frontier-account');localStorage.removeItem('frontier-account');
@@ -8648,6 +8719,7 @@ function openModules39(n){
 $('one34').onclick=()=>rollChips34(1);
 $('ten34').onclick=()=>rollChips34(10);
 function camp(){
+ $('balance43').textContent='◆ '+profile.cores.toLocaleString('ko-KR')+' 코어';
  chipUI34();
   const open=profile.owned.includes('pioneer'),book=$('breachBook');
   book.querySelector('summary').textContent=open?'심연 기록 · 전용 모듈 6 / 6 해금':'심연 기록 · 다크룸 10차 공세 승리 시 해금';
@@ -9107,7 +9179,7 @@ function present35(lot){
  next35(c);
 }
 function next35(c){
- forge.style.translate='';c.shown=c.pulsed=false;$('chip').hidden=true;
+ forge.classList.remove('arrive43');forge.style.translate='';c.shown=c.pulsed=false;$('chip').hidden=true;
  forge.style.setProperty('--shine','#91a4bb');
  $('seal').textContent=(c.pos+1)+' / '+c.cards.length;
  $('reveal').textContent='개방 중…';
@@ -9120,17 +9192,17 @@ function card35(v){
    el.textContent=v.label+' '+v.short+(v.duplicate?' +100':' NEW');$('lot34').append(el);
  }
  if(chamber.cards.length===1)return;
- const card=document.createElement('div');card.style.color=v.color;
+ const card=document.createElement('div');card.style.setProperty('--grade43',v.color);
  if(v.pet){
    const pic=document.createElement('canvas');pic.width=36;pic.height=34;
    if(v.pet.kit)drawKit(pic.getContext('2d'),v.pet,18,18);else pixelPet(pic.getContext('2d'),v.pet.id,18,18,0);
    card.append(pic);
  }else card.innerHTML=glyph(v.id);
- card.append(v.label,document.createElement('br'),v.short,document.createElement('br'),v.duplicate?'+100':'신규');
+ const title=document.createElement('span');title.textContent=v.short;card.append(v.label,title,v.duplicate?'+100':'신규');
  $('batch').append(card);$('batch').scrollTop=$('batch').scrollHeight;
 }
 function finish35(c){
- c.done=true;forge.style.translate='';$('skip35').hidden=true;$('dismissForge').textContent='확인';
+ forge.classList.add('summary43');c.done=true;forge.style.translate='';$('skip35').hidden=true;$('dismissForge').textContent='확인';
  $('seal').textContent=c.cards.length+'개 공개 완료';
  $('reveal').textContent='신규 '+c.cards.filter(x=>!x.duplicate).length+'종 · 중복 반환 '+c.cards.filter(x=>x.duplicate).length*100+'코어';
 }
@@ -9145,43 +9217,216 @@ function advance35(all){
  c.pos++;next35(c);
 }
 $('skip35').onclick=()=>advance35(true);
-function aura35(g,level,color,z,t,reduced){
- g.save();g.translate(80,42);
- const q=reduced?1:Math.min(1,z*3.6),scarlet=level===4;
- const r=(level===2?28:52)*(.45+.55*q);
- const grad=g.createRadialGradient(0,0,1,0,0,r);
- grad.addColorStop(0,'#fff7da');grad.addColorStop(.42,color);grad.addColorStop(1,color+'00');
- g.globalAlpha=level===2?.33:.78;g.fillStyle=grad;g.fillRect(-60,-50,120,100);
- if(level>=3){
-   g.globalAlpha=.65;g.strokeStyle=scarlet?'#ffb6c9':'#fff2a1';
-   for(const rad of [22,25,36]){g.beginPath();g.arc(0,0,rad*q,0,Math.PI*2);g.stroke();}
-   for(let i=0;i<24;i++){
-     g.save();g.rotate(i*Math.PI/12+t*.35);g.fillStyle=i%2?color:'#fff3cd';
-     g.fillRect(18*q,-.6,(i%2?17:48)*q,1.2);g.restore();
+// Fixed resolution pixel stage. Cache the landscape for each palette used this opening.
+function coast43(c,tint){
+ const cache=c.coasts??=new Map();
+ if(cache.has(tint))return cache.get(tint);
+ const sky=document.createElement('canvas');sky.width=400;sky.height=200;
+ const g=sky.getContext('2d'),grad=g.createLinearGradient(0,0,0,200);
+ for(const [p,col] of [[0,'#05081b'],[.35,'#152340'],[.68,tint],[.685,'#243651'],[1,'#030919']])grad.addColorStop(p,col);
+ g.fillStyle=grad;g.fillRect(0,0,400,200);
+ let s=33453;const rnd=()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296);
+ for(let i=0;i<155;i++){
+   const x=~~(rnd()*400),y=~~(rnd()*111);
+   g.fillStyle=i%3?'#dcefff99':tint;g.fillRect(x,y,1,1);
+   if(i%17===0){g.fillRect(x-2,y,5,1);g.fillRect(x,y-3,1,7)}
+ }
+ for(let k=0;k<9;k++){
+   let x=rnd()*440-65,y=36+rnd()*73;
+   for(let i=0;i<18;i++){
+     g.fillStyle=i%2?'#dce4ff10':'#17193523';g.fillRect(~~(x+rnd()*70),~~(y+rnd()*8),~~(rnd()*65),1+~~(rnd()*3));
    }
  }
- if(scarlet){
-   for(let i=0;i<38;i++){
-     const f=(i*.618+t*(.52+.07*(i%5)))%1,x=(i*17%59)-29+4*Math.sin(t*6+i+f*3),y=31-f*(38+i%26);
-     g.globalAlpha=(1-f)*.92;g.fillStyle=['#ff174f','#ff7194','#ffae69'][i%3];
-     g.fillRect(x,y,2+3*(1-f),4+11*(1-f));g.fillStyle='#fff0b3';g.fillRect(x,y-4,1,2);
+ for(let layer=0;layer<3;layer++){
+   g.fillStyle=['#273054a8','#151c37ea','#080f23'][layer];
+   let jitter=0;
+   for(let x=0;x<400;x+=2){
+     jitter=jitter*.84+5*(rnd()-.5);
+     const h=~~(Math.pow(Math.abs(x-200)/200,1.6)*(83-17*layer+13*Math.sin(x*.074+layer*4)+10*Math.cos(x*.18))+jitter+10-5*layer);
+     g.fillRect(x,137-h,2,h);
    }
-   for(let i=0;i<18;i++){
-     const f=(i*.389+t*.38)%1;
-     g.save();g.translate((i%2?1:-1)*(25+38*f)+6*Math.sin(i+t*3),39-f*87);
-     g.rotate(i+4*t);g.fillStyle=i%3?'#ff9ab7':'#ffedf4';g.globalAlpha=.9;
-     g.beginPath();g.ellipse(0,0,3.4,1.5,0,0,Math.PI*2);g.fill();g.restore();
+ }
+ for(const [x,y] of [[38,74],[52,86],[340,92],[365,71],[332,105]]){
+   g.fillStyle='#0b1226';g.fillRect(x,y,10,137-y);g.fillRect(x-2,y+6,14,3);g.fillRect(x+3,y-14,2,16);
+   g.fillStyle=tint;g.fillRect(x+3,y-15,2,2);g.fillRect(x+3,y+11,1,7);
+ }
+ for(let i=0;i<380;i++){
+   const y=138+~~(rnd()*60),x=~~(rnd()*400);
+   g.fillStyle=i%2?'#040b2044':'#ccfaff18';g.fillRect(x,y,2+~~(rnd()*18),1);
+ }
+ for(let i=0;i<140;i++){
+   let y=137+~~(rnd()*60);g.fillStyle=tint+(i%3?'66':'aa');
+   g.fillRect(~~(200+(rnd()-.5)*(y-107)*1.7-7),y,2+~~(rnd()*17),1);
+ }
+ const shade=g.createRadialGradient(200,100,60,200,100,220);
+ shade.addColorStop(0,'#03061900');shade.addColorStop(1,'#030619bb');g.fillStyle=shade;g.fillRect(0,0,400,200);
+ cache.set(tint,sky);return sky;
+}
+const flight43=[.18,.21,.48,.83,1.12];
+function vista43(g,c,age,t,reduced){
+ const item=c.result,L=item.level,color=item.color,pi=Math.PI;
+ const sat=x=>Math.min(1,Math.max(0,x)),ease=x=>1-(1-sat(x))**3;
+ const z=reduced?2:Math.max(0,age),p=ease(z*2.6),tau=pi*2;
+ if(reduced)t=0;
+ g.save();g.drawImage(coast43(c,color),0,0);
+ const line=(x,y,X,Y,col,w=1)=>{g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.stroke()};
+ const star=(x,y,r,col)=>{g.fillStyle=col;g.beginPath();for(let k=0;k<8;k++){
+   const a=k*pi/4,l=k%2?r*.22:r;g.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l*1.4)
+ }g.closePath();g.fill()};
+ const glow=(x,y,r,col)=>{const l=g.createRadialGradient(x,y,0,x,y,r);l.addColorStop(0,col);l.addColorStop(1,col.slice(0,7)+'00');g.fillStyle=l;g.fillRect(x-r,y-r,r*2,r*2)};
+ const ellipse=(x,y,r,h,col)=>{g.beginPath();g.ellipse(x,y,r,h,0,0,tau);g.strokeStyle=col;g.lineWidth=1;g.stroke()};
+ if(age<0&&!reduced){
+   const u=sat(1+age/(flight43[L]||1)),q=u*u;
+   g.fillStyle='#06092099';g.fillRect(0,0,400,200);
+   for(let i=0;i<(L>=3?2:1);i++){
+     const dir=i?1:-1,x=200+dir*177*(1-q),y=8+128*q;
+     for(let j=1;j<=6;j++)line(x,y,x+dir*(50+j*8),y-39-j*7,color+'44',j*1.7);
+     line(x,y,x+dir*82,y-67,'#fff6d8',1.5);glow(x,y,25,color);star(x,y,7,'white');
+   }
+   ellipse(200,137,10+q*54,1+q*5,'#e4faff');g.restore();return;
+ }
+ const y=88+48*(1-p),r=(49+L*4)*(.34+.66*p);
+ glow(200,y,87+L*14,color+'98');
+ for(let i=0;i<3;i++){
+   const q=(z*.84+i/3)%1;
+   ellipse(200,148+q*5,32+q*103,3+q*11,color+['aa','88','77'][i]);
+ }
+ g.save();g.translate(200,y);
+ if(L===4){
+   for(let j=-5;j<=5;j++){
+     g.save();g.translate(0,38);g.rotate(j*.36*p);
+     const h=(122-6*Math.abs(j)+5*Math.cos(j*3+t*3))*p;
+     const ink=g.createLinearGradient(0,0,0,-Math.max(1,h));
+     ink.addColorStop(0,'#ffbb62');ink.addColorStop(.55,'#ff1947');ink.addColorStop(1,'#ffadc6');
+     g.fillStyle=ink;g.strokeStyle='#ffdee9';g.lineWidth=.75;
+     g.beginPath();g.moveTo(0,0);g.bezierCurveTo(-21,-12,-23,-h*.64,0,-h);g.bezierCurveTo(24,-h*.65,20,-15,0,0);g.fill();g.stroke();
+     line(0,-h*.25,0,-h*.92,'#fff3d2b0');g.restore();
+   }
+   for(let k=0;k<2;k++)ellipse(0,6,100*p+k*7,35*p+k*4,'#ffb9c4ad');
+ }
+ if(L===2)for(let k=0;k<2;k++){
+   g.save();g.rotate(.42-k*.84);
+   ellipse(0,0,105*p,27*p,'#ebdaffb8');
+   star(Math.sin(t*3+pi*k)*105*p,Math.cos(t*3+pi*k)*27*p,6,'#f9e4ff');
+   g.restore();
+ }
+ if(L===3)for(let side of [-1,1]){
+   g.save();g.scale(side,1);
+   for(let i=0;i<8;i++){
+     const x=(143-i*10)*p,Y=(-66+i*15)*p+Math.sin(t*2+i*.35)*3;
+     g.fillStyle=i%2?color+'aa':'#fff6d7bd';
+     g.beginPath();g.moveTo(27,20);g.quadraticCurveTo(65,5+i*4,x,Y);
+     g.lineTo(x-20,Y+18);g.quadraticCurveTo(70,26+i*4,27,25);g.fill();
+     line(43,22,x,Y,'#fff7e580');
+   }g.restore();
+ }
+ g.fillStyle='#070d23df';g.beginPath();g.arc(0,0,r,0,tau);g.fill();
+ glow(0,0,r,color+'7a');
+ ellipse(0,0,r,r,color);ellipse(0,0,r-4,r-4,'#fffee897');
+ for(let j=0;j<32;j++){
+   g.save();g.rotate(j*pi/16+t*.20);line(r+2,0,r+(j%4?5:11),0,j%4?color:'#fff5cf',j%4?1:2);g.restore();
+ }
+ for(let i=0;i<4;i++){
+   const a=i*pi/2+t*.28;star(Math.cos(a)*r,Math.sin(a)*r,5,'#fffae6');
+ }
+ if(z<.62){
+   const q=z/.62;g.globalAlpha=(1-q)*.8;
+   for(let i=0;i<14+L*6;i++){
+     const a=i*2.4,dist=(34+i*7%112)*ease(q);
+     line(Math.cos(a)*dist,Math.sin(a)*dist,Math.cos(a)*(dist+19*(1-q)),Math.sin(a)*(dist+19*(1-q)),i%2?color:'#fffbd2',1+i%2);
+   }g.globalAlpha=1;
+ }
+ g.restore();
+ if(L===4){
+   for(let i=0;i<50;i++){
+     const q=(i*.619+t*.66)%1,x=200+Math.sin(i*31.3)*(38+q*47)+Math.sin(t*5+i)*6;
+     g.fillStyle=['#ff324a','#ff9344','#fff4ae'][i%3];g.globalAlpha=(1-q)*.85;
+     g.fillRect(~~x,~~(152-q*92),2,~~((1-q)*16+2));
+   }g.globalAlpha=1;
+ }
+ for(let i=0;i<10+L*7;i++){
+   let x=(i*53+t*13)%415-7,Y=186-((i*71+t*(12+i%17))%176);
+   if(Math.abs(x-200)<49&&Math.abs(Y-y)<47)continue;
+   if(L===4&&i%3){
+     g.save();g.translate(x+9*Math.sin(t+i),Y);g.rotate(i+t*2);g.fillStyle=i%2?'#ff9ab9':'#ffdfeb';
+     g.beginPath();g.moveTo(-5,0);g.quadraticCurveTo(0,-5,5,-1);g.lineTo(3,0);g.lineTo(5,1);g.quadraticCurveTo(-1,4,-5,0);g.fill();g.restore();
+   }else star(x,Y,1+1.8*(1+Math.sin(t*3+i))*.5,i%2?color:'#fffbd6');
+ }
+ g.save();g.translate(200,y);const scale=(.4+.6*ease(z*5)+.14*Math.sin(pi*sat(z*3.5)))*(item.pet?3:4);
+ g.scale(scale,scale);
+ if(item.pet?.kit)drawKit(g,item.pet,0,0);
+ else if(item.pet)pixelPet(g,item.pet.id,0,0,t*.57);
+ else{
+   const mask=glyphs[item.id];g.scale(2,2);
+   for(let j=0;j<7;j++)for(let i=0;i<8;i++)if(parseInt(mask.slice(j*2,j*2+2),16)&128>>i){
+     g.fillStyle='#070a1c';g.fillRect(i-4,j-3.5+.25,1,1);g.fillStyle=j<3?'#fffde9':color;g.fillRect(i-4,j-3.5,1,1);
    }
  }
  g.restore();
+ if(z<.3){g.globalAlpha=.48*(1-z/.3);glow(200,y,140,'#fffbea');g.globalAlpha=1}
+ g.restore();
 }
+function comet43(g,c,t){
+ const a=c.pull;
+ g.drawImage(coast43(c,'#62efd9'),0,0);
+ // Crescent and its reflection above the launch path.
+ g.save();g.translate(200,78);
+ const glow=g.createRadialGradient(0,0,17,0,0,80);
+ glow.addColorStop(0,'#9dfbfeb0');glow.addColorStop(1,'#6ecdff00');
+ g.fillStyle=glow;g.fillRect(-84,-78,168,160);
+ g.fillStyle='#fff7d9';g.beginPath();g.arc(0,0,32,0,Math.PI*2);g.fill();
+ g.fillStyle='#162745';g.beginPath();g.arc(7,-6,30,0,Math.PI*2);g.fill();
+ for(let i=0;i<4;i++){
+   g.rotate(Math.PI/2);g.strokeStyle='#bffff3';g.beginPath();g.arc(0,0,49+i%2*4,t*.18+a*2,t*.18+1.1+a*2);g.stroke();
+ }
+ g.restore();
+ for(let i=0;i<30;i++){
+   g.fillStyle=i%2?'#bbfff5':'#ffe7a6';g.fillRect(~~((i*51+t*5)%400),~~(146-(i*21+t*10)%134),1,2);
+ }
+ const x=51-28*a,y=26-18*a;
+ for(let i=0;i<68;i++){
+   g.fillStyle=i%3?'#64f5ed88':'#e5fcff';
+   g.fillRect(~~(x-i),~~(y-i*(.34+a*.44)+Math.sin(i*.4+t*5)*i*.06),2,1);
+ }
+ g.save();g.translate(x,y);g.fillStyle='#fffce3';
+ for(let i=0;i<4;i++){
+   g.rotate(Math.PI/2);g.beginPath();g.moveTo(-4,0);g.lineTo(0,10+5*a+3*Math.sin(t*3));g.lineTo(4,0);g.fill();
+ }
+ g.restore();
+ for(let i=0;i<3;i++){
+   const f=(i/3+t*.24)%1;g.strokeStyle='#b0faff9a';g.beginPath();g.ellipse(200,144,28+70*f,3+9*f,0,0,Math.PI*2);g.stroke();
+ }
+}
+const hall43=$('hall43');
+function tab43(pet){
+ $('petPane43').hidden=!pet;$('modPane43').hidden=pet;
+ $('petTab43').setAttribute('aria-pressed',String(pet));$('modTab43').setAttribute('aria-pressed',String(!pet));
+ hall43.style.setProperty('--tone',pet?'#78f2e5':'#ceb0ff');
+ const g=$('pan43').getContext('2d');g.drawImage(coast43(hall43,pet?'#61d9ef':'#ba81ff'),0,0);
+ const ids=pet?flock.filter(v=>!v.exclusive).slice(0,3):Object.keys(modules).filter(k=>glyphs[k]&&['fizz42','spore42','cocoa42'].includes(k));
+ ids.forEach((v,i)=>{
+   g.save();g.translate(96+104*i,i===1?85:107);let scale=i===1?3:2;
+   g.scale(scale,scale);
+   const glow=g.createRadialGradient(0,0,3,0,0,24);glow.addColorStop(0,pet?'#7bfffa':'#f7baff');glow.addColorStop(1,'#fff0');g.fillStyle=glow;g.fillRect(-24,-24,48,48);
+   if(pet)pixelPet(g,v.id,0,0,i);else{
+     g.rotate(Math.PI/4);g.fillStyle='#191333';g.fillRect(-10,-10,20,20);g.strokeStyle='#ffe6ff';g.lineWidth=.55;g.strokeRect(-10,-10,20,20);g.rotate(-Math.PI/4);
+     g.fillStyle='#ffeaff';for(let j=0;j<7;j++)for(let k=0;k<8;k++)if(parseInt(glyphs[v].slice(j*2,j*2+2),16)&128>>k)g.fillRect(k*2-8,j*2-7,2,2);
+   }
+   g.restore();
+ });
+}
+$('draw43').onclick=()=>{$('petResult').textContent='';$('lot34').replaceChildren();camp();tab43(true);hall43.showModal()};
+$('petTab43').onclick=()=>tab43(true);$('modTab43').onclick=()=>tab43(false);
+$('leave43').onclick=()=>hall43.close();
 function hatchFrame(now){
  const c=chamber;if(!c||!forge.open)return;
  const g=$('hatch').getContext('2d'),t=now/1000;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ if(c.last43&&now-c.last43<30&&!c.done&&now!==c.start&&!reduced){c.raf=requestAnimationFrame(hatchFrame);return;}
+ c.last43=now;
  const stars=c.result?.level||0;
- const wait=[0,.04,.48,.83,1.12][stars]||0;
- const age=c.result?(now-c.start)/1000-(reduced?Math.min(wait,.35):wait):-1;
+ const wait=reduced?0:flight43[stars]||0;
+ const age=c.result?(now-c.start)/1000-wait:-1;
  const visible=!!c.result&&age>=0;
  const color=visible?c.result.color:'#62efd9';
  const shaking=!reduced&&c.result&&stars>=2&&age>=-.075&&age<.46;
@@ -9190,77 +9435,12 @@ function hatchFrame(now){
    forge.style.translate=Math.round(force*Math.sin(t*105))+'px '+Math.round(force*.55*Math.cos(t*87))+'px';
  }else forge.style.translate='';
 
- const rect=(x,y,w,h,a)=>{g.fillStyle=a;g.fillRect(Math.round(x),Math.round(y),w,h)};
- g.clearRect(0,0,160,88);
- g.save();
-
- for(let i=0;i<17;i++){
-   const y=reduced?i*5:(90+i*13-t*(8+i%6))%88;
-   rect((i*41)%159,(y+88)%88,1,2,'#38536a');
- }
- function ring(r,n,dir){
-   for(let i=0;i<n;i++){
-    const a=i*Math.PI*2/n+(reduced?0:dir*t*.45);
-    rect(79+r*Math.cos(a),41+r*Math.sin(a),2,i%3?1:3,i%3?'#457384':color);
-   }
- }
- ring(38,36,1);ring(33,16,-1);
- for(let i=0;i<3;i++){
-   rect(37+i*5,78-i*3,86-i*10,3,['#101521','#355273','#8096a5'][i]);
-   rect(52+i*21,76,13,2,color);
- }
- // Two sliding doors retract into the casing once for the entire batch.
- const gap=c.id?37:Math.round(37*c.pull);
- for(const side of [-1,1]){
-   g.save();g.translate(80,42);g.scale(side,1);
-   if(gap<37){
-     g.save();g.beginPath();g.rect(0,-21,37,42);g.clip();g.translate(gap,0);
-     rect(0,-21,38,42,'#090f1e');rect(1,-19,36,38,'#526882');
-     rect(2,-18,35,3,'#adc4d5');rect(3,-14,34,30,'#25374f');
-     for(let j=-2;j<=2;j++){rect(6,j*5-1,31,3,'#162337');rect(7,j*5-1,30,1,'#425571')}
-     rect(1,-19,2,38,'#f4b058');rect(0,-9,10,18,'#121a2a');
-     rect(0,-7,8,14,'#cc843b');rect(0,-6,7,11,'#ffda83');
-     rect(0,-3,3,5,'#293448');rect(0,1,1,3,'#293448');
-     g.restore();
-   }
-   g.translate(37,0);
-   rect(0,-19,22,38,'#080e1d');rect(0,-23,17,46,'#080e1d');
-   rect(1,-21,14,42,'#4b617a');rect(2,-17,18,34,'#23384d');
-   rect(2,-20,12,3,'#d2ddec');rect(14,-17,4,4,'#8aa6b7');
-   rect(1,-16,3,32,color);rect(6,-12,12,24,'#112438');
-   for(let k=0;k<5;k++)rect(8,-9+k*4,8,2,k>=4-c.pull*5?color:'#41576c');
-   rect(4,15,11,3,'#63788b');rect(0,-6,7,12,'#162033');
-   rect(0,-3,4,6,'#ffe0a2');g.restore();
- }
- if(c.result&&!visible&&stars>=2){
-   // The aperture stays open. The item's silhouette is hidden until the reveal.
-   const charge=clamp(1+age/Math.max(.04,wait),0,1);
-   g.globalAlpha=.45+charge*.25;ring(10+12*charge,12,1);g.globalAlpha=1;
- }
+ if(c.done)return;
+ if(c.result)vista43(g,c,age,t,reduced);else comet43(g,c,reduced?0:t);
  if(visible){
    if(!c.pulsed){c.pulsed=true;if(!reduced&&stars>=2)navigator.vibrate?.(stars===4?[85,45,105]:stars===3?[65,35,95]:[30,25,40]);}
-   if(stars>=2)aura35(g,stars,color,Math.max(0,age),reduced?0:t,reduced);
-   if(!reduced&&stars>=2&&age<1.05){
-     const energy=c.result.level;
-     for(let j=0;j<=energy;j++){
-       const radius=(age-j*.09)*70;
-       if(radius<0||radius>68)continue;
-       g.globalAlpha=(1-radius/68)*.85;
-       ring(radius,54+j*12,j+1);
-     }
-     const z=age;
-     g.globalAlpha=Math.max(0,1-z*.8);
-     for(let i=0;i<26+18*c.result.level;i++){
-       const a=i*2.4,r=z*(33+i%49);
-       rect(80+Math.cos(a)*r,42+Math.sin(a)*r+10*z*z,1+i%3,2,i%2?color:'#fff7d3');
-     }
-     g.globalAlpha=.12*Math.max(0,1-z*3);
-     rect(0,0,160,88,color);g.globalAlpha=1;
-   }
-   if(c.result.pet?.kit)drawKit(g,c.result.pet,80,42);else if(c.result.pet)pixelPet(g,c.result.pet.id,80,42,reduced?0:t);
-   else $('chip').hidden=false;
    if(!c.shown){
-     c.shown=true;
+     c.shown=true;forge.classList.add('arrive43');
      if(c.cards)card35(c.result);
      $('seal').textContent=(c.cards?.length>1?(c.pos+1)+' / '+c.cards.length+'　':'')+c.result.name;
      $('reveal').textContent=c.result.desc;
@@ -9268,8 +9448,6 @@ function hatchFrame(now){
      if(!(c.cards?.length>1))$('dismissForge').textContent='확인';
    }
  }
- g.restore();
- if(c.done)return;
  if(c.shown&&c.cards?.length>1&&age>(reduced?.58:[.58,.62,.96,1.15,1.45][stars])){
    if(c.pos+1<c.cards.length){c.pos++;next35(c);return;}
    finish35(c);return;
@@ -9292,13 +9470,13 @@ function closeForge(){
 function openForge(pet,count=1,kit=false){
  if(chamber)return;
  $('skip35').hidden=true;forge.toggleAttribute('data-many',count>1);
- chamber={pet,count,kit,pull:0};$('batch').replaceChildren();
+ forge.classList.remove('summary43','arrive43');chamber={pet,count,kit,pull:0};$('batch').replaceChildren();
  keys.clear();
  forge.style.setProperty('--shine','#62efd9');
  $('chip').hidden=true;
  $('seal').textContent=pet?(count===10?'동료 10회 영입 · 5,000 코어':'동료 영입  ·  500 코어'):(online?'팀 공용 ':'')+'모듈 조립  ·  10,000 광물';
  if(kit)$('seal').textContent='성야의 장비 · '+count+'회 · '+(count*500)+' 코어';
- $('reveal').textContent='손잡이를 오른쪽 끝까지 당겨 열기 · Enter'+(!pet&&online?' · 협동 전투는 계속됩니다':'');
+ $('reveal').textContent='오른쪽 끝까지 당겨 유성 발사 · Enter'+(!pet&&online?' · 협동 전투는 계속됩니다':'');
  $('dismissForge').textContent='취소';
  railTrack.hidden=false;lever.disabled=false;
  forge.showModal();setPull(0);lever.focus();hatchFrame(performance.now());
@@ -9308,7 +9486,7 @@ function revealReward(result){
  const c=chamber;c.start=performance.now();c.result=result;
  $('dismissForge').textContent='닫기';
  if(!result){$('seal').textContent='조립 중단';return;}
- if(!result.pet)$('chip').innerHTML=glyph(result.id);
+ 
  cancelAnimationFrame(c.raf);hatchFrame(c.start);
 }
 function moduleDone(id,msg){
