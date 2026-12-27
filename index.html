@@ -934,7 +934,7 @@ body #desk header{display:flex;justify-content:space-between;align-items:center;
 </dialog>
 <canvas id="scare" width="160" height="100" hidden></canvas>
 <dialog id="gateDialog" class="riftPanel"><div class="iris"></div><small>작전 승리　/　숨겨진 경로 발견</small>
-<h2>다크룸</h2><p>기지와 전력을 유지하고 본진과 대원의 체력을 회복합니다. 매 공세마다 보스가 출격합니다.</p>
+<h2>다크룸</h2><p>기지와 전력을 유지하고 본진과 대원의 체력을 회복합니다. 1~5차는 보스 두 명씩, 6~10차는 천면인마부터 오메가 사탄까지 한 명씩 출격합니다.</p>
 <p>10차까지 방어하면 심연이 봉인됩니다.</p>
 <div id="gateButtons"><button id="homeward">승리 후 귀환</button> <button id="enterGate">균열 진입</button></div><span id="gateWait">방장이 진입 여부를 결정합니다</span></dialog>
 <dialog id="contract" class="riftPanel"><small>금지된 모듈　/　이번 작전 한정</small><h2 id="curseName"></h2><p id="curseDesc"></p><button id="skipCurse">거절</button> <button id="takeCurse">저주 수락</button></dialog>
@@ -2698,7 +2698,7 @@ function cracks37(w){
  }
  return paths;
 }
-const sets37={winterStar:[null,'rift',null,'whiteout','hail',null],omega:['heel',null,'furnace',null,'heel',null,null],heart:['pulse37','valves',null,'echo37'],dawn:['choir',null,'dawnfall',null],gauntlet:['claw',null,'quake37'],eclipse:[null,'quake37',null,null,'bite'],umbra:[null,'crescent',null,null,'eclipse37'],static34:[null,null,null,'scan',null,'cut',null,null,'dropout',null]};
+const sets37={winterStar:[null,'rift',null,'whiteout','hail',null],omega:['trident38',null,'corona38','heel','scatter38',null,'loom38',null],abyss:['cinder38',null,'slag38',null,null],heart:['pulse37','valves',null,'echo37'],dawn:['choir',null,'halo38','dawnfall',null,'wings38',null],gauntlet:['claw',null,'quake37'],eclipse:[null,'quake37',null,null,'bite'],umbra:[null,'crescent','redMoon38',null,'eclipse37',null,'horns38',null,null],static34:[null,null,null,'scan',null,'cut',null,null,'dropout',null]};
 function plan37(u,t,n,late){
  const seq=sets37[u.boss],pick=seq?.[(n-1)%seq.length],k=pick==='claw'&&!(u.side<0)?'quake37':pick;
  if(!k)return false;
@@ -2733,8 +2733,37 @@ function strike37(b,u,w){
    if(k==='heel')for(let i=0;i<3;i++)ring(x,y,13,a+i*.23,138+i*21,i*.32,'#ff7539');
    if(k==='bite')for(let i=0;i<26;i++){const d=i*tau/26;shoot(x+230*Math.cos(d),y+230*Math.sin(d),d+Math.PI+.29,182,0,'#ffc177',{left:245})}
    if(k==='claw')for(let i=-2;i<=2;i++)for(let j=0;j<4;j++)shoot(x+i*31,y-70,Math.PI/2+i*.18,174,j*.13,'#ff9675');
- }else if(k==='furnace'){
-   for(let d=-1;d<=1;d+=2)for(let j=-5;j<=5;j++)if(j!==1&&j!==2)shoot(x+230*d,y+j*42,d===1?Math.PI:0,175,d===1?0:.65,'#ff7420');
+ }else if(k==='trident38'){
+   // Three staggered streams with a moving opening between the outer arms.
+   for(let i=0;i<(late?15:11);i++)for(let j=-1;j<=1;j++){
+     const angle=a+j*.59+.4*Math.sin(i*.48);
+     shoot(u.x,u.y,angle,160+25*(j+1),i*.105,['#ff3026','#110c19','#ff9524'][j+1],{r:j?5:7});
+   }
+ }else if(k==='corona38'){
+   for(let j=0;j<3;j++)ring(u.x,u.y,late?20:16,a+j*.2,146+j*17,j*.37,['#ff9125','#110c19','#ff2535'][j],{turnRate:j===1?-.53:.33});
+ }else if(k==='scatter38'){
+   for(let i=-3;i<=3;i++)shoot(u.x,u.y,a+i*.42,148,Math.abs(i)*.09,i%2?'#ff3c26':'#110c19',{r:8,children:late?7:5,split:126+38*(i&1)});
+ }else if(k==='loom38'){
+   for(let j=0;j<(late?5:4);j++)for(let i=-6;i<=6;i++){
+     if(Math.abs(i-((j*2+2)%7-3))<=1)continue;
+     shoot(u.x,u.y,a+i*.19,176,j*.29,['#ff8b19','#ff2038','#110c19'][j%3],{turnRate:j%2?.19:-.19});
+   }
+ }else if(k==='cinder38'){
+   for(let i=0;i<(late?10:7);i++)for(let j=-2;j<=2;j++)
+     shoot(u.x,u.y,a+j*.52+(i%2?.22:0),126+12*i,i*.15,i%2?'#ffcf67':'#e94721');
+ }else if(k==='slag38'){
+   for(let i=0;i<(late?11:8);i++)shoot(u.x,u.y,a+i*tau/(late?11:8),128,i%2*.36,'#ff6522',{children:4,split:110+20*(i%3),r:7});
+ }else if(k==='halo38'){
+   for(let j=0;j<3;j++)for(let i=0;i<18;i++)if((i+j)%6!==0)
+     shoot(u.x,u.y,a+i*tau/18,148+j*18,j*.39,j===1?'#fffef0':'#ffdf65',{turnRate:(j-1)*.4});
+ }else if(k==='wings38'){
+   for(const d of [-1,1])for(let j=0;j<(late?5:4);j++)for(let i=0;i<5;i++)
+     shoot(u.x+48*d,u.y-18,a+d*(.13+i*.17+j*.08),168,j*.26,i%2?'#fff9cc':'#ffe257',{turnRate:-d*.65});
+ }else if(k==='redMoon38'){
+   for(let j=0;j<3;j++)ring(u.x,u.y,late?22:17,a+j*.16,134+20*j,j*.44,j===1?'#ffc4ce':'#ee113c',{turnRate:j===1?.62:-.42});
+ }else if(k==='horns38'){
+   for(let j=0;j<(late?10:7);j++)for(const d of [-1,1])for(let i=0;i<3;i++)
+     shoot(u.x+d*32,u.y-23,a+d*(1.26-j*.18+i*.35),188,j*.145,i===1?'#ff899c':'#ff143d',{turnRate:-d*.33});
  }else if(k==='pulse37'||k==='echo37'){
    for(let i=0;i<10;i++)ring(u.x,u.y,k==='echo37'?3:5,a+i*(k==='echo37'?-.36:.23),110+(i%3)*48,i*.115,i%2?'#ff5599':'#ffbfac',{turnRate:i%2?.27:-.27});
  }else if(k==='valves'){
@@ -2770,13 +2799,15 @@ function archiveCast34(u,t){
    w.x-=100*Math.cos(w.a);w.y-=100*Math.sin(w.a);
  }
 }
+// Each 880 ms cycle leaves 340 ms to cross the beam safely.
+function faultOn38(u){return u.sweep>0&&(u.sweep-.001)%0.88<.54}
 function archiveHit34(b,u,w){
  const s=b.state,late=u.stage===2;
  if(w.type==='rush'){
    u.dash=w.len/350;u.cool=.08;return;
  }
  if(w.type==='fault'){
-   u.sweep=late?2.05:1.65;u.pulseAt=s.time;u.cool=u.sweep+.49;return;
+   u.sweep=late?3.18:2.30;u.pulseAt=s.time;u.cool=u.sweep+.49;return;
  }
  if(w.type==='tomb'){
    ray(b,u,w.a,200,21,'#efacff',u.power*1.5,true,w,true);
@@ -2806,9 +2837,10 @@ function castHostile(b,u,target,dt){
    u.sweep-=dt;
    if(u.boss==='static34'){
      const mark=s.arena?target:b.nearest(u,[s.hero,...(s.others||[])].filter(v=>v.hp>0),520)||target;
-     if(mark){const delta=Math.atan2(mark.y-u.y,mark.x-u.x)-u.aim,limit=dt*(u.stage===2?1.32:.94);
+     if(mark){const delta=Math.atan2(mark.y-u.y,mark.x-u.x)-u.aim,limit=dt*Math.min(u.stage===2?.53:.41,79/Math.max(1,Math.hypot(mark.y-u.y,mark.x-u.x)));
        u.aim+=Math.max(-limit,Math.min(limit,Math.atan2(Math.sin(delta),Math.cos(delta))));}
-     if(u.sweep>0&&s.time>=u.pulseAt){
+     if(!faultOn38(u))u.pulseAt=s.time;
+     else if(s.time>=u.pulseAt){
        ray(b,u,u.aim,520,23,'#dadada',u.power*.32,true,u,true);
        u.pulseAt=s.time+.18;
      }
@@ -2951,7 +2983,7 @@ function castHostile(b,u,target,dt){
    if(u.boss==='static34'){archiveCast34(u,target);return true;}
    let kind=u.boss==='winterStar'?(late?['snow','ice','skate','snow']:['ice','skate','snow'])[(turn-1)%(late?4:3)]:
      u.boss==='umbra'&&turn%(late?3:4)===0?'spin':
-     u.boss==='omega'&&late&&turn%2?'flame':
+     
      
      u.boss==='riders'&&turn%(late?2:4)===0?'ride':
      !u.finalForm&&!u.part&&late&&turn%2?'pulse':null;
@@ -3381,7 +3413,10 @@ function invasion(b){
 
 // Reuse the fort, squad and terrain for the night siege. Keep campaign wave
 // intact so survival scores and mutation progress cannot be counted twice.
-const nightOrder=['ram','eye','wasp','abyss','dawn','heart','flux','eclipse','umbra','omega'];
+const nightOrder=[
+ ['ram','eye'],['wasp','emberKnight'],['abyss','rimeKnight'],
+ ['dawn','galeKnight'],['heart','riders'],['flux'],['eclipse'],['umbra'],['static34'],['omega']
+];
 function crossGate(b,enter){
  const s=b.state;if(!s.portal||(s.rules.ultra||s.rules.superHard)&&!enter)return;
  s.portal=false;
@@ -3421,13 +3456,20 @@ function nightSiege(b,core){
  const n=s.dark+1;
  s.rift??=rift(b,core,n);
  if(s.time<s.next||s.vote&&!s.vote.locked)return;
- const gate=s.rift,kind=nightOrder[n-1],wave=100+n;
- if(!b.spawn(gate,'enemies','heavy')){s.rift=null;return;}
- const boss=s.enemies.at(-1);
- crownBoss(s,boss,n>=7,kind);
- boss.wave=wave;boss.march=true;boss.speed=65;boss.zone='다크룸';
- boss.maxHp=boss.hp=Math.round((n===10?72000:n>=7?19000+(n-7)*4000:3500+n*1250)*(1+.18*(s.rules.clears||0))*bossHealth(s.rules));
- boss.power=Math.round((20+n*2)*(n>=7?1.3:1));
+ const gate=s.rift,wave=100+n,group=nightOrder[n-1],start=s.enemies.length;
+ const hp=[4750,6000,7250,8500,9750,15000,19000,23000,27000,72000][n-1];
+ for(const [i,kind] of group.entries()){
+   if(!b.spawn(gate,'enemies','heavy',i)){
+     s.enemies.length=start;s.rift=null;return;
+   }
+   const boss=s.enemies.at(-1);
+   // The lone twilight rider has no escort or phase lock.
+   crownBoss(s,boss,n>=6,kind);
+   boss.wave=wave;boss.march=true;boss.speed=65;boss.zone='다크룸';
+   boss.cool+=i*.72;
+   boss.maxHp=boss.hp=Math.round(hp*(1+.18*(s.rules.clears||0))*bossHealth(s.rules));
+   boss.power=Math.round((20+n*2)*(n>=6?1.3:1));
+ }
  s.dark=n;s.rift=null;s.delayed=false;s.unresolved=[wave];s.lastWave=s.time;
  const flanks=[gate,rift(b,core,n+1),rift(b,core,n+2)];
  for(let i=0;i<10+3*n;i++)if(b.spawn(flanks[i%3],'enemies',['runner','heavy','gyro','caster','echoBot'][i%5],i)){
@@ -5626,7 +5668,7 @@ function omen37(g,u,w,t,impact){
  const col=ice?'#99faff':k==='dawnfall'?'#ffed94':'#ff8a52';
  g.save();
  if(!impact){
-   const name={rift:'크레바스',whiteout:'백야 폭설',hail:'우박 소용돌이',heel:'왕의 발자국',claw:'갈퀴 강타',bite:'포식',quake37:'단층 파괴',dawnfall:'천공 낙인',choir:'빛의 행렬',scan:'주사선',cut:'프레임 절단',dropout:'신호 손실',furnace:'용광로',crescent:'초승달',eclipse37:'월식',pulse37:'맥동',valves:'판막 개방',echo37:'역류'}[k];
+   const name={rift:'크레바스',whiteout:'백야 폭설',hail:'우박 소용돌이',heel:'왕의 발자국',claw:'갈퀴 강타',bite:'포식',quake37:'단층 파괴',dawnfall:'천공 낙인',choir:'빛의 행렬',scan:'주사선',cut:'프레임 절단',dropout:'신호 손실',trident38:'삼지창',corona38:'흑색 일륜',scatter38:'파열하는 별',loom38:'종말의 장막',cinder38:'잿불 연사',slag38:'불씨 파열',halo38:'삼중 광륜',wings38:'날개 합창',redMoon38:'핏빛 달무리',horns38:'쌍각 난사',crescent:'초승달',eclipse37:'월식',pulse37:'맥동',valves:'판막 개방',echo37:'역류'}[k];
    g.font='bold 13px Ash,sans-serif';g.fillStyle='#fff';g.textAlign='center';g.fillText(name,u.x,u.y-65);
  }
  if(ice||k==='quake37'){
@@ -5942,7 +5984,11 @@ function draw(ctx,mini,terrain,battle,cam,ui){
         block(ctx,'#413757',0,-21,200,42);block(ctx,'#dfc1ff',4,-17,192,34);
         for(let i=0;i<6;i++)block(ctx,'#593869',20+i*28,-12,6,24);ctx.restore();
       }
-      if(u.sweep>0)blood37(ctx,u.x,u.y,u.aim,520,23,s.time,true);
+      if(faultOn38(u))blood37(ctx,u.x,u.y,u.aim,520,23,s.time,true);
+      else if(u.sweep>0){
+        ctx.setLineDash([8,10]);line(u.x,u.y,u.x+520*Math.cos(u.aim),u.y+520*Math.sin(u.aim),'#ffffffaa',2);
+        ctx.setLineDash([]);
+      }
       ctx.restore();if(w?.archive)continue;
     }
     if(!inView(u,u.wind?Math.max(300,u.wind.len||0):52))continue;
@@ -6094,6 +6140,14 @@ function draw(ctx,mini,terrain,battle,cam,ui){
     if(p.impactTime!=null){
       ctx.save();ctx.strokeStyle='#ffb544';ctx.beginPath();ctx.arc(p.x,p.y,6+p.impactTime*55,0,Math.PI*2);ctx.stroke();ctx.restore();
       orb(p.x,p.y-p.impactTime*260,6,'#ff8132');continue;
+    }
+    if(color==='#110c19'){
+      const r=p.r||6;
+      block(ctx,'#ffb674',p.x-r-1,p.y-r+1,2*r+2,2*r-2);
+      block(ctx,'#ffb674',p.x-r+1,p.y-r-1,2*r-2,2*r+2);
+      block(ctx,color,p.x-r,p.y-r+2,2*r,2*r-4);
+      block(ctx,color,p.x-r+2,p.y-r,2*r-4,2*r);
+      block(ctx,'#fd4338',p.x-3,p.y-3,3,2);continue;
     }
     if(p.quill){
       ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.atan2(p.dy,p.dx));

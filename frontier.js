@@ -224,7 +224,10 @@ export function invasion(b){
 
 // Reuse the fort, squad and terrain for the night siege. Keep campaign wave
 // intact so survival scores and mutation progress cannot be counted twice.
-const nightOrder=['ram','eye','wasp','abyss','dawn','heart','flux','eclipse','umbra','omega'];
+const nightOrder=[
+ ['ram','eye'],['wasp','emberKnight'],['abyss','rimeKnight'],
+ ['dawn','galeKnight'],['heart','riders'],['flux'],['eclipse'],['umbra'],['static34'],['omega']
+];
 export function crossGate(b,enter){
  const s=b.state;if(!s.portal||(s.rules.ultra||s.rules.superHard)&&!enter)return;
  s.portal=false;
@@ -264,13 +267,20 @@ export function nightSiege(b,core){
  const n=s.dark+1;
  s.rift??=rift(b,core,n);
  if(s.time<s.next||s.vote&&!s.vote.locked)return;
- const gate=s.rift,kind=nightOrder[n-1],wave=100+n;
- if(!b.spawn(gate,'enemies','heavy')){s.rift=null;return;}
- const boss=s.enemies.at(-1);
- crownBoss(s,boss,n>=7,kind);
- boss.wave=wave;boss.march=true;boss.speed=65;boss.zone='다크룸';
- boss.maxHp=boss.hp=Math.round((n===10?72000:n>=7?19000+(n-7)*4000:3500+n*1250)*(1+.18*(s.rules.clears||0))*bossHealth(s.rules));
- boss.power=Math.round((20+n*2)*(n>=7?1.3:1));
+ const gate=s.rift,wave=100+n,group=nightOrder[n-1],start=s.enemies.length;
+ const hp=[4750,6000,7250,8500,9750,15000,19000,23000,27000,72000][n-1];
+ for(const [i,kind] of group.entries()){
+   if(!b.spawn(gate,'enemies','heavy',i)){
+     s.enemies.length=start;s.rift=null;return;
+   }
+   const boss=s.enemies.at(-1);
+   // The lone twilight rider has no escort or phase lock.
+   crownBoss(s,boss,n>=6,kind);
+   boss.wave=wave;boss.march=true;boss.speed=65;boss.zone='다크룸';
+   boss.cool+=i*.72;
+   boss.maxHp=boss.hp=Math.round(hp*(1+.18*(s.rules.clears||0))*bossHealth(s.rules));
+   boss.power=Math.round((20+n*2)*(n>=6?1.3:1));
+ }
  s.dark=n;s.rift=null;s.delayed=false;s.unresolved=[wave];s.lastWave=s.time;
  const flanks=[gate,rift(b,core,n+1),rift(b,core,n+2)];
  for(let i=0;i<10+3*n;i++)if(b.spawn(flanks[i%3],'enemies',['runner','heavy','gyro','caster','echoBot'][i%5],i)){

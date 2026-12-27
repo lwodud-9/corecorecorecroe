@@ -725,7 +725,7 @@ function cracks37(w){
  }
  return paths;
 }
-const sets37={winterStar:[null,'rift',null,'whiteout','hail',null],omega:['heel',null,'furnace',null,'heel',null,null],heart:['pulse37','valves',null,'echo37'],dawn:['choir',null,'dawnfall',null],gauntlet:['claw',null,'quake37'],eclipse:[null,'quake37',null,null,'bite'],umbra:[null,'crescent',null,null,'eclipse37'],static34:[null,null,null,'scan',null,'cut',null,null,'dropout',null]};
+const sets37={winterStar:[null,'rift',null,'whiteout','hail',null],omega:['trident38',null,'corona38','heel','scatter38',null,'loom38',null],abyss:['cinder38',null,'slag38',null,null],heart:['pulse37','valves',null,'echo37'],dawn:['choir',null,'halo38','dawnfall',null,'wings38',null],gauntlet:['claw',null,'quake37'],eclipse:[null,'quake37',null,null,'bite'],umbra:[null,'crescent','redMoon38',null,'eclipse37',null,'horns38',null,null],static34:[null,null,null,'scan',null,'cut',null,null,'dropout',null]};
 function plan37(u,t,n,late){
  const seq=sets37[u.boss],pick=seq?.[(n-1)%seq.length],k=pick==='claw'&&!(u.side<0)?'quake37':pick;
  if(!k)return false;
@@ -760,8 +760,37 @@ function strike37(b,u,w){
    if(k==='heel')for(let i=0;i<3;i++)ring(x,y,13,a+i*.23,138+i*21,i*.32,'#ff7539');
    if(k==='bite')for(let i=0;i<26;i++){const d=i*tau/26;shoot(x+230*Math.cos(d),y+230*Math.sin(d),d+Math.PI+.29,182,0,'#ffc177',{left:245})}
    if(k==='claw')for(let i=-2;i<=2;i++)for(let j=0;j<4;j++)shoot(x+i*31,y-70,Math.PI/2+i*.18,174,j*.13,'#ff9675');
- }else if(k==='furnace'){
-   for(let d=-1;d<=1;d+=2)for(let j=-5;j<=5;j++)if(j!==1&&j!==2)shoot(x+230*d,y+j*42,d===1?Math.PI:0,175,d===1?0:.65,'#ff7420');
+ }else if(k==='trident38'){
+   // Three staggered streams with a moving opening between the outer arms.
+   for(let i=0;i<(late?15:11);i++)for(let j=-1;j<=1;j++){
+     const angle=a+j*.59+.4*Math.sin(i*.48);
+     shoot(u.x,u.y,angle,160+25*(j+1),i*.105,['#ff3026','#110c19','#ff9524'][j+1],{r:j?5:7});
+   }
+ }else if(k==='corona38'){
+   for(let j=0;j<3;j++)ring(u.x,u.y,late?20:16,a+j*.2,146+j*17,j*.37,['#ff9125','#110c19','#ff2535'][j],{turnRate:j===1?-.53:.33});
+ }else if(k==='scatter38'){
+   for(let i=-3;i<=3;i++)shoot(u.x,u.y,a+i*.42,148,Math.abs(i)*.09,i%2?'#ff3c26':'#110c19',{r:8,children:late?7:5,split:126+38*(i&1)});
+ }else if(k==='loom38'){
+   for(let j=0;j<(late?5:4);j++)for(let i=-6;i<=6;i++){
+     if(Math.abs(i-((j*2+2)%7-3))<=1)continue;
+     shoot(u.x,u.y,a+i*.19,176,j*.29,['#ff8b19','#ff2038','#110c19'][j%3],{turnRate:j%2?.19:-.19});
+   }
+ }else if(k==='cinder38'){
+   for(let i=0;i<(late?10:7);i++)for(let j=-2;j<=2;j++)
+     shoot(u.x,u.y,a+j*.52+(i%2?.22:0),126+12*i,i*.15,i%2?'#ffcf67':'#e94721');
+ }else if(k==='slag38'){
+   for(let i=0;i<(late?11:8);i++)shoot(u.x,u.y,a+i*tau/(late?11:8),128,i%2*.36,'#ff6522',{children:4,split:110+20*(i%3),r:7});
+ }else if(k==='halo38'){
+   for(let j=0;j<3;j++)for(let i=0;i<18;i++)if((i+j)%6!==0)
+     shoot(u.x,u.y,a+i*tau/18,148+j*18,j*.39,j===1?'#fffef0':'#ffdf65',{turnRate:(j-1)*.4});
+ }else if(k==='wings38'){
+   for(const d of [-1,1])for(let j=0;j<(late?5:4);j++)for(let i=0;i<5;i++)
+     shoot(u.x+48*d,u.y-18,a+d*(.13+i*.17+j*.08),168,j*.26,i%2?'#fff9cc':'#ffe257',{turnRate:-d*.65});
+ }else if(k==='redMoon38'){
+   for(let j=0;j<3;j++)ring(u.x,u.y,late?22:17,a+j*.16,134+20*j,j*.44,j===1?'#ffc4ce':'#ee113c',{turnRate:j===1?.62:-.42});
+ }else if(k==='horns38'){
+   for(let j=0;j<(late?10:7);j++)for(const d of [-1,1])for(let i=0;i<3;i++)
+     shoot(u.x+d*32,u.y-23,a+d*(1.26-j*.18+i*.35),188,j*.145,i===1?'#ff899c':'#ff143d',{turnRate:-d*.33});
  }else if(k==='pulse37'||k==='echo37'){
    for(let i=0;i<10;i++)ring(u.x,u.y,k==='echo37'?3:5,a+i*(k==='echo37'?-.36:.23),110+(i%3)*48,i*.115,i%2?'#ff5599':'#ffbfac',{turnRate:i%2?.27:-.27});
  }else if(k==='valves'){
@@ -797,13 +826,15 @@ function archiveCast34(u,t){
    w.x-=100*Math.cos(w.a);w.y-=100*Math.sin(w.a);
  }
 }
+// Each 880 ms cycle leaves 340 ms to cross the beam safely.
+function faultOn38(u){return u.sweep>0&&(u.sweep-.001)%0.88<.54}
 function archiveHit34(b,u,w){
  const s=b.state,late=u.stage===2;
  if(w.type==='rush'){
    u.dash=w.len/350;u.cool=.08;return;
  }
  if(w.type==='fault'){
-   u.sweep=late?2.05:1.65;u.pulseAt=s.time;u.cool=u.sweep+.49;return;
+   u.sweep=late?3.18:2.30;u.pulseAt=s.time;u.cool=u.sweep+.49;return;
  }
  if(w.type==='tomb'){
    ray(b,u,w.a,200,21,'#efacff',u.power*1.5,true,w,true);
@@ -833,9 +864,10 @@ function castHostile(b,u,target,dt){
    u.sweep-=dt;
    if(u.boss==='static34'){
      const mark=s.arena?target:b.nearest(u,[s.hero,...(s.others||[])].filter(v=>v.hp>0),520)||target;
-     if(mark){const delta=Math.atan2(mark.y-u.y,mark.x-u.x)-u.aim,limit=dt*(u.stage===2?1.32:.94);
+     if(mark){const delta=Math.atan2(mark.y-u.y,mark.x-u.x)-u.aim,limit=dt*Math.min(u.stage===2?.53:.41,79/Math.max(1,Math.hypot(mark.y-u.y,mark.x-u.x)));
        u.aim+=Math.max(-limit,Math.min(limit,Math.atan2(Math.sin(delta),Math.cos(delta))));}
-     if(u.sweep>0&&s.time>=u.pulseAt){
+     if(!faultOn38(u))u.pulseAt=s.time;
+     else if(s.time>=u.pulseAt){
        ray(b,u,u.aim,520,23,'#dadada',u.power*.32,true,u,true);
        u.pulseAt=s.time+.18;
      }
@@ -978,7 +1010,7 @@ function castHostile(b,u,target,dt){
    if(u.boss==='static34'){archiveCast34(u,target);return true;}
    let kind=u.boss==='winterStar'?(late?['snow','ice','skate','snow']:['ice','skate','snow'])[(turn-1)%(late?4:3)]:
      u.boss==='umbra'&&turn%(late?3:4)===0?'spin':
-     u.boss==='omega'&&late&&turn%2?'flame':
+     
      
      u.boss==='riders'&&turn%(late?2:4)===0?'ride':
      !u.finalForm&&!u.part&&late&&turn%2?'pulse':null;
