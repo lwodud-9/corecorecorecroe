@@ -48,13 +48,32 @@ export function pixelPet(c,id,x,y,t){
  for(let j=0;j<pet.stars;j++)dot((1-pet.stars)*3+6*j,-12-(id%2),3,2,'#ffe380');
  c.restore();
 }
+export function petStats(p,h={}){
+ const k=p.kind;
+ const power=(p.exclusive?39:[0,9,17,30][p.stars])*(h.petBoost||100)/100*(h.evolved?1.15:1)*(h.trait==='fierce'?1.1:1);
+ return {power,damage:power*(k===5||k===7?1.6:1),
+   rate:(.98-.14*p.stars)*(k===0?.5:1)*(h.trait==='swift'?.91:1),
+   range:165+32*p.stars+(h.trait==='far'?60:0),radius:k===8?95:k===6?68:0,
+   extras:[0,1,0,0,2,1,4,0,7,2][k],extraMul:k===9?1:.65};
+}
+export function petDescription(p,h={}){
+ const k=p.kind,s=petStats(p,h),n=x=>String(Math.round(x*100)/100);
+ const extra=n(s.power*s.extraMul),more='추가 '+s.extras+'기 × '+extra;
+ const effect=[
+   '빠른 단일 표적 공격',more+' (주변 130)', '1.5초 냉각 · 일반 적 이속 −40%',
+   '추가 피해 '+n(s.power*.45)+' · 3초 발화 (기본 6/초)',
+   more+' · 연쇄 범위 130',more+' · 직선 관통 (130 이내)',more+' · 폭발 반경 68',
+   '단일 표적 낙뢰',more+' · 폭발 반경 95',more+' · 삼중 광선 (주변 130)'
+ ][k];
+ return p.skill.split(' · ')[0]+' | 피해 '+n(s.damage)+' · '+n(s.rate)+'초마다 · 사거리 '+s.range+' | '+effect;
+}
 export function assistWing(b){
  const s=b.state,h=s.hero,p=flock[h.pet];
  if(!p||h.hp<=0||s.rules.trial||h.petAt>s.time)return;
- const k=p.kind,t=b.nearest(h,s.enemies.concat(s.bases),165+32*p.stars+(h.trait==='far'?60:0));
- h.petAt=s.time+(t?(.98-.14*p.stars)*(k===0?.5:1)*(h.trait==='swift'?.91:1):.18);
+ const k=p.kind,stats=petStats(p,h),t=b.nearest(h,s.enemies.concat(s.bases),stats.range);
+ h.petAt=s.time+(t?stats.rate:.18);
  if(!t)return;
- const power=(p.exclusive?39:[0,9,17,30][p.stars])*(h.petBoost||100)/100*(h.evolved?1.15:1)*(h.trait==='fierce'?1.1:1),radius=k===8?95:k===6?68:0;
+ const {power,radius}=stats;
  const origin={x:h.x-22,y:h.y-18};
  const hit=(u,mul)=>{b.damage(h,u,mul*power,true,'impact');b.effects.push({kind:'beam',x:origin.x,y:origin.y,tx:u.x,ty:u.y,color:p.color,r:p.stars,life:.16})};
  hit(t,k===5||k===7?1.6:1);
@@ -62,7 +81,7 @@ export function assistWing(b){
  if(k===3){t.dotOwner=h.id;t.burn=3;hit(t,.45)}
  if(k===7)b.effects.push({kind:'beam',x:t.x-24,y:t.y-320,tx:t.x,ty:t.y,color:p.color,r:6,life:.21});
  if(radius)b.effects.push({kind:'burst',x:t.x,y:t.y,color:p.color,r:radius,life:.25});
- let left=[0,1,0,0,2,1,4,0,7,2][k];
+ let left=stats.extras;
  for(const u of s.enemies){
    if(!left)break;
    if(u===t||u.hp<=0)continue;
@@ -70,7 +89,7 @@ export function assistWing(b){
    if(k===5&&(Math.abs((u.x-t.x)*dy-(u.y-t.y)*dx)>14*Math.hypot(dx,dy)||(u.x-t.x)*dx+(u.y-t.y)*dy<0))continue;
    if(Math.hypot(t.x-u.x,t.y-u.y)>(radius||130))continue;
    if(k===4){origin.x=t.x;origin.y=t.y}
-   hit(u,k===9?1:.65);left--;
+   hit(u,stats.extraMul);left--;
  }
 }
 
@@ -136,6 +155,15 @@ flock.push({id:22,name:'황혼의 월식룡',kind:9,color:'#95ffef',stars:3,excl
 winterKit.push(
  {id:22,name:'황혼의 면류관',kit:true,stars:3,exclusive:true,mods:{damage:10,rate:7},skill:'공격력 +10% · 공속 +7%'},
  {id:23,name:'새벽빛 날개',kit:true,stars:3,exclusive:true,mods:{speed:12,range:14},skill:'이속 +12% · 사거리 +14%'});
+// Keep old archive IDs stable for saved games and cooperative loadouts.
+for(const [name,stars,mods] of [
+ ['김준혁의 양말',1,{speed:7,rate:1}],
+ ['김준혁의 모자',2,{damage:9,rate:2}],
+ ['김준혁의 안경',3,{damage:10,range:12,velocity:5}]
+]){
+ const labels={damage:'공격력',rate:'공속',speed:'이속',range:'사거리',velocity:'탄속'};
+ winterKit.push({id:winterKit.length,name,stars,mods,kit:true,skill:Object.entries(mods).map(([k,v])=>labels[k]+' +'+v+'%').join(' · ')});
+}
 export const shopPacks={pet:[22],gear:[22,23]};
 export const benchInfo=(p,kind,id)=>{
  const pet=kind==='pet',item=(pet?flock:winterKit)[id],key=kind+'-'+id;

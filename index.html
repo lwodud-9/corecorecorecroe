@@ -928,6 +928,12 @@ body #desk header{display:flex;justify-content:space-between;align-items:center;
  #forge.summary43 #batch canvas{height:28px}
  #forge.summary43 #batch{gap:4px;margin-bottom:5px}
 }
+</style><style>
+#pets{grid-template-columns:repeat(auto-fit,minmax(min(100%,178px),1fr));gap:7px}
+#pets button{white-space:normal;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 6px}
+#pets button strong{display:block;color:#ffe1a4;font-size:12px;line-height:1.4}
+#pets button small{display:block;color:#c1d9e5;white-space:normal;font-family:system-ui,sans-serif;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+#pets button:disabled{opacity:.75}
 </style></head>
 <body>
 <header><div class="brand"><i>▰</i><div><small>겨울나기 · 3.2</small><h1>고아지키기</h1></div></div><div class="resources"><div><small><i id="res-ore"></i>광물</small><strong id="ore">0</strong><em id="income"></em></div><div><small><i id="res-wood"></i>목재</small><strong id="wood"></strong><em id="woodRate"></em></div><div><small><i id="res-metal"></i>합금</small><strong id="metal"></strong><em id="metalRate"></em></div><div><small>개척자</small><strong id="health">5 / 5</strong></div><div><small>웨이브</small><strong id="wave">대기 중</strong></div></div><div class="actions"><button id="speed">1×</button><button id="pause">일시정지</button><button id="help">조작법 · H</button><button id="labControl" hidden>소환</button><button id="menu">메뉴</button></div></header>
@@ -1885,13 +1891,32 @@ function pixelPet(c,id,x,y,t){
  for(let j=0;j<pet.stars;j++)dot((1-pet.stars)*3+6*j,-12-(id%2),3,2,'#ffe380');
  c.restore();
 }
+function petStats(p,h={}){
+ const k=p.kind;
+ const power=(p.exclusive?39:[0,9,17,30][p.stars])*(h.petBoost||100)/100*(h.evolved?1.15:1)*(h.trait==='fierce'?1.1:1);
+ return {power,damage:power*(k===5||k===7?1.6:1),
+   rate:(.98-.14*p.stars)*(k===0?.5:1)*(h.trait==='swift'?.91:1),
+   range:165+32*p.stars+(h.trait==='far'?60:0),radius:k===8?95:k===6?68:0,
+   extras:[0,1,0,0,2,1,4,0,7,2][k],extraMul:k===9?1:.65};
+}
+function petDescription(p,h={}){
+ const k=p.kind,s=petStats(p,h),n=x=>String(Math.round(x*100)/100);
+ const extra=n(s.power*s.extraMul),more='추가 '+s.extras+'기 × '+extra;
+ const effect=[
+   '빠른 단일 표적 공격',more+' (주변 130)', '1.5초 냉각 · 일반 적 이속 −40%',
+   '추가 피해 '+n(s.power*.45)+' · 3초 발화 (기본 6/초)',
+   more+' · 연쇄 범위 130',more+' · 직선 관통 (130 이내)',more+' · 폭발 반경 68',
+   '단일 표적 낙뢰',more+' · 폭발 반경 95',more+' · 삼중 광선 (주변 130)'
+ ][k];
+ return p.skill.split(' · ')[0]+' | 피해 '+n(s.damage)+' · '+n(s.rate)+'초마다 · 사거리 '+s.range+' | '+effect;
+}
 function assistWing(b){
  const s=b.state,h=s.hero,p=flock[h.pet];
  if(!p||h.hp<=0||s.rules.trial||h.petAt>s.time)return;
- const k=p.kind,t=b.nearest(h,s.enemies.concat(s.bases),165+32*p.stars+(h.trait==='far'?60:0));
- h.petAt=s.time+(t?(.98-.14*p.stars)*(k===0?.5:1)*(h.trait==='swift'?.91:1):.18);
+ const k=p.kind,stats=petStats(p,h),t=b.nearest(h,s.enemies.concat(s.bases),stats.range);
+ h.petAt=s.time+(t?stats.rate:.18);
  if(!t)return;
- const power=(p.exclusive?39:[0,9,17,30][p.stars])*(h.petBoost||100)/100*(h.evolved?1.15:1)*(h.trait==='fierce'?1.1:1),radius=k===8?95:k===6?68:0;
+ const {power,radius}=stats;
  const origin={x:h.x-22,y:h.y-18};
  const hit=(u,mul)=>{b.damage(h,u,mul*power,true,'impact');b.effects.push({kind:'beam',x:origin.x,y:origin.y,tx:u.x,ty:u.y,color:p.color,r:p.stars,life:.16})};
  hit(t,k===5||k===7?1.6:1);
@@ -1899,7 +1924,7 @@ function assistWing(b){
  if(k===3){t.dotOwner=h.id;t.burn=3;hit(t,.45)}
  if(k===7)b.effects.push({kind:'beam',x:t.x-24,y:t.y-320,tx:t.x,ty:t.y,color:p.color,r:6,life:.21});
  if(radius)b.effects.push({kind:'burst',x:t.x,y:t.y,color:p.color,r:radius,life:.25});
- let left=[0,1,0,0,2,1,4,0,7,2][k];
+ let left=stats.extras;
  for(const u of s.enemies){
    if(!left)break;
    if(u===t||u.hp<=0)continue;
@@ -1907,7 +1932,7 @@ function assistWing(b){
    if(k===5&&(Math.abs((u.x-t.x)*dy-(u.y-t.y)*dx)>14*Math.hypot(dx,dy)||(u.x-t.x)*dx+(u.y-t.y)*dy<0))continue;
    if(Math.hypot(t.x-u.x,t.y-u.y)>(radius||130))continue;
    if(k===4){origin.x=t.x;origin.y=t.y}
-   hit(u,k===9?1:.65);left--;
+   hit(u,stats.extraMul);left--;
  }
 }
 
@@ -1973,6 +1998,15 @@ flock.push({id:22,name:'황혼의 월식룡',kind:9,color:'#95ffef',stars:3,excl
 winterKit.push(
  {id:22,name:'황혼의 면류관',kit:true,stars:3,exclusive:true,mods:{damage:10,rate:7},skill:'공격력 +10% · 공속 +7%'},
  {id:23,name:'새벽빛 날개',kit:true,stars:3,exclusive:true,mods:{speed:12,range:14},skill:'이속 +12% · 사거리 +14%'});
+// Keep old archive IDs stable for saved games and cooperative loadouts.
+for(const [name,stars,mods] of [
+ ['김준혁의 양말',1,{speed:7,rate:1}],
+ ['김준혁의 모자',2,{damage:9,rate:2}],
+ ['김준혁의 안경',3,{damage:10,range:12,velocity:5}]
+]){
+ const labels={damage:'공격력',rate:'공속',speed:'이속',range:'사거리',velocity:'탄속'};
+ winterKit.push({id:winterKit.length,name,stars,mods,kit:true,skill:Object.entries(mods).map(([k,v])=>labels[k]+' +'+v+'%').join(' · ')});
+}
 const shopPacks={pet:[22],gear:[22,23]};
 const benchInfo=(p,kind,id)=>{
  const pet=kind==='pet',item=(pet?flock:winterKit)[id],key=kind+'-'+id;
@@ -9145,16 +9179,27 @@ $('shelves').onclick=event=>{
  if(battle.state.market?.offers[slot]?.sold)$('market').close();
  save();update();
 };
+function profilePetStats(p,id,enhanced=false){
+ const evolved=!!p.evolved?.[id],trait=evolved?p.station?.['pet'+id]:null;
+ return {evolved,trait,petBoost:enhanced?p.smith?.['pet-'+id]?.power:100};
+}
+function petText(p,pet,enhanced=false){return petDescription(pet,profilePetStats(p,pet.id,enhanced))}
 function companions(){
  const deck=$('pets');deck.replaceChildren();
  const owned=profile.pets||[];
- $('petQty').textContent=owned.length+' / 23 · '+(flock[profile.pet]?.name||'동행 없음');
+ $('petQty').textContent=owned.length+' / '+flock.length+' · '+(flock[profile.pet]?.name||'동행 없음');
  $('tenPets').disabled=profile.cores<5000;
  $('petRoll').disabled=profile.cores<500;
  for(const p of flock){
    const el=document.createElement('button'),icon=document.createElement('canvas');
    icon.width=36;icon.height=34;pixelPet(icon.getContext('2d'),p.id,18,18,0);
-   el.append(icon,'★'.repeat(p.stars)+' '+p.name,document.createElement('br'),p.skill);
+   const title=document.createElement('strong'),detail=document.createElement('small');
+   title.textContent='★'.repeat(p.stars)+' '+p.name;
+   const enhanced=profile.pet===p.id&&profile.strong?.pet==='pet-'+p.id;
+   const h=profilePetStats(profile,p.id,enhanced);
+   detail.textContent=petDescription(p,h);
+   el.title=detail.textContent;
+   el.append(icon,title,detail);
    el.disabled=!owned.includes(p.id);
    el.setAttribute('aria-pressed',String(profile.pet===p.id));
    el.onclick=()=>{if(profile.strong)delete profile.strong.pet;profile.pet=profile.pet===p.id?null:p.id;persist();companions()};
@@ -9171,7 +9216,7 @@ function present35(lot){
    const m=pet||modules[id],level=pet?[0,1,2,3][pet.stars]:'DCBAS'.indexOf(m.tier);
    const label=pet?'★'.repeat(pet.stars):m.tier;
    return {id,pet,duplicate,level,label,short:m.name,color:pet&&level===1?'#72e7d6':palette35[level],
-     name:label+' · '+m.name+(duplicate?' · +100코어':' · 신규'),desc:pet?pet.skill:m.desc};
+     name:label+' · '+m.name+(duplicate?' · +100코어':' · 신규'),desc:pet?(pet.kit?pet.skill:petDescription(flock[pet.id]||pet)):m.desc};
  });
  c.pos=0;
  if(c.cards.length>1){$('skip35').hidden=false;$('skip35').focus();}
@@ -9902,7 +9947,12 @@ function drawKit(g,kit,x,y){
  '8001 c003 e007 f00f f99f 7ffe 3ffc 1ff8 7ffe 3ffc 1ff8 0ff0 0660 0240'
  ];
  symbols.push('0180 03c0 8991 c993 ffff 7ffe 399c 3ffc 3ffc 1818 0810','8001 c003 e187 f3cf fbdf 7ffe 3ffc 1998 0ff0 03c0 0180');
- const mask=kit.id<7?masks[kit.id]:symbols[kit.id-7].split(' '),color=['#ee765e','#ffd45a','#76ddec','#b894ff','#9be4c1'][kit.id%5];
+ const junArt={
+   24:'0f00 1f00 1fc0 1fc0 1fc0 1fc0 1fe0 1ff0 1ff8 3ff8 7ff8 7ff0 3fe0 0000',
+   25:'0000 03c0 0ff0 1ff8 3ffc 3ffc 7ffe 7ffe 7fff 7fff 03ff 0000',
+   26:'0000 0000 0000 4002 ffff e187 c183 c183 c183 6386 3c3c 0000'
+ };
+ const mask=junArt[kit.id]?.split(' ')||(kit.id<7?masks[kit.id]:(symbols[kit.id-7]||symbols[0]).split(' ')),color=['#ee765e','#ffd45a','#76ddec','#b894ff','#9be4c1'][kit.id%5];
  g.save();g.translate(Math.round(x)-8,Math.round(y)-7);
  for(let i=0;i<mask.length;i++)for(let j=0;j<16;j++)if(parseInt(mask[i],16)&(32768>>j)){
    g.fillStyle=i<2||i===mask.length-2?'#fff4d4':j>9?'#664269':color;g.fillRect(j,i,1,1);
@@ -9950,7 +10000,7 @@ function winterUI(){
  $('kitTen').disabled=winterBusy||!live||profile.cores<5000;
  gearSlots($('gearSlots'),winterUI);
  const slot=secondGear?'winter2':'winter',other=secondGear?'winter':'winter2';
- $('wearing').textContent=(live?'':'픽업 종료 · ')+owned.length+'/24　장착 중 · '+(winterKit[profile[slot]]?.name||'없음')+'　|　칸 선택 후 장착 · 다음 새 작전부터 적용';
+ $('wearing').textContent=(live?'':'픽업 종료 · ')+owned.length+'/'+winterKit.length+'　장착 중 · '+(winterKit[profile[slot]]?.name||'없음')+'　|　칸 선택 후 장착 · 다음 새 작전부터 적용';
  $('wardrobe').replaceChildren();
  for(const g of winterKit){
    const el=document.createElement('button'),pic=document.createElement('canvas'),skill=document.createElement('small');
@@ -10409,7 +10459,7 @@ async function tradeDesk(action='list',args={},purchase=null){
      line.dataset.rarity=item.stars;relicImage(line,item);
      const title=stock(row.kind,row.item)+' · '+row.price.toLocaleString()+' 코어';
      const box=deskNode(line,'div');
-     deskNode(box,'b',stock(row.kind,row.item));deskNode(box,'small',item.skill);
+     deskNode(box,'b',stock(row.kind,row.item));deskNode(box,'small',row.kind==='pet'?petDescription(item):item.skill);
      markVisit(deskNode(box,'small',row.seller+(mine?' · 내 매물':'')),row.seller);
      deskNode(line,'strong','◆ '+row.price.toLocaleString());
      const label=mine?row.sold?'정산':'등록 취소':'구매';
@@ -10492,7 +10542,7 @@ function debutShop(){
    const ids=shopPacks[kind];
    for(const id of ids){
      const g=(kind==='pet'?flock:winterKit)[id],row=deskNode(card,'div');
-     relicImage(row,g);deskNode(row,'span',g.name+'　·　'+g.skill);
+     relicImage(row,g);deskNode(row,'span',g.name+'　·　'+(kind==='pet'?petDescription(g):g.skill));
    }
    const sold=ids.some(id=>(kind==='pet'?profile.pets:profile.winterOwned)?.includes(id));
    deskNode(card,'button',sold?'구매 완료':'◆ 15,990　구매',()=>{
@@ -10527,7 +10577,8 @@ function benchPanel(kind='pet',id,enhanced=false){
  const using=profile[slot]===id&&(profile.strong?.[boost]===key)===enhanced;
  const stage=deskNode(d,'section');stage.className='smithStage';
  deskNode(stage,'strong','★'.repeat(item.stars)+' '+item.name+'　×'+(enhanced?power/100:1).toFixed(2));
- deskNode(stage,'p',item.skill);
+ deskNode(stage,'p',kind==='pet'?petText(profile,item,enhanced):item.skill);
+ if(kind==='pet')deskNode(stage,'small','표시 피해는 모듈 효과·적 방어를 제외한 수치입니다.');
  if(other===id)deskNode(stage,'p','다른 칸에 장착 중');else deskNode(stage,'button',using?'장착 해제':'장착',()=>{
    if(kind==='gear')wearGear(profile,id,enhanced,extra);else{profile[slot]=using?null:id;(profile.strong??={})[kind]=enhanced&&!using?key:null;}
    persist();benchPanel(kind,id,enhanced);
@@ -10757,6 +10808,7 @@ function townPanel(group='farm',pet=profile.pet??profile.pets?.[0]){
    if(!profile.pets?.length)return deskNode(d,'p','보유한 펫이 없습니다.');
    if(!profile.pets.includes(pet))pet=profile.pets[0];
    const sel=deskNode(d,'select');for(const i of profile.pets)sel.add(new Option(flock[i].name,i));sel.value=pet;sel.onchange=()=>townPanel(group,+sel.value);
+   deskNode(d,'p',petText(profile,flock[pet],profile.pet===pet&&profile.strong?.pet==='pet-'+pet));
    deskNode(d,'p','진화하면 공격력 +15% · 거래 불가 · 펫별 특성 1개 적용');
    if(!profile.evolved?.[pet])return deskNode(d,'button','진화 · ◆ 900',()=>{if(confirm('진화하면 거래할 수 없습니다. 진행할까요?'))update({action:'station',group:'evolve',pet});}).disabled=profile.cores<900;
  }
