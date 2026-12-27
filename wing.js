@@ -65,32 +65,56 @@ export function petDescription(p,h={}){
    more+' · 연쇄 범위 130',more+' · 직선 관통 (130 이내)',more+' · 폭발 반경 68',
    '낙뢰 · 감전 1.5초간 초당 4 피해',more+' · 폭발 반경 95',more+' · 삼중 광선 (주변 130)'
  ][k];
- return p.skill.split(' · ')[0]+' | 피해 '+n(s.damage)+' · '+n(s.rate)+'초마다 · 사거리 '+s.range+' | '+effect;
+ const title=['벌침 속사','가시 분열','얼음 바늘','불씨탄','전류 사슬','관통 톱니','별빛 폭발','쌍갈래 가시','서리 결정','용암탄','달빛 전류','회전 칼날','별가루 폭발','낙뢰','맹독 포물탄','홍옥 광선','모래침','삼중 낙뢰','유성 폭발','백야 광선','빙하 송곳니','불사조 화염탄','월식 삼중 광선'][p.id];
+ return title+' | 피해 '+n(s.damage)+' · '+n(s.rate)+'초마다 · 사거리 '+s.range+' | '+effect+(p.id===14?' · 적 유닛 중독 2초 (기본 4/초)':'');
 }
 export function assistWing(b){
  const s=b.state,h=s.hero,p=flock[h.pet];
- if(!p||h.hp<=0||s.rules.trial||h.petAt>s.time)return;
- const k=p.kind,stats=petStats(p,h),t=b.nearest(h,s.enemies.concat(s.bases),stats.range);
+ if(!p||h.hp<=0||s.rules.trial)return;
+ const pending=flights46.get(h);
+ if(pending){
+   if(!pending.stats.radius&&pending.fx){pending.fx.tx=pending.t.x;pending.fx.ty=pending.t.y}
+   if(s.time<pending.at)return;
+   flights46.delete(h);
+   if(pending.p===p)land46(b,h,p,pending);
+ }
+ if(h.petAt>s.time)return;
+ const stats=petStats(p,h),t=b.nearest(h,s.enemies.concat(s.bases),stats.range);
  h.petAt=s.time+(t?stats.rate:.18);
  if(!t)return;
- const {power,radius}=stats;
- const origin={x:h.x-22,y:h.y-18};
- const hit=(u,mul)=>{b.damage(h,u,mul*power,true,'impact');b.effects.push({kind:'beam',x:origin.x,y:origin.y,tx:u.x,ty:u.y,color:p.color,r:p.stars,life:.16})};
- hit(t,k===5||k===7?1.6:1);
- if(k===2)t.chill=1.5;
- if(k===3){t.dotOwner=h.id;t.burn=3;hit(t,.45)}
- if(k===7&&t.id>0){t.shock45=1.5;t.sparkOwner45=h.id}
- if(k===7)b.effects.push({kind:'beam',x:t.x-24,y:t.y-320,tx:t.x,ty:t.y,color:p.color,r:6,life:.21});
- if(radius)b.effects.push({kind:'burst',x:t.x,y:t.y,color:p.color,r:radius,life:.25});
+ const delay=travel46(p),shot={t,p,stats,x:h.x-22,y:h.y-18,tx:t.x,ty:t.y,at:s.time+delay};
+ if(delay){
+   flights46.set(h,shot);
+   b.effects.push(shot.fx={kind:'pet46',x:shot.x,y:shot.y,tx:t.x,ty:t.y,r:p.id,life:delay+.19});
+ }else land46(b,h,p,shot);
+}
+const flights46=new WeakMap();
+function travel46(p){return p.id===14?.4:[.1,.15,.17,.2,0,.16,.24,0,.26,0][p.kind]}
+function land46(b,h,p,shot){
+ const s=b.state,k=p.kind,{stats,t}=shot,{power,radius}=stats;
+ const poison=p.id===14,origin={x:shot.x,y:shot.y},center=radius?{x:shot.tx,y:shot.ty}:t;
+ const hit=(u,mul,fx=true)=>{
+   if(poison&&u.id>0){u.acid=Math.max(u.acid||0,2);u.dotOwner=h.id}
+   b.damage(h,u,mul*power,true,'impact');
+   if(fx)b.effects.push({kind:'pet46',x:origin.x,y:origin.y,tx:u.x,ty:u.y,r:p.id,life:.19});
+ };
+ const primary=t.hp>0&&(s.enemies.includes(t)||s.bases.includes(t))&&(!radius||Math.hypot(t.x-center.x,t.y-center.y)<=radius);
+ if(primary){
+   hit(t,k===5||k===7?1.6:1,!travel46(p));
+   if(k===2)t.chill=Math.max(t.chill||0,1.5);
+   if(k===3){t.dotOwner=h.id;t.burn=3;hit(t,.45,false)}
+   if(k===7&&t.id>0){t.shock45=1.5;t.sparkOwner45=h.id}
+ }else if(!radius)return;
  let left=stats.extras;
  for(const u of s.enemies){
    if(!left)break;
    if(u===t||u.hp<=0)continue;
-   const dx=t.x-h.x,dy=t.y-h.y;
+   const dx=t.x-shot.x,dy=t.y-shot.y;
    if(k===5&&(Math.abs((u.x-t.x)*dy-(u.y-t.y)*dx)>14*Math.hypot(dx,dy)||(u.x-t.x)*dx+(u.y-t.y)*dy<0))continue;
-   if(Math.hypot(t.x-u.x,t.y-u.y)>(radius||130))continue;
+   if(Math.hypot(center.x-u.x,center.y-u.y)>(radius||130))continue;
    if(k===4){origin.x=t.x;origin.y=t.y}
-   hit(u,stats.extraMul);left--;
+   if(k===1||k===5)b.effects.push({kind:'pet46',x:t.x,y:t.y,tx:u.x,ty:u.y,r:p.id,life:travel46(p)+.19});
+   hit(u,stats.extraMul,k===4||k===9);left--;
  }
 }
 
