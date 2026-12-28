@@ -1,5 +1,5 @@
 import {gzipSync,gunzipSync} from 'node:zlib';
-import {winterAction} from './wing.js';
+import {winterAction,syncForge52} from './wing.js';
 import {rooms} from './rooms.mjs';
 import {readFileSync} from 'node:fs';
 import {createServer} from 'node:http';
@@ -226,6 +226,7 @@ const server=createServer(async(req,res)=>{
       const slot=remote?row.slot:JSON.parse(row.slot);
       const result=winterAction(slot.profile,data.op,Date.now());
       if(result.error)return fail(result.error);
+      syncForge52(slot.profile,slot.state);
       const res=remote?await record('save',user.name,{rev:row.rev,slot}):
         {rev:db.prepare('UPDATE slots SET slot=?,rev=rev+1 WHERE name=? AND rev=?').run(JSON.stringify(slot),user.name,row.rev).changes?row.rev+1:null};
       if(res.rev==null)return fail('다른 기기에서 저장했습니다. 새로고침하세요');
