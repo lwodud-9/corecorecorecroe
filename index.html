@@ -935,7 +935,7 @@ body #desk header{display:flex;justify-content:space-between;align-items:center;
 </style></head>
 <body>
 <header><div class="brand"><i>▰</i><div><small>겨울나기 · 3.2</small><h1>고아지키기</h1></div></div><div class="resources"><div><small><i id="res-ore"></i>광물</small><strong id="ore">0</strong><em id="income"></em></div><div><small><i id="res-wood"></i>목재</small><strong id="wood"></strong><em id="woodRate"></em></div><div><small><i id="res-metal"></i>합금</small><strong id="metal"></strong><em id="metalRate"></em></div><div><small>개척자</small><strong id="health">5 / 5</strong></div><div><small>웨이브</small><strong id="wave">대기 중</strong></div></div><div class="actions"><button id="speed">1×</button><button id="pause">일시정지</button><button id="help">조작법 · H</button><button id="labControl" hidden>소환</button><button id="menu">메뉴</button></div></header>
-<main><section class="map"><canvas id="field" width="768" height="512" aria-label="전장"></canvas><button id="revive" type="button" hidden></button><div id="radio" hidden><div id="teamToast"></div><div id="liveGraph" hidden></div><button id="damageToggle">딜량</button><button id="talk">팀 채팅</button><button id="ping">내 위치</button></div><button id="summon" hidden>공세 수락</button><div id="hazards"><div id="climate"></div><div id="bossBars"></div></div><div id="stats"></div><div class="map-top"><span>01 / 잿빛 변경</span><span id="alert" hidden></span><span id="clock">00:00</span></div><button id="trader" hidden>떠돌이 상인 · M</button><div id="planner"><button id="quick">추천 설치</button><button id="defer">공세 +30초</button></div><div id="tips"></div><div class="viewTools"><button id="zoom">1.0× 보기</button><button id="screen">전체화면</button><button id="consume">Q 사용</button><button id="pads">조작 설정</button></div>
+<main><section class="map"><div id="opsBanner" hidden role="status"><small id="opsLabel"></small><span id="opsBody"></span></div><div id="opsEye" hidden>◉ 관리자 관전 중</div><canvas id="field" width="768" height="512" aria-label="전장"></canvas><button id="revive" type="button" hidden></button><div id="radio" hidden><div id="teamToast"></div><div id="liveGraph" hidden></div><button id="damageToggle">딜량</button><button id="talk">팀 채팅</button><button id="ping">내 위치</button></div><button id="summon" hidden>공세 수락</button><div id="hazards"><div id="climate"></div><div id="bossBars"></div></div><div id="stats"></div><div class="map-top"><span>01 / 잿빛 변경</span><span id="alert" hidden></span><span id="clock">00:00</span></div><button id="trader" hidden>떠돌이 상인 · M</button><div id="planner"><button id="quick">추천 설치</button><button id="defer">공세 +30초</button></div><div id="tips"></div><div class="viewTools"><button id="zoom">1.0× 보기</button><button id="screen">전체화면</button><button id="consume">Q 사용</button><button id="pads">조작 설정</button></div>
 <progress id="rushBar" max="1" value="0"></progress><div id="item-preview" class="item-card" hidden></div><div id="toast" role="status"></div><div class="modal" id="overlay"><canvas id="sunset" width="480" height="270"></canvas><div class="dialog"><nav id="deskNav"><button id="exchange"><svg viewBox="0 0 20 20"><path fill="#ffbc62" d="M2 3h16v3h2v4h-2v8H2v-8H0V6h2z"/><path fill="#763a37" d="M4 10h12v6H4zM4 4h3v4H4zm9 0h3v4h-3z"/><path fill="#fff1b0" d="M8 10h4v4H8z"/></svg>거래소</button><button id="journal"><svg viewBox="0 0 20 20"><path fill="#59d6c8" d="M0 3h8v2h4V3h8v14h-8v2H8v-2H0z"/><path fill="#174761" d="M9 6h2v11H9zM2 6h5v2H2zm0 4h5v2H2zm11-4h5v2h-5zm0 4h5v2h-5z"/></svg>도감</button></nav><section id="lobby" hidden><button id="foldChat" aria-expanded="true">로비 채팅　−</button><div id="chatBody"><div id="messages"></div><label>사진 첨부<input type="file" id="photo" accept="image/jpeg,image/png,image/webp"></label><form id="say"><input id="message" placeholder="메시지 입력" maxlength="120"><button>보내기</button></form><small id="chatError" role="status"></small></div></section><div id="weekly"><small>★　이 주의 고아</small><strong id="weekName">집계 중</strong><b id="weekPoints"></b><span>노말 최고 점수 · 월요일 0시 갱신</span></div><small>겨울나기　/　v3.2</small><h2 id="headline">고아지키기</h2><div id="hardNotice">슈퍼 하드 <b>+10,000</b>　울트라 <b>+20,000 코어</b><small>노말 변이 4단계부터 · 두 모드 모두 다크룸 10차 필수</small></div><p id="intro">제한 시간 안에 본진을 세우세요. 늦으면 추격대가 몰려옵니다. 전초기지를 점령해 보호막을 약화하고 가장 먼 붉은 본진을 파괴하세요.</p><p id="sync">손님 · 기기 저장</p><div id="opModes"><button id="standard">노말</button><button id="beginner">김준혁용 모드</button></div><button id="stagePick" title="변이 선택">변이</button><div id="modeHint"></div><div id="lobbyExtras"><button id="daily">출석 체크</button><button id="draw43">✦ 뽑기</button><button id="kitOpen">고아 장비</button><button id="tale">스토리</button><button id="quests">일일·주간</button><button id="workshop">대장간</button><button id="launchShop">상점</button><button id="island33">고아농장</button><button id="town">별빛 목장</button><button id="xmasDay">성야 출석</button><button id="guild">길드</button><button id="practice">훈련장</button><button hidden id="laboratory">실험실</button></div><div class="modal-actions"><button id="start">새 작전</button><button id="trial">동아리 · 5분 방어전</button><button id="routes31">작전 설정</button><button id="resume">이어하기</button><button id="tutorial">조작법</button><button id="camp">캠프</button><button id="returnGame" hidden>협동전 재접속</button><button id="coop" hidden>친구와 협동 ↗</button><button id="scores" hidden>온라인 순위</button><button id="learn">튜토리얼</button><button id="rank">내 계정</button><button id="loginEntry">로그인</button><button id="signupEntry">회원가입</button></div></div></div></section>
 <aside><section><div class="section-title">전술 지도</div><canvas id="mini" width="192" height="128" aria-label="미니맵"></canvas></section><section><div class="section-title">현재 목표</div><p id="objective"></p></section><section><div class="section-title">선택 정보</div><div id="inspect">건물이나 병력을 선택하세요.</div></section><section><div class="section-title">획득 모듈</div><button id="fab">모듈 조립 · 광물 10,000</button><small id="odds">D 58% · C 29% · B 8% · A 5%</small><div id="links"></div><div id="loot"></div><div id="item-detail" class="item-card" hidden></div></section></aside>
 <section class="bar"><div class="section-title">건설 <span id="build-info"></span></div><div id="filters"></div><div id="build"></div><div class="controls">Space 정지 · T 추천 설치 · G 전군 · H 도움말</div></section><div id="touch"><button id="radar" aria-label="미니맵 확대 또는 축소" aria-pressed="false"><canvas id="miniTouch" width="192" height="128"></canvas></button>
@@ -1013,7 +1013,7 @@ body #desk header{display:flex;justify-content:space-between;align-items:center;
 <form id="auth" novalidate><small>아이디는 한글·영문·숫자·밑줄 2~16자, 비밀번호는 8자 이상입니다. 영문 대소문자를 구분합니다.</small><input id="nick" aria-label="아이디" placeholder="아이디 2~16자" autocomplete="username" required minlength="2" maxlength="16">
 <input id="secret" aria-label="비밀번호" type="password" placeholder="비밀번호 8자 이상" autocomplete="current-password" minlength="8" maxlength="128" required>
 <label><input type="checkbox" id="showSecret"> 비밀번호 표시</label><label><input id="keepLogin" type="checkbox"> 이 기기에서 로그인 유지 (최대 30일)</label><br><button value="login">로그인</button><button value="register">회원가입</button></form>
-<button id="manage" hidden>계정 관리</button><button id="logout">로그아웃</button>
+<button id="opsOpen" hidden>솔로 전장 관리</button><button id="manage" hidden>계정 관리</button><button id="logout">로그아웃</button>
 <p id="result" role="status"></p><section id="recordBody"></section></dialog>
 <dialog id="ranking" aria-labelledby="scoreTitle">
 <button id="closeScores">닫기</button><small>겨울나기 · 기록</small><h2 id="scoreTitle">온라인 순위</h2>
@@ -1058,6 +1058,49 @@ body #desk header{display:flex;justify-content:space-between;align-items:center;
 <strong id="seal"></strong><p id="reveal" aria-live="polite"></p>
 <div id="railTrack"><button id="lever" aria-label="오른쪽으로 당겨 유성 발사 또는 Enter 키로 확정">❯❯</button></div>
 <div id="batch"></div><button id="skip35" hidden>전체 보기</button> <button id="dismissForge">취소</button></dialog>
+<style>
+#soloOps{width:min(850px,96vw);max-height:94dvh;overflow:auto;color:#e8f6ff;background:linear-gradient(140deg,#132f40,#091422 70%);border:1px solid #6497ac;padding:16px;font:14px/1.55 Ash,sans-serif}
+#soloOps::backdrop{background:#030914da}
+#soloOps div.opsRow,#soloOps label{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:7px 0}
+#soloOps input,#soloOps select{min-width:0;padding:8px;background:#081522;color:white;border:1px solid #48667a;font:inherit;max-width:100%}
+#soloOps button{min-height:36px;padding:7px 11px;white-space:nowrap}
+#soloOps strong{color:#ffd993;font-size:19px}
+#soloOps .fill{flex:1}
+#soloOps .cols{display:grid;grid-template-columns:1.1fr 1fr;gap:14px}
+#soloOps article{border-top:1px solid #365369;padding:10px 0;color:#a8d9f3}
+#soloOps small{display:block;color:#adbfce}
+#opsView{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:contain;background:#030812;border:1px solid #345770}
+#opsStatus{color:#86efcb}
+#opsBanner,#opsEye{position:absolute;z-index:60;pointer-events:none;text-align:center;left:50%;transform:translateX(-50%);color:#fff}
+#opsEye{bottom:7%;background:#182036de;padding:5px 10px;border:1px solid #65ddea;font-size:12px}
+#opsBanner{top:10%;width:96%;font:bold clamp(18px,2.4vw,34px)/1.35 Ash,sans-serif;overflow-wrap:anywhere;padding:9px 4%;text-shadow:0 2px 4px #03101e,0 0 9px #5cf9ff,0 0 24px #229cff;background:linear-gradient(90deg,transparent,#0c234ae6 22%,#152049f5 50%,#0c234ae6 78%,transparent);isolation:isolate}
+#opsBanner:before{content:'';position:absolute;inset:-40% 0;z-index:-1;background:radial-gradient(ellipse,#49c9ff66,transparent 66%)}
+#opsBanner:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,#70eaff,#fff7ce,#70eaff,transparent) center top/100% 2px no-repeat,linear-gradient(90deg,transparent,#87edff,transparent) center bottom/100% 2px no-repeat}
+#opsBanner small{display:block;color:#ffdf9e;font:13px Ash,sans-serif;letter-spacing:.23em;margin-bottom:5px}
+@media(max-width:680px){#soloOps .cols{grid-template-columns:1fr}#opsView{max-height:32vh}}
+</style>
+<dialog id="soloOps" aria-label="솔로 전장 관리">
+<div class="opsRow"><strong class="fill">솔로 전장 관리</strong><button id="opsExit">닫기</button></div>
+<div class="opsRow"><select class="fill" aria-label="전장 선택" id="opsGame"></select><button id="opsWatch">관전 시작</button></div>
+<div id="opsStatus" role="status">접속 중…</div>
+<div class="cols"><section>
+<canvas id="opsView" width="384" height="256"></canvas>
+<small>관전 중인 전장만 초당 최대 2회 갱신됩니다.</small>
+<article>전장 공지
+<div class="opsRow"><input class="fill" id="opsText" maxlength="100" placeholder="공지 입력 · 최대 100자"></div>
+<div class="opsRow"><button id="opsOne">선택한 판에 전송</button><button id="opsAll">전체 공지</button></div></article>
+</section><section>
+<article>적 소환
+<label><select class="fill" id="opsMob" aria-label="몬스터"></select><input id="opsQty" aria-label="수량" type="number" min="1" max="10" value="1" style="width:62px">마리</label>
+<label>체력 · 공격력<select id="opsPower" class="fill"></select><button id="opsSendMob">소환</button></label>
+<small>일반 몹 최대 10마리 · 보스 1마리씩</small></article>
+<article>모듈 보급
+<label><select class="fill" id="opsItem" aria-label="모듈"></select><button id="opsSendItem">떨어뜨리기</button></label></article>
+<article>기후 변경
+<label><select class="fill" id="opsSky" aria-label="기후"></select><select id="opsTime" aria-label="지속 시간"></select><button id="opsSendSky">적용</button></label>
+<small>맑음은 진행 중인 기상 효과를 해제합니다.</small></article>
+</section></div></dialog>
+
 <script type="module">
 const size = 32;
 let width = 48;
@@ -3809,7 +3852,7 @@ function weather(b,dt){
    const list=(ice?['폭설','우박','혹한','자기 폭풍']:skies).filter(v=>v!==s.lastSky);
    s.sky=s.lastSky=ice&&s.lastSky!=="크레바스"&&b.random()<.07?"크레바스":list[Math.floor(b.random()*list.length)];s.skyEnd=s.time+22;s.nextSky=s.time+105;s.nextStrike=s.time+2;
  }
- if(s.time>=s.skyEnd)s.sky=null;
+ if(s.time>=s.skyEnd){s.sky=null;s.directedSky=false;}
  if(s.sky&&s.time>=s.nextStrike){
    s.nextStrike+=4;
    if(s.sky==='혹한')for(const f of s.friends)if(f.hp>1)f.hp=Math.max(1,f.hp*.96);
@@ -5369,6 +5412,7 @@ class Battle {
         }
       }
     }
+    if(s.directedSky&&(s.dark!=null||s.throne))weather(this,dt);
     if(s.dark!=null)nightSiege(this,core);
     else if(!s.throne){
       this.rush();
@@ -5542,7 +5586,7 @@ class Battle {
       this.effects.push({kind:'debris',x:u.x,y:u.y,life:.75});
       this.effects.push({kind:'ring',x:u.x,y:u.y,life:.5});
       if(u.frozenKind===6&&s.bolts.length<380)for(let i=0;i<8;i++)s.bolts.push({x:u.x,y:u.y,dx:Math.cos(i*Math.PI/4),dy:Math.sin(i*Math.PI/4),power:10,speed:125,left:112,color:'#a6ffff'});
-      if(u.finalForm&&s.dark==null)s.finalSite={x:u.x,y:u.y};
+      if(u.finalForm&&!u.directed&&s.dark==null)s.finalSite={x:u.x,y:u.y};
       if(u.boss&&u.id>0&&(!u.part||u.part==='head')){this.reward(u.title+' 격파');s.ore+=this.share(150);}
       if(['rotRush','rotSpit'].includes(u.type)&&(!u.guardBase||s.bases.some(v=>v.id===u.guardBase&&v.hp>0))){
         u.original=u.type;u.type='remains';u.fullHealth=u.maxHp;u.hp=u.maxHp=Math.ceil(u.fullHealth*.22);u.riseAt=s.time+4;u.wind=null;u.dash=0;
@@ -8884,7 +8928,8 @@ function accountUI(){
   $('laboratory').hidden=!account?.admin||account.expired;
 
   $('manage').hidden=!account?.admin||account.expired;
-  if($('manage').hidden){$('moderation').close();$('people').replaceChildren();}
+  $('opsOpen').hidden=$('manage').hidden;
+  if($('manage').hidden){$('soloOps').close();$('moderation').close();$('people').replaceChildren();}
   if(account?.expired&&!active){
     $('auth').hidden=false;$('logout').hidden=true;$('lobby').hidden=true;
     $('nick').value=account.name;
@@ -11315,5 +11360,176 @@ $('island33').onclick=()=>{
  }
  requestAnimationFrame(frame33);
 };
+
+
+// Live solo sessions carry only wave changes until an administrator opens a view.
+{
+ const mobs='dart42 hook42 drum42 raider heavy runner caster sniperBot gyro boneBlade boneThrow siegebot medusa stalker forker echoBot cleaner rotRush rotSpit'.split(' ');
+ const climates=['맑음',...skies,'폭설','우박','혹한','크레바스'];
+ const relay=()=>new WebSocket(gameEndpoint().replace(/^http/,'ws')+'/coop');
+ const emit=(w,m)=>{if(w?.readyState===1)w.send(JSON.stringify(m))};
+ const current=()=>active&&!online&&battle.state.status==='playing'&&!['lab','practice','trial','coop'].some(k=>battle.state.rules[k])&&battle;
+ const banner=$('opsBanner'),eye=$('opsEye');
+ let fade,hide;
+ function announce(text,all=false){
+   clearTimeout(hide);fade?.cancel();banner.hidden=false;
+   $('opsLabel').textContent=all?'✦ 전체 공지 ✦':'✦ 관리자 ✦';
+   $('opsBody').textContent=text;
+   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+     fade=banner.animate([{opacity:0,filter:'brightness(2)'},{opacity:1,filter:'brightness(1)',offset:.09},{opacity:1,offset:.87},{opacity:0}],6000);
+   hide=setTimeout(()=>banner.hidden=true,6000);
+ }
+ function apply(b,c){
+   const s=b.state,h=s.hero;
+   if(c.op==='notice'){announce(c.text,c.all);return true}
+   if(!s.built||s.portal)return false;
+   if(c.op==='sky'&&climates.includes(c.id)){
+     s.strikes=[];s.sky=c.id==='맑음'?null:c.id;s.lastSky=s.sky;
+     s.skyEnd=s.time+c.duration;s.nextStrike=s.time+2;s.nextSky=s.skyEnd+82;
+     s.directedSky=!!s.sky;
+     announce('기후 변경 · '+c.id+(s.sky?' '+c.duration+'초':''));return true;
+   }
+   if(c.op==='module'&&Object.hasOwn(modules,c.id)&&!modules[c.id].retired41){
+     if(h.focus||h.pendingFocus||s.caches.length>=100)return false;
+     s.caches.push({id:c.id,x:h.x,y:h.y,reason:'관리자 보급'});
+     b.effects.push({kind:'ring',x:h.x,y:h.y,life:.8});
+     announce(modules[c.id].name+' · 개척자 위치에 보급');return true;
+   }
+   const boss=Object.hasOwn(monarchs,c.id);
+   if(c.op!=='mob'||(!boss&&!mobs.includes(c.id))||s.enemies.length+c.count>350||
+      (boss&&(c.count!==1||s.enemies.filter(v=>v.directed&&v.boss).length>=3)))return false;
+   const spots=[];
+   for(let i=0;i<64&&spots.length<c.count;i++){
+     const a=i*2.4,r=210+30*(i%5),x=cell(h.x+Math.cos(a)*r),y=cell(h.y+Math.sin(a)*r);
+     if(!inMap(x,y)||!b.passable(x,y))continue;
+     const spot={x:center(x),y:center(y)};
+     if([...spots,...s.enemies,...s.friends].some(v=>distance(spot,v)<28))continue;
+     spots.push(spot);
+   }
+   if(spots.length<c.count)return false;
+   for(const spot of spots){
+     if(!b.spawn({x:spot.x+size,y:spot.y},'enemies',boss?'heavy':c.id))return false;
+     const u=s.enemies.at(-1);Object.assign(u,spot,{directed:true});
+     delete u.frozenKind;delete u.title;u.type=boss?'heavy':c.id;
+     if(boss){
+       const red=s.red;
+       crownBoss(s,u,['flux','riders','static34','umbra','eclipse','omega','winterStar'].includes(c.id),c.id);
+       s.red=red;u.range=205;u.speed=54;
+     }
+     u.hp=u.maxHp=Math.max(1,Math.round(u.maxHp*c.strength/100));u.power*=c.strength/100;
+     u.cool=1.5;b.effects.push({kind:'ring',...spot,life:.8});
+   }
+   announce(foesBook[c.id].split('|')[0]+' × '+c.count+' · '+c.strength+'% 소환');return true;
+ }
+ let run,link,backoff=0,lastWave=-1,watching=false,encoding=false,session;
+ const shot=document.createElement('canvas'),pen=shot.getContext('2d');
+ function stream(w,pixels=384){
+   if(encoding||w.bufferedAmount||document.hidden)return;
+   shot.width=pixels;shot.height=Math.max(1,Math.min(384,Math.round(field.height*pixels/field.width)));
+   pen.drawImage(field,0,0,shot.width,shot.height);encoding=true;
+   shot.toBlob(blob=>{
+     encoding=false;
+     if(blob?.size>16384&&pixels>192&&watching&&w===link&&current()===run)return stream(w,192);
+     if(blob&&blob.type==='image/webp'&&blob.size<=16384&&watching&&w===link&&w.readyState===1&&current()===run)w.send(blob);
+   },'image/webp',.38);
+ }
+ function reset(){
+   watching=false;eye.hidden=banner.hidden=true;lastWave=-1;
+   link?.close();link=null;
+ }
+ setInterval(()=>{
+   const b=current(),key=account&&!account.expired?account.session:'';
+   if(run!==b||key!==session){reset();run=b;session=key;backoff=0}
+   if(!b)return;
+   if(!link&&Date.now()>=backoff){
+     backoff=Date.now()+30000;
+     let w;
+     try{w=link=relay()}catch{return}
+     w.onopen=()=>emit(w,{action:'solo',token:key});
+     w.onclose=e=>{if(link===w){reset();backoff=e.code===4001?Infinity:Date.now()+20000}};
+     w.onmessage=e=>{
+       if(link!==w||current()!==b)return;
+       const m=JSON.parse(e.data);
+       if(m.watch!=null){watching=m.watch;eye.hidden=!m.watch}
+       if(m.cmd){
+         let ok=false;
+         try{ok=apply(b,m.cmd)}finally{if(m.id)emit(w,{receipt:m.id,ok})}
+       }
+     };
+   }
+   if(link?.readyState!==1)return;
+   if(lastWave!==b.state.wave)emit(link,{wave:lastWave=b.state.wave});
+   if(watching)stream(link);
+ },500);
+ const panel=$('soloOps'),game=$('opsGame'),view=$('opsView'),v=view.getContext('2d'),status=t=>$('opsStatus').textContent=t;
+ const mob=$('opsMob'),qty=$('opsQty'),power=$('opsPower'),item=$('opsItem'),sky=$('opsSky'),duration=$('opsTime');
+ for(const id of [...mobs,...Object.keys(monarchs)])mob.add(new Option((mobs.includes(id)?'':'★ ')+foesBook[id].split('|')[0],id));
+ mob.onchange=()=>{qty.disabled=!mobs.includes(mob.value);if(qty.disabled)qty.value=1};
+ for(const n of [100,75,50,25])power.add(new Option(n+'%',n));
+ for(const tier of 'SABCD')for(const [id,m] of Object.entries(modules))
+   if(!m.retired41&&m.tier===tier)item.add(new Option('['+tier+'] '+m.name,id));
+ for(const id of climates)sky.add(new Option(id,id));
+ for(const n of [30,15,60])duration.add(new Option(n+'초',n));
+ let admin,viewing='',seq=0;
+ function clearView(id=''){
+   seq++;viewing=id;$('opsWatch').textContent=id?'관전 종료':'관전 시작';
+   v.clearRect(0,0,view.width,view.height);v.fillStyle='#94cadd';v.textAlign='center';v.font='15px Ash';
+   v.fillText(id?'전장 수신 중…':'전장을 선택하고 관전을 시작하세요',192,128);
+ }
+ function command(op,data={}){
+   if(admin?.readyState!==1)return status('연결이 끊겼습니다. 창을 다시 열어 주세요.');
+   if(!game.value&&!data.target&&op!=='stop')return status('전장을 선택하세요.');
+   status('요청 중…');emit(admin,{op,target:game.value,...data});
+ }
+ $('opsExit').onclick=()=>panel.close();
+ panel.onclose=()=>{admin?.close();admin=null;clearView();$('opsText').value=''};
+ $('opsWatch').onclick=()=>command(viewing?'stop':'watch');
+ game.onchange=()=>{if(viewing){clearView();command('stop')}};
+ $('opsSendMob').onclick=()=>qty.reportValidity()&&command('mob',{id:mob.value,count:+qty.value,strength:+power.value});
+ $('opsSendSky').onclick=()=>command('sky',{id:sky.value,duration:+duration.value});
+ $('opsSendItem').onclick=()=>command('module',{id:item.value});
+ function post(all){
+   const text=$('opsText').value.trim();if(!text)return status('공지 내용을 입력하세요.');
+   if(all&&!confirm('진행 중인 모든 솔로 전장에 보낼까요?\n'+text))return;
+   command('notice',{text,target:all?'*':game.value});
+ }
+ $('opsAll').onclick=()=>post(true);$('opsOne').onclick=()=>post(false);
+ $('opsOpen').onclick=()=>{
+   if(!account?.admin||account.expired||active)return;
+   panel.showModal();clearView();game.replaceChildren();status('권한 확인 중…');
+   const w=admin=relay();
+   w.onopen=()=>emit(w,{action:'director',token:account?.session});
+   w.onclose=()=>{if(w===admin){clearView();status('연결 종료 · 로그인과 관리자 권한을 확인하고 다시 열어 주세요.')}};
+   w.onmessage=async e=>{
+     if(w!==admin)return;
+     if(typeof e.data!=='string'){
+       if(!viewing||viewing!==game.value)return;
+       const tick=++seq;
+       try{
+         const image=await createImageBitmap(e.data);
+         if(seq===tick){
+           const scale=Math.min(384/image.width,256/image.height),x=image.width*scale,y=image.height*scale;
+           v.clearRect(0,0,384,256);v.drawImage(image,(384-x)/2,(256-y)/2,x,y);
+         }
+         image.close();
+       }catch{}
+       return;
+     }
+     const m=JSON.parse(e.data);
+     if(m.games){
+       const old=game.value,first=!game.length;
+       game.replaceChildren(new Option('솔로 전장 '+m.games.length+'개 · 선택',''));
+       for(const [id,name,wave] of m.games)game.add(new Option(name+' · '+wave+'차 · '+id.slice(-4),id));
+       if(m.games.some(row=>row[0]===old))game.value=old;
+       if(first)status('연결됨 · 소환은 본진 설치 후 가능합니다.');
+     }
+     if(m.view!=null){
+       if(m.view&&m.view!==game.value){command('stop');return}
+       clearView(m.view);status(viewing?'관전 중 · 플레이어에게 표시됩니다.':'관전 종료');
+     }
+     if(m.status)status(m.status);
+   };
+ };
+}
 
 </script><dialog id="desk"><header><h2 id="deskTitle"></h2><button id="deskClose">닫기</button></header><div id="deskBody"></div></dialog></body></html>

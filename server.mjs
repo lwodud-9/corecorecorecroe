@@ -328,5 +328,8 @@ const party=rooms(server,allowed,t=>db.prepare('SELECT name FROM sessions WHERE 
  if(remote)record('coop',name,{score,won,seconds}).catch(()=>console.warn('co-op score unavailable'));
  else db.prepare('INSERT INTO coop_scores(name,score) VALUES(?,?) ON CONFLICT(name) DO UPDATE SET score=max(score,excluded.score)').run(name,score);
  if(!remote){weekly(name,score);medal(name,won,seconds);}
-},async name=>titlePrefix(name,await titleLeaders()),guard);
+},async name=>titlePrefix(name,await titleLeaders()),guard,async name=>{
+ const rights=remote&&await record('access',name);
+ return rights?.admin===true&&!rights.blocked;
+});
 server.listen(Number(process.env.PORT||8787),'0.0.0.0');

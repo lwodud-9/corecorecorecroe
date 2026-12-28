@@ -378,8 +378,9 @@ function act(r,p,m){
    const [job]=t.queue.splice(m.slot,1);if(job){s.wood+=job.wood;s.metal+=job.metal;s.ore+=troops[job.type].price;s.metrics.spent-=troops[job.type].price;}
  }
 }
-export function rooms(server,allowed,lookup,scoreRun,prefixFor=()=>'',guard=null ){
- const wss=new WebSocketServer({server,path:'/coop',maxPayload:4096,perMessageDeflate:{zlibDeflateOptions:{level:5}},verifyClient:i=>allowed(i.origin)&&wss.clients.size<100&&(!guard||guard.permit(i.req,'ws'))});
+export function rooms(server,allowed,lookup,scoreRun,prefixFor=()=>'',guard=null,canDirect=async()=>false ){
+ const solo=soloRelay(lookup,guard,canDirect);
+ const wss=new WebSocketServer({server,path:'/coop',maxPayload:16384,perMessageDeflate:{zlibDeflateOptions:{level:5}},verifyClient:i=>allowed(i.origin)&&wss.clients.size<100&&(!guard||guard.permit(i.req,'ws'))});
  const rooms=new Map();
  const end=r=>{rooms.delete(r.code);for(const p of r.players){p.room=null;p.ws.close();}};
  function remove(p){
@@ -394,7 +395,7 @@ export function rooms(server,allowed,lookup,scoreRun,prefixFor=()=>'',guard=null
 
  wss.on('connection',(ws,req)=>{
    guard?.monitor(ws,req);
-   const handshake=setTimeout(()=>{if(!ws.player.room)ws.terminate();},12000);
+   const handshake=setTimeout(()=>{if(!ws.player.room&&!ws.player.solo)ws.terminate();},12000);
    ws.once('close',()=>clearTimeout(handshake));
    let p={ws,keys:new Set(),last:0,count:0,alive:true};
    ws.on('error',()=>ws.terminate());ws.on('pong',()=>p.alive=true);ws.player=p;
@@ -407,11 +408,16 @@ export function rooms(server,allowed,lookup,scoreRun,prefixFor=()=>'',guard=null
      }
      remove(p);
    });
-   ws.on('message',buf=>{
+   ws.on('message',(buf,binary)=>{
     try{
      if(p.ws!==ws)return;
      if(++p.count>90)return ws.close();
+     if(binary&&p.solo)return solo.frame(p,buf);
+     if(buf.length>4096)return ws.close(1009);
      const m=JSON.parse(buf.toString()),r=p.room;
+     if(!m||typeof m!=='object')return ws.close();
+     if(p.solo)return solo.handle(p,m).catch(()=>ws.close());
+     if(!r&&(m.action==='solo'||m.action==='director'))return solo.join(p,m).catch(()=>ws.close());
      if(!r){
        if(guard){
          if(guard.paused())return ws.close(1013);
@@ -517,7 +523,7 @@ export function rooms(server,allowed,lookup,scoreRun,prefixFor=()=>'',guard=null
    ticks++;
    if(ticks%30===0)for(const ws of wss.clients){
      const p=ws.player;p.count=0;
-     if(ticks%600===0){if(!p.alive||!p.room)ws.terminate();else{p.alive=false;ws.ping();}}
+     if(ticks%600===0){if(!p.alive||(p.solo?!solo.valid(p):!p.room))ws.terminate();else{p.alive=false;ws.ping();}}
    }
    for(const r of rooms.values()){
      if(!r.game)continue;
@@ -557,10 +563,116 @@ export function rooms(server,allowed,lookup,scoreRun,prefixFor=()=>'',guard=null
      for(const r of rooms.values())for(const p of r.players)if(p.away&&p.logged&&p.name===name)remove(p);
      for(const ws of wss.clients){
        const p=ws.player;
-       if(p?.logged&&p.name===name){
+       if((p?.logged||p?.solo)&&p.name===name){
          send(p,{bye:reason});p.ticket=null;remove(p);ws.close(4001);
        }
      }
    }
  };
+}
+
+// A solo socket never joins a co-op room. Only a watched player sends frames.
+function soloRelay(lookup,guard,canDirect){
+ const games=new Map(),admins=new Set();
+ const valid=p=>!p.key||lookup(p.key)?.name===p.name;
+ const live=p=>p.ws.readyState===1&&!guard?.paused()&&valid(p);
+ const tell=(p,status)=>send(p,{status});
+ function list(p){
+   send(p,{games:Array.from(games,([id,g])=>[id,g.name,g.wave])});
+ }
+ function changed(){for(const a of admins)list(a)}
+ function watch(a,g){
+   const old=a.target;a.target=g;
+   if(old&&old!==g&&!Array.from(admins).some(v=>v.target===old))send(old,{watch:false});
+   if(g)send(g,{watch:true});
+   send(a,{view:g?.gid||''});
+ }
+ function remove(p){
+   clearInterval(p.refresh);
+   if(admins.delete(p))watch(p,null);
+   if(games.delete(p.gid)){
+     for(const a of admins)if(a.target===p)watch(a,null);
+     changed();
+   }
+ }
+ async function verify(p){
+   if(!live(p)||!p.key||!await canDirect(p.name)||!live(p))throw Error();
+ }
+ async function join(p,m){
+   p.solo=true;p.key=typeof m.token==='string'?m.token:'';
+   p.name=p.key?lookup(p.key)?.name:'손님';
+   if(!p.name||!live(p))return p.ws.close(4001);
+   p.ws.once('close',()=>remove(p));
+   if(m.action==='director'){
+     try{await verify(p)}catch{return p.ws.close(4003)}
+     admins.add(p);list(p);
+     p.refresh=setInterval(()=>verify(p).catch(()=>p.ws.close(4003)),60000);
+   }else{
+     p.gid=randomBytes(6).toString('hex');p.wave=0;
+     games.set(p.gid,p);send(p,{ready:true});changed();
+   }
+ }
+ function frame(p,buf){
+   if(!p.gid||buf.length<30||Date.now()<p.nextFrame||buf.toString('latin1',0,4)!=='RIFF'||
+      buf.toString('latin1',8,12)!=='WEBP')return;
+   // Chromium may include an extended header and a color profile.
+   let i=12;
+   while(i+18<=buf.length&&['VP8X','ICCP'].includes(buf.toString('latin1',i,i+4))){
+     const length=buf.readUInt32LE(i+4);
+     i+=8+length+length%2;
+   }
+   if(i+18>buf.length||buf.toString('latin1',i,i+4)!=='VP8 '||
+      buf.readUInt16LE(i+14)>384||buf.readUInt16LE(i+16)>384)return;
+   if(i!==12){
+     buf=Buffer.concat([buf.subarray(0,12),buf.subarray(i)]);
+     buf.writeUInt32LE(buf.length-8,4);
+   }
+   p.nextFrame=Date.now()+400;
+   for(const a of admins)if(a.target===p&&live(a)&&a.ws.bufferedAmount<16384)
+     a.ws.send(buf,{binary:true,compress:false});
+ }
+ async function handle(p,m){
+   if(!live(p))return p.ws.close(4001);
+   if(p.gid){
+     if(Number.isSafeInteger(m.wave)&&m.wave>=0&&m.wave<100000&&p.wave!==m.wave&&!(p.nextWave>Date.now())){
+       p.wave=m.wave;p.nextWave=Date.now()+1000;changed();
+     }
+     if(p.pending&&p.pending.id===m.receipt){
+       const {admin}=p.pending;p.pending=null;
+       if(admins.has(admin))tell(admin,p.name+' · '+(m.ok===true?'적용 완료':'적용 불가 · 전투 상태나 소환 공간을 확인하세요'));
+     }
+     return;
+   }
+   if(!admins.has(p))return;
+   if(m.op==='stop'){p.cancelled=true;return watch(p,null)}
+   if(p.busy||Date.now()<p.nextAction)return tell(p,'잠시 후 다시 눌러 주세요.');
+   p.nextAction=Date.now()+300;
+   p.cancelled=false;
+   const all=m.op==='notice'&&m.target==='*';
+   const g=games.get(m.target);
+   if(!all&&!g)return tell(p,'진행 중인 판을 선택하세요.');
+   let cmd;
+   if(m.op==='notice'&&typeof m.text==='string'&&m.text.trim()&&m.text.length<=100)
+     cmd={op:'notice',text:m.text.trim()};
+   else if(m.op==='mob'&&typeof m.id==='string'&&m.id.length<=32&&[25,50,75,100].includes(m.strength)&&Number.isInteger(m.count)&&m.count>=1&&m.count<=10)
+     cmd={op:'mob',id:m.id,count:m.count,strength:m.strength};
+   else if(m.op==='module'&&Object.hasOwn(modules,m.id)&&!modules[m.id].retired41)cmd={op:'module',id:m.id};
+   else if(m.op==='sky'&&typeof m.id==='string'&&m.id.length<=12&&[15,30,60].includes(m.duration))cmd={op:'sky',id:m.id,duration:m.duration};
+   else if(m.op!=='watch')return tell(p,'명령 값을 확인하세요.');
+   p.busy=true;
+   try{await verify(p)}catch{return p.ws.close(4003)}finally{p.busy=false}
+   if(!admins.has(p))return;
+   if(all){
+     let count=0;
+     for(const u of games.values())if(live(u)){send(u,{cmd:{...cmd,all:true}});count++}
+     return tell(p,count+'개 전장에 공지를 보냈습니다.');
+   }
+   if(!live(g)||!games.has(g.gid))return tell(p,'종료된 전장입니다.');
+   if(m.op==='watch')return watch(p,p.cancelled?null:g);
+   if(g.pending?.until>Date.now())return tell(p,'이전 명령의 응답을 기다려 주세요.');
+   const id=randomBytes(6).toString('hex');
+   g.pending={admin:p,id,until:Date.now()+5000};send(g,{cmd,id});
+   setTimeout(()=>{if(g.pending?.id===id){g.pending=null;tell(p,'응답 지연 · 적용 여부를 확인하세요.')}},5000).unref();
+ }
+ return {join,handle,frame,valid};
 }
