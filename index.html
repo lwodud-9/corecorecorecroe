@@ -1992,7 +1992,7 @@ function winterAction(p,op,now,random=Math.random){
 function applyWinter(p,op,now,random){
  if(!p||!Number.isSafeInteger(p.cores))return {error:'저장 상태를 확인하세요'};
  if(op?.action==='festival'||op?.action==='voucher')return festiveGift(p,op,now,random);
- if(op&&typeof op==='object')return atelier(p,op,now);
+ if(op&&typeof op==='object')return atelier(p,op,now,random);
  if(op==='claim'){
    const day=koreaDay(now);
    if(p.attended>=day)return {error:'오늘은 이미 출석했어요'};
@@ -2034,7 +2034,8 @@ const benchInfo=(p,kind,id)=>{
  const pet=kind==='pet',item=(pet?flock:winterKit)[id],key=kind+'-'+id;
  if(!item||!Number.isInteger(id)||!['pet','gear'].includes(kind)||!(pet?p.pets:p.winterOwned)?.includes(id))return null;
  const piece=p.smith?.[key],level=piece?.level||0;
- return {key,item,slot:pet?'pet':'winter',level,power:piece?.power||100,cost:[0,300,1800,3000][item.stars]*(level+1)};
+ const power=piece?Math.max(100+10*level,Math.min(100+15*level,(piece.power||100)-(piece.balance52?0:10*level))):100;
+ return {key,item,slot:pet?'pet':'winter',level,power,cost:[0,300,1800,3000][item.stars]*(level+1)};
 };
 function rollbackForge51(p,saved){
  if(!p||p.forgeReset51||!p.smith)return 0;
@@ -2052,6 +2053,15 @@ function rollbackForge51(p,saved){
  delete p.smith;delete p.strong;p.forgeReset51=true;
  if(saved?.hero)for(const k of ['gearBoost','gearBoost2','petBoost'])delete saved.hero[k];
  return refund;
+}
+function syncForge52(p,state){
+ const h=state?.hero;if(!h)return;
+ for(const [slot,boost,kind] of [['pet','petBoost','pet'],['winter','gearBoost','gear'],['winter2','gearBoost2','gear']]){
+   if(h[slot]==null)continue;
+   const entry=benchInfo(p,kind,h[slot]);
+   if(!entry){h[slot]=null;delete h[boost];if(kind==='pet'){h.evolved=false;h.trait=null;}continue;}
+   if(h[boost]>100){if(entry.level)h[boost]=Math.min(h[boost],entry.power);else delete h[boost];}
+ }
 }
 function wearGear(p,id,plus,second){
  const entry=benchInfo(p,'gear',id);
@@ -2093,7 +2103,7 @@ function questBoard(p,day){
  }
  return p.errands={day,ids,best:{},taken:[]};
 }
-function atelier(p,op,now){
+function atelier(p,op,now,random=Math.random){
  const fail=error=>({error});
  if(op.action==='station'||op.action==='farm')return stationAction(p,op,now);
  if(op.action==='dual'){
@@ -2119,8 +2129,30 @@ function atelier(p,op,now){
  if(op.action==='buyPack')return fail('판매 종료');
  const entry=benchInfo(p,kind,id);
  if(op.action!=='strike'||!entry||entry.level>=4||entry.level!==op.level||p.cores<entry.cost)return fail('강화 조건을 확인하세요.');
- const power=entry.power+(op.perfect===true?25:20);
- p.cores-=entry.cost;p.forgeReset51=true;(p.smith??={})[entry.key]={level:entry.level+1,power};
+ const risky=entry.level>=2;
+ if(risky&&op.riskAck!==true)return fail('원본까지 파괴될 수 있다는 경고에 동의해야 합니다.');
+ const roll=random();
+ const label=entry.item.name+' +'+(entry.level+1);
+ p.cores-=entry.cost;p.forgeReset51=true;
+ if(risky&&roll<.10){
+   delete p.smith?.[entry.key];
+   for(const k of Object.keys(p.strong||{}))if(p.strong[k]===entry.key)delete p.strong[k];
+   if(kind==='pet'){
+     p.pets=p.pets.filter(v=>v!==id);
+     if(p.pet===id)p.pet=null;
+     if(p.evolved)delete p.evolved[id];
+     if(p.station)delete p.station['pet'+id];
+     if(p.stationOwned)p.stationOwned=p.stationOwned.filter(k=>!k.startsWith('pet'+id+'/'));
+   }else{
+     p.winterOwned=p.winterOwned.filter(v=>v!==id);
+     if(p.winter===id)p.winter=null;
+     if(p.winter2===id)p.winter2=null;
+   }
+   return {destroyed:true,label:label+' 파괴 · 원본 소멸'};
+ }
+ if(roll<(risky?.15:.05))return {failed:true,label:label+' 강화 실패'};
+ const power=Math.min(100+15*(entry.level+1),entry.power+(op.perfect===true?15:10));
+ (p.smith??={})[entry.key]={level:entry.level+1,power,balance52:true};
  if(kind==='gear'){
    const secondary=p.dual&&(p.winter2===id||p.winter!==id&&op.second===true);
    p[secondary?'winter2':'winter']=id;(p.strong??={})[secondary?'gear2':'gear']=entry.key;
@@ -7796,6 +7828,7 @@ function begin(state,trial,lab=false,practice=false){
   }
   if(lab)Object.assign(rules,{lab:true,superHard:false,ultra:false});
   if(practice)rules.practice=true;
+  if(state&&!trial&&!lab)syncForge52(profile,state);
   battle=new Battle(state,trial||rules);battle.state.rules.expedition=!trial&&!practice;
   if(practice){
     const b=battle,s=b.state;s.bases=[];s.enemies=[];s.throne=null;s.next=1e8;s.deadline=1e8;
@@ -9492,7 +9525,7 @@ $('shelves').onclick=event=>{
 };
 function profilePetStats(p,id,enhanced=false){
  const evolved=!!p.evolved?.[id],trait=evolved?p.station?.['pet'+id]:null;
- return {evolved,trait,petBoost:enhanced?p.smith?.['pet-'+id]?.power:100};
+ return {evolved,trait,petBoost:enhanced?benchInfo(p,'pet',id)?.power||100:100};
 }
 function petText(p,pet,enhanced=false){return petDescription(pet,profilePetStats(p,pet.id,enhanced))}
 function companions(){
@@ -10278,6 +10311,7 @@ async function winterRun(op){
      result=await api('winter',{op,rev:revision});
      calendarShift=result.now-Date.now();
      profile=result.profile;revision=result.rev;
+     syncForge52(profile,saved);
      localStorage.setItem(saveKey,JSON.stringify({version:1,profile,state:saved}));
    }else{
      const current=JSON.parse(localStorage.getItem(saveKey))?.profile;
@@ -10285,7 +10319,7 @@ async function winterRun(op){
      if(current&&current.attended!==profile.attended)throw Error('다른 창의 출석 기록이 있습니다. 새로고침하세요');
      result=winterAction(profile,op,winterNow());
      if(result.error)throw Error(result.error);
-     persist();
+     syncForge52(profile,saved);persist();
    }
    $('winterStatus').textContent=result.reward?'지급 완료 · +'+result.reward+' 코어':'장비 보관함에 반영했습니다';
    return result;
@@ -10749,7 +10783,7 @@ async function commitDesk(op,render){
    const result=await winterRun(op);
    if(!result){deskNode(root,'p',$('winterStatus').textContent);return;}
    render();
-   const message=op.action==='voucher'?result.label:op.action==='farm'?(result.started?'농장 개장':'수확 +'+result.reward):op.action==='station'?result.label+' · 반영 완료':result.power?(op.perfect?'정밀 타격':'강화 완료')+' · ×'+(result.power/100).toFixed(2):result.reward?'의뢰 완료 · +'+result.reward+' 코어':'구매 완료 · 대장간에서 장착하세요';
+   const message=result.destroyed||result.failed?result.label:op.action==='voucher'?result.label:op.action==='farm'?(result.started?'농장 개장':'수확 +'+result.reward):op.action==='station'?result.label+' · 반영 완료':result.power?(op.perfect?'정밀 타격':'강화 완료')+' · ×'+(result.power/100).toFixed(2):result.reward?'의뢰 완료 · +'+result.reward+' 코어':'구매 완료 · 대장간에서 장착하세요';
    root.querySelector('.workHead').textContent=message+'　◆ '+profile.cores.toLocaleString();
  }finally{marketBusy=$('deskClose').disabled=root.inert=false}
 }
@@ -10790,7 +10824,7 @@ function benchPanel(kind='pet',id,enhanced=false){
  if(kind==='gear')gearSlots(deskNode(d,'div'),()=>benchPanel(kind,id,enhanced));
  const ids=kind==='pet'?profile.pets:profile.winterOwned;
  if(!ids?.length){deskNode(d,'p','보관 중인 '+(kind==='pet'?'펫':'장비')+'이 없습니다.');return;}
- id??=ids[0];
+ if(!ids.includes(id)){id=ids[0];enhanced=false;}
  const entry=benchInfo(profile,kind,id);if(!entry)return;
  const {key,item,level,power,cost}=entry;
  const extra=kind==='gear'&&secondGear,slot=extra?'winter2':entry.slot,boost=extra?'gear2':kind;
@@ -10817,14 +10851,20 @@ function benchPanel(kind='pet',id,enhanced=false){
  });
  if(!enhanced&&level){deskNode(stage,'button','강화본 +'+level+' 보기',()=>benchPanel(kind,id,true));return;}
  if(level>=4){deskNode(stage,'b','　최대 강화 +4');return;}
- deskNode(stage,'p','+'+level+' → +'+(level+1)+'　확정 +20%p · 금색 구간 +25%p　|　최대 ×2.00');
- deskNode(stage,'small','원본 유지 · 강화본 자동 장착 · 강화한 종류는 거래 불가 · 정밀 타격 구간 5%');
+ deskNode(stage,'p','+'+level+' → +'+(level+1)+'　성공 +10%p · 정밀 +15%p　|　최대 ×1.60');
+ deskNode(stage,'small','일반 실패 5% · 실패 시 단계 유지 · 시도 비용 소모 · 정밀 구간 5%');
+ let consent;
+ if(level>=2){
+   const warning=deskNode(stage,'p','⚠ 파괴 확률 10% · 성공 85% · 파괴 시 원본과 강화본 모두 소멸합니다.');warning.style.color='#ff9185';
+   const label=deskNode(stage,'label');consent=deskNode(label,'input');consent.type='checkbox';
+   label.append(' 원본까지 소멸하는 위험을 확인했습니다.');
+ }else deskNode(stage,'small','성공 95% · 파괴 없음');
  const line=deskNode(stage,'div');line.className='strikeBox';
  const hammer=deskNode(line,'i');hammer.className='hammer';
  const track=deskNode(line,'div');track.className='heat';const pointer=deskNode(track,'i');
  const sweep=pointer.animate([{left:'0%'},{left:'98%'}],{duration:620,iterations:Infinity,direction:'alternate'});
  const hit=deskNode(line,'button','망치질　◆ '+cost.toLocaleString(),async()=>{
-   if(hit.disabled||marketBusy||winterBusy)return;
+   if(hit.disabled||marketBusy||winterBusy||consent&&!consent.checked)return;
    sweep.pause();const x=pointer.getBoundingClientRect(),bounds=track.getBoundingClientRect();
    const perfect=Math.abs(x.left+x.width/2-bounds.left-bounds.width/2)<=bounds.width*.025;
    marketBusy=$('deskClose').disabled=d.inert=hit.disabled=true;
@@ -10833,10 +10873,12 @@ function benchPanel(kind='pet',id,enhanced=false){
      const spark=deskNode(line,'em');spark.animate([{opacity:1},{transform:'translate('+(i-6)*14+'px,'+(-20-i%5*10)+'px)',opacity:0}],340).onfinish=()=>spark.remove();
    }},175);
    await new Promise(f=>setTimeout(f,490));marketBusy=$('deskClose').disabled=d.inert=false;
-   await commitDesk({action:'strike',kind,id,level,perfect,second:extra},()=>benchPanel(kind,id,true));
-   if(hit.isConnected){hit.disabled=false;sweep.play();}
+   await commitDesk({action:'strike',kind,id,level,perfect,second:extra,riskAck:!!consent?.checked},()=>benchPanel(kind,id,!!profile.smith?.[key]));
+   if(hit.isConnected){hit.disabled=profile.cores<cost||!!consent&&!consent.checked;sweep.play();}
  });
- hit.disabled=profile.cores<cost;
+ const ready=()=>{hit.disabled=profile.cores<cost||!!consent&&!consent.checked;};
+ if(consent)consent.onchange=ready;
+ ready();
 }
 $('workshop').onclick=()=>benchPanel();
 $('quests').onclick=()=>questPanel();
