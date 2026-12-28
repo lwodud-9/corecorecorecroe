@@ -4121,7 +4121,7 @@ class Battle {
     }
     delete s.nextHeart;
     if(s.wave>70)s.market=null;
-    if(s.market)for(const offer of s.market.offers)if(!offer.sold)offer.cost=merchantPrice(s.wave,offer.id);
+    if(s.market)for(const offer of s.market.offers)if(!offer.sold)offer.cost=merchantPrice(s.wave,offer.id)*(s.rules.coop?1:2);
     for(const base of s.bases)if(base.boss)base.home??={x:base.x,y:base.y};
     if(saved&&!s.rules.trial)for(const u of s.bases.concat(s.enemies)){
       if(u.boss&&(u.id===-2||u.march)&&!u.finalForm&&s.dark==null){
@@ -4414,7 +4414,7 @@ class Battle {
       const fresh=ids.filter(id=>inventories.every(m=>!m[id]));
       const pool=fresh.length?fresh:ids;
       const id=pool[Math.floor(this.random()*pool.length)];
-      offers.push({id,cost:merchantPrice(s.wave,id),sold:false});
+      offers.push({id,cost:merchantPrice(s.wave,id)*(s.rules.coop?1:2),sold:false});
     };
     const inventories=[s.items,...(this.teamItems?.()||[])];
     const needed=inventories.flatMap(m=>loadouts.map(([, ,ids])=>ids.filter(id=>!m[id]))).filter(arr=>arr.length&&arr.length<3).sort((a,b)=>a.length-b.length);
