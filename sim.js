@@ -1378,10 +1378,11 @@ export class Battle {
       if(base.boss)for(const h of [hero,...(s.others||[])])if(distance(h,base)<25)this.hurtHero(h,base.finalForm);
       if(base.boss){
         const home=base.home,away=distance(base,home);
-        const local=[hero,...(s.others||[]),...s.friends].filter(v=>v.hp>0&&distance(v,home)<=size*citadelTiles);
+        const wider=base.finalForm&&(s.rules.clears||0)!==3,leash=size*(wider?20:18);
+        const local=[hero,...(s.others||[]),...s.friends].filter(v=>v.hp>0&&distance(v,home)<=size*(citadelTiles+(wider?2:0)));
         const mark=this.nearest(base,local.filter(v=>v.type==='hero'),Infinity)||this.nearest(base,local,Infinity);
         if(mark)base.track={x:mark.x,y:mark.y,until:s.time+3};
-        if(away>=size*18||(!mark&&!(base.track?.until>s.time)))base.returning=true;
+        if(away>=leash||(!mark&&!(base.track?.until>s.time)))base.returning=true;
         if(away<16&&mark)base.returning=false;
         this.bossRecovery(base,dt);
         if(base.returning){
@@ -1392,7 +1393,7 @@ export class Battle {
         if(!mark&&(base.wind||base.sweep>0||base.dash>0)){hostile(this,base,null,dt);continue;}
         if(!mark){this.walk(base,base.track,dt,117,true);continue;}
         const close=this.nearest(base,s.buildings,39);
-        if(!hostile(this,base,close||(distance(base,mark)<285?mark:null),dt)&&distance(base,mark)>72&&away<size*18)
+        if(!hostile(this,base,close||(distance(base,mark)<285?mark:null),dt)&&distance(base,mark)>72&&away<leash)
           this.walk(base,mark,dt,117*slowFactor(base),true);
         continue;
       }
@@ -1509,7 +1510,8 @@ export class Battle {
       if(foe.boss)this.bossRecovery(foe,dt);
       if(foe.boss){
         const locked=foe.march&&foe.aggroUntil49>s.time?heroes.find(h=>h.id===foe.aggroPlayer49&&h.hp>0):null;
-        const prey=locked||this.nearest(foe,heroes,foe.march?240:360);
+        const wider=foe.finalForm&&(s.rules.clears||0)!==3;
+        const prey=locked||this.nearest(foe,heroes,foe.march?(wider?280:240):(wider?410:360));
         if(prey){
           if(!hostile(this,foe,distance(foe,prey)<270?prey:null,dt)&&distance(foe,prey)>70)this.walk(foe,prey,dt,pace,true);
           continue;
