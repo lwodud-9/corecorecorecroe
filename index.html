@@ -4181,7 +4181,7 @@ class Battle {
   restricted(type,x,y){
     if(this.state.rules.trial||buildings[type]?.tool)return false;
     const arena=this.state.throne;
-    if(arena&&distance(arena,{x:center(x),y:center(y)})<(buildings[type]?.gun?320:162))return true;
+    if(arena&&distance(arena,{x:center(x),y:center(y)})<(buildings[type]?.gun?384:194))return true;
     const p={x:center(x),y:center(y)},gun=type==='core'||buildings[type]?.gun;
     return this.state.bases.some(v=>{
       const home=v.home||v,r=size*(gun?(v.id===-2?citadelTiles:9):(v.id===-2?10:3));
@@ -5561,7 +5561,12 @@ class Battle {
     this.effects=this.effects.filter(e=>e.life>0);
     this.reveal();
   }
+  gatheringProductionStopped(){
+    const s=this.state,a=s.throne;
+    return !!(a&&(a.troops!=null||(a.step==='seal'&&s.time>=a.opened+60)));
+  }
   productionRate(b,level=b.level){
+    if(this.gatheringProductionStopped())return 0;
     return this.baseProduction(b,level)*(this.state.rules.ultra?.75:1);
   }
   baseProduction(b,level){
@@ -5573,7 +5578,7 @@ class Battle {
     return (vein?1.1:.55)*scale*(1+.35*(m.drill||0));
   }
   income(key='ore'){
-    if(this.state.throne?.troops!=null)return 0;
+    if(this.gatheringProductionStopped())return 0;
     const s=this.state;
     const facility={ore:'mine',wood:'mill',metal:'forge'}[key];
     let total=0;
@@ -8406,7 +8411,7 @@ function update(){
     $('summon').hidden=$('defer').hidden=true;
   }else if(s.throne){
     const a=s.throne,stage=a.step;
-    const objective=stage==='seal'?'중앙 마법진을 밟으면 아군 전원이 집결합니다':stage==='rising'?'최후의 전투 · '+(a.troops??s.friends.length)+'기 집결 · 기지 가동 중지':stage==='defeated'?'남은 보스를 처치하세요':a.second?'Ⅱ · 끝없는 허기 · 황제의 머리를 파괴하세요':'Ⅰ · 양손을 파괴하고 머리 체력을 50%까지 낮추세요';
+    const objective=stage==='seal'?'중앙 마법진을 밟으면 아군 전원이 집결합니다 · '+(s.time>=a.opened+60?'자원 생산 중지':'자원 생산 중지까지 '+Math.max(0,Math.ceil(a.opened+60-s.time))+'초'):stage==='rising'?'최후의 전투 · '+(a.troops??s.friends.length)+'기 집결 · 기지 가동 중지':stage==='defeated'?'남은 보스를 처치하세요':a.second?'Ⅱ · 끝없는 허기 · 황제의 머리를 파괴하세요':'Ⅰ · 양손을 파괴하고 머리 체력을 50%까지 낮추세요';
     $('objective').textContent=objective;
     $('wave').textContent=stage==='seal'?'중앙 집결':stage==='rising'?'강림':a.second?'황제 Ⅱ':'황제 Ⅰ';
     banner.hidden=false;banner.textContent=objective;
