@@ -452,7 +452,7 @@ export function rooms(server,allowed,lookup,scoreRun,prefixFor=()=>'',guard=null
          if(!room.players.length)rooms.delete(code);
          return send(p,{bye:'노말 변이 4단계 이상을 선택해야 참가할 수 있습니다.'});
        }
-       for(const k of ['petBoost','gearBoost','gearBoost2'])if(Number.isInteger(m[k])&&m[k]>=120&&m[k]<=200&&m[k]%5===0)p[k]=m[k];
+       for(const k of ['petBoost','gearBoost','gearBoost2'])if(Number.isInteger(m[k])&&m[k]>=110&&m[k]<=160&&m[k]%5===0)p[k]=m[k];
        if(Number.isInteger(m.winter)&&winterKit[m.winter])p.winter=m.winter;
        if(Number.isInteger(m.winter2)&&winterKit[m.winter2]&&m.winter2!==p.winter)p.winter2=m.winter2;
        if(Number.isInteger(m.pet)&&flock[m.pet])p.pet=m.pet;
