@@ -730,8 +730,8 @@ function royalVolley(b,u,w){
  };
  switch(w.cast){
  case 'maw':
-   u.sweep=3;u.cool=3.65;u.mawLen=w.len;u.pulseAt=s.time+.12;
-   ray(b,u,a,w.len,w.width,'#ff103a',u.power*2.4,true,u,true);
+   u.sweep=3;u.cool=3.65;u.mawLen=w.len;u.pulseAt=s.time+.1;
+   ray(b,u,a,w.len,w.width,'#ff103a',u.power*2.4,true,u,true,v=>b.damage(u,v,u.power*2.4,false,v.type==='hero'?'maw53':'impact'));
    b.effects.push({kind:'burst',x:u.x,y:u.y,r:90,life:.25,color:'#ff2453'});
    break;
  case 'mill':
@@ -1014,8 +1014,8 @@ function castHostile(b,u,target,dt){
    }
    if(u.boss==='eclipse'&&u.mawLen){
      if(u.sweep>0&&s.time>=u.pulseAt){
-       ray(b,u,u.aim,u.mawLen,39,'#ff103a',u.power*.10,true,u,true);
-       b.effects.at(-1).life=Math.min(.18,u.sweep);u.pulseAt=s.time+.12;
+       ray(b,u,u.aim,u.mawLen,39,'#ff103a',u.power*.10,true,u,true,v=>b.damage(u,v,u.power*.10,false,v.type==='hero'?'maw53':'impact'));
+       b.effects.at(-1).life=Math.min(.18,u.sweep);u.pulseAt+=.1;
      }
      return true;
    }
