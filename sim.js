@@ -246,7 +246,7 @@ export class Battle {
   restricted(type,x,y){
     if(this.state.rules.trial||buildings[type]?.tool)return false;
     const arena=this.state.throne;
-    if(arena&&distance(arena,{x:center(x),y:center(y)})<(buildings[type]?.gun?320:162))return true;
+    if(arena&&distance(arena,{x:center(x),y:center(y)})<(buildings[type]?.gun?384:194))return true;
     const p={x:center(x),y:center(y)},gun=type==='core'||buildings[type]?.gun;
     return this.state.bases.some(v=>{
       const home=v.home||v,r=size*(gun?(v.id===-2?citadelTiles:9):(v.id===-2?10:3));
@@ -1626,7 +1626,12 @@ export class Battle {
     this.effects=this.effects.filter(e=>e.life>0);
     this.reveal();
   }
+  gatheringProductionStopped(){
+    const s=this.state,a=s.throne;
+    return !!(a&&(a.troops!=null||(a.step==='seal'&&s.time>=a.opened+60)));
+  }
   productionRate(b,level=b.level){
+    if(this.gatheringProductionStopped())return 0;
     return this.baseProduction(b,level)*(this.state.rules.ultra?.75:1);
   }
   baseProduction(b,level){
@@ -1638,7 +1643,7 @@ export class Battle {
     return (vein?1.1:.55)*scale*(1+.35*(m.drill||0));
   }
   income(key='ore'){
-    if(this.state.throne?.troops!=null)return 0;
+    if(this.gatheringProductionStopped())return 0;
     const s=this.state;
     const facility={ore:'mine',wood:'mill',metal:'forge'}[key];
     let total=0;
