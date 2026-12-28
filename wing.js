@@ -194,7 +194,7 @@ export const benchInfo=(p,kind,id)=>{
  const pet=kind==='pet',item=(pet?flock:winterKit)[id],key=kind+'-'+id;
  if(!item||!Number.isInteger(id)||!['pet','gear'].includes(kind)||!(pet?p.pets:p.winterOwned)?.includes(id))return null;
  const piece=p.smith?.[key],level=piece?.level||0;
- return {key,item,slot:pet?'pet':'winter',level,power:piece?.power||100,cost:[0,100,600,1000][item.stars]*(level+1)};
+ return {key,item,slot:pet?'pet':'winter',level,power:piece?.power||100,cost:[0,300,1800,3000][item.stars]*(level+1)};
 };
 export function wearGear(p,id,plus,second){
  const entry=benchInfo(p,'gear',id);
@@ -261,7 +261,7 @@ export function atelier(p,op,now){
  const entry=benchInfo(p,kind,id);
  if(op.action!=='strike'||!entry||entry.level>=4||entry.level!==op.level||p.cores<entry.cost)return fail('강화 조건을 확인하세요.');
  const power=entry.power+(op.perfect===true?25:20);
- p.cores-=entry.cost;(p.smith??={})[entry.key]={level:entry.level+1,power};
+ p.cores-=entry.cost;p.forgeReset51=true;(p.smith??={})[entry.key]={level:entry.level+1,power};
  if(kind==='gear'){
    const secondary=p.dual&&(p.winter2===id||p.winter!==id&&op.second===true);
    p[secondary?'winter2':'winter']=id;(p.strong??={})[secondary?'gear2':'gear']=entry.key;
