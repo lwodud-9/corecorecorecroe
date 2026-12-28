@@ -3783,6 +3783,7 @@ function weather(b,dt){
    if(s.time<p.at)return true;
    b.effects.push({kind:'burst',r:p.r,x:p.x,y:p.y,life:.27,color:'#93ffff'});
    if(p.quake){const t=s.buildings.find(v=>v.id===p.quake&&v.type!=='core');if(t){
+     if(t.hp>0&&!p.rift)t.quakeExempt50=true;
      t.hp=0;
      if(p.rift){b.map[(t.y>>5)*s.cols+(t.x>>5)]=6;s.landRev=(s.landRev||0)+1;b.grid();b.floatText(t,'크레바스 · 개간 키트로 복구','#adeaff');}
    }}
@@ -5465,6 +5466,10 @@ class Battle {
     }
     siege(this);
     for(const u of [...s.enemies,...s.buildings,...s.bases].filter(u=>u.hp<=0)){
+      if(!s.rules.coop&&u.type==='mine'&&s.buildings.includes(u)&&!u.quakeExempt50){
+        const loss=Math.max(0,s.ore*.1);s.ore-=loss;
+        this.floatText(u,'채굴기 파괴 · 광물 −10% ('+loss.toFixed(1)+')','#ff947a');
+      }
       this.effects.push({kind:'debris',x:u.x,y:u.y,life:.75});
       this.effects.push({kind:'ring',x:u.x,y:u.y,life:.5});
       if(u.frozenKind===6&&s.bolts.length<380)for(let i=0;i<8;i++)s.bolts.push({x:u.x,y:u.y,dx:Math.cos(i*Math.PI/4),dy:Math.sin(i*Math.PI/4),power:10,speed:125,left:112,color:'#a6ffff'});
