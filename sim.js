@@ -391,7 +391,8 @@ export class Battle {
       return '약제사 · 이동 가속 18초 + 연사 2배 15초';
     }
     if(kind==='알약'){
-      const h=s.hero,k=Math.floor(this.random()*15);
+      const h=s.hero;let k=Math.floor(this.random()*15);
+      if(k===4&&this.random()>=.30)k=8;
       if(k===14){s.effectsUntil.mono=s.time+15;return '무채색 · 15초간 흑백 화면'}
       if(k===11){s.effectsUntil.pixel=s.time+15;return '화면 깨짐 · 15초';}
       if(k===12){s.effectsUntil.babel=s.time+15;return '바벨 · 언어 혼선 15초';}
@@ -546,6 +547,7 @@ export class Battle {
       for(const key of ['speed','range','rate','velocity'])if(p[key]!=null)stats[key]=p[key];
       if(p.damage!=null)stats.damage=p.damage/stats.boost;
     }
+    if(!this.state.rules.practice||this.tune40?.speed==null)stats.speed=Math.max(70,stats.speed);
     return stats;
   }
   reach(b){
@@ -711,6 +713,17 @@ export class Battle {
     if(this.state.arena&&source.arenaTeam!=null&&(target.arenaTeam==null||source.arenaTeam===target.arenaTeam))return;
     if(target.type==='core'&&this.state.throne?.troops!=null&&!this.state.afterMask)return;
     const mods=this.state.items;
+    if(target.type==='hero'&&impact==='maw53'){
+      const s=this.state,h=target;
+      if(s.rules.practice&&!this.tune40?.vulnerable||h.hp<=0||h.safe>s.time||h.mawAt53>s.time+1e-7)return;
+      h.mawAt53=s.time+.5;h.safe=s.time+.5;h.hitAt=s.time;
+      if(h.maxHp>10){h.maxHp=Math.max(10,h.maxHp-10);h.hp=Math.min(h.hp,h.maxHp);}
+      else h.hp=0;
+      h.recovery=0;
+      if(!h.hp){h.diedAt=s.time;if(s.rules.practice){h.hp=h.maxHp;h.safe=s.time+2;delete h.diedAt;}}
+      this.floatText(h,'최대 하트 −½칸','#ff827e');
+      return;
+    }
     if(target.type==='hero'&&!this.hurtHero(target,source.finalForm||source.part||source.royal))return;
     if(!allied&&target.level)damage*=target.type==='wall'?.75**(mods.bark||0):.8**(mods.plating||0);
     if(!allied&&target.type==='wall'&&target.level)damage*=1-.30*openingAid(this.state);
