@@ -1530,6 +1530,10 @@ export class Battle {
     }
     siege(this);
     for(const u of [...s.enemies,...s.buildings,...s.bases].filter(u=>u.hp<=0)){
+      if(!s.rules.coop&&u.type==='mine'&&s.buildings.includes(u)&&!u.quakeExempt50){
+        const loss=Math.max(0,s.ore*.1);s.ore-=loss;
+        this.floatText(u,'채굴기 파괴 · 광물 −10% ('+loss.toFixed(1)+')','#ff947a');
+      }
       this.effects.push({kind:'debris',x:u.x,y:u.y,life:.75});
       this.effects.push({kind:'ring',x:u.x,y:u.y,life:.5});
       if(u.frozenKind===6&&s.bolts.length<380)for(let i=0;i<8;i++)s.bolts.push({x:u.x,y:u.y,dx:Math.cos(i*Math.PI/4),dy:Math.sin(i*Math.PI/4),power:10,speed:125,left:112,color:'#a6ffff'});
