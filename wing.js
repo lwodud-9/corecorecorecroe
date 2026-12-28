@@ -270,12 +270,12 @@ export function atelier(p,op,now,random=Math.random){
  if(op.action==='buyPack')return fail('판매 종료');
  const entry=benchInfo(p,kind,id);
  if(op.action!=='strike'||!entry||entry.level>=4||entry.level!==op.level||p.cores<entry.cost)return fail('강화 조건을 확인하세요.');
- const risky=entry.level>=2;
+ const risky=entry.level>=2,finalStep=entry.level===3;
  if(risky&&op.riskAck!==true)return fail('원본까지 파괴될 수 있다는 경고에 동의해야 합니다.');
  const roll=random();
  const label=entry.item.name+' +'+(entry.level+1);
  p.cores-=entry.cost;p.forgeReset51=true;
- if(risky&&roll<.10){
+ if(risky&&roll<(finalStep?.33:.10)){
    delete p.smith?.[entry.key];
    for(const k of Object.keys(p.strong||{}))if(p.strong[k]===entry.key)delete p.strong[k];
    if(kind==='pet'){
@@ -291,9 +291,16 @@ export function atelier(p,op,now,random=Math.random){
    }
    return {destroyed:true,label:label+' 파괴 · 원본 소멸'};
  }
- if(roll<(risky?.15:.05))return {failed:true,label:label+' 강화 실패'};
- const power=Math.min(100+15*(entry.level+1),entry.power+(op.perfect===true?15:10));
- (p.smith??={})[entry.key]={level:entry.level+1,power,balance52:true};
+ if(finalStep&&roll<.55){
+   const last=p.smith?.[entry.key]?.lastGain;
+   const power=Math.max(120,Math.min(130,entry.power-([10,15].includes(last)?last:15)));
+   p.smith[entry.key]={level:2,power,balance52:true};
+   return {downgraded:true,power,label:entry.item.name+' 강화 강등 · +3 → +2'};
+ }
+ if(roll<(finalStep?.66:risky?.15:.05))return {failed:true,label:label+' 강화 실패'};
+ const gain=op.perfect===true?15:10;
+ const power=Math.min(100+15*(entry.level+1),entry.power+gain);
+ (p.smith??={})[entry.key]={level:entry.level+1,power,balance52:true,lastGain:gain};
  if(kind==='gear'){
    const secondary=p.dual&&(p.winter2===id||p.winter!==id&&op.second===true);
    p[secondary?'winter2':'winter']=id;(p.strong??={})[secondary?'gear2':'gear']=entry.key;
