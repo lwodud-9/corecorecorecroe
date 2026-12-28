@@ -36,7 +36,7 @@ export function crownBoss(s,t,final,forced){
  const [title,tint,pattern]=monarchs[kind];
  delete t.frozenKind;
  const wave=s.rules.practice?({abyss:30,dawn:30,heart:30,sentinel:35,ram:7,eye:14,wasp:21}[kind]||21):s.wave;
- const hp=Math.round((final?(s.rules.practice&&kind==="omega"?72000:23500):wave===35?37000:wave===30?23000:1150+wave*175)*(1+.27*lv)*bossHealth(s.rules));
+ const hp=Math.round((final?(s.rules.practice&&kind==="omega"?72000:23500):wave===35?31450:wave===30?23000:1150+wave*175)*(1+.27*lv)*bossHealth(s.rules));
  Object.assign(t,{boss:kind,title,tint,pattern:pattern.split(' '),maxHp:hp,hp,cool:.35,wind:null,cycle:0,power:final?Math.round((30+lv*4)*1.3):wave===30?48+4*lv:17+wave*.44+lv*2,range:275});
  if(['anvil42','moth42','reef42'].includes(kind)){
    t.hp=t.maxHp=Math.round(hp*1.14);t.power=Math.round(t.power*1.08);

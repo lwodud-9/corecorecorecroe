@@ -276,6 +276,7 @@ export class Battle {
     }else if(!this.ground(x,y)||this.byCell.has(index(x,y)))return '설치할 수 없는 지형';
     const p={x:center(x),y:center(y)};
     if(sites?sites.blocked[index(x,y)]:[s.hero,...(s.others||[]),...s.friends,...s.enemies,...s.drops].some(u=>distance(u,p)<17))return '설치 위치에 유닛 또는 보급품이 있습니다';
+    if(type==='workshop'&&s.buildings.filter(v=>v.type==='workshop'&&v.hp>0).length>=4)return '수리소는 팀당 최대 4개까지 설치할 수 있습니다';
     if(b.unique&&s.buildings.some(v=>v.type===type))return b.name+'는 팀당 한 채만 설치할 수 있습니다';
     if(type==='core'&&s.built)return '본진은 한 곳에만 건설할 수 있습니다';
     if(type!=='core'&&!s.built)return '본진을 먼저 건설하세요';
@@ -361,7 +362,7 @@ export class Battle {
   repair(b){
     const s=this.state;
     if(s.ore<10||b.hp>=b.maxHp||b.hp<=0||s.hero.hp<=0||s.hero.repairAt>s.time+1e-8)return false;
-    s.hero.repairAt=s.time+1;
+    s.hero.repairAt=s.time+.5;
     const heal=90+55*(this.state.items.signal||0);
     this.floatText(b,'+'+Math.ceil(Math.min(heal,b.maxHp-b.hp)),'#84f7bd');
     this.state.ore-=10;this.state.metrics.spent+=10;b.hp=Math.min(b.maxHp,b.hp+heal);
@@ -696,7 +697,7 @@ export class Battle {
     const h=owner==null||owner===s.hero.id?s.hero:s.others?.find(v=>v.id===owner);
     if(h&&amount>0)h.dealt=(h.dealt||0)+amount;
   }
-  share(n){return this.state.rules.coop?n/(1+(this.state.others?.length||0)):n;}
+  share(n){const s=this.state;if(s.rules.practice||s.rules.trial||s.rules.training32)return n;const count=s.rules.players||1+(s.others?.length||0);return s.rules.coop?n/Math.min(3,Math.max(1,count)):n*2/3;}
   fabricate(){
     if(this.state.hero.focus||this.state.hero.pendingFocus)return '전용 무장 선택 중에는 일반 모듈을 구매할 수 없습니다';
     const s=this.state;
@@ -751,6 +752,7 @@ export class Battle {
       const floor=healthFloor(b,this.state.time);
       if(allied&&source.type==="hero"&&mods.steelEdge)power=Math.min(700,power);
       const dealt=Math.max(0,Math.min(b.hp-floor,power));b.hp-=dealt;
+      if(allied&&dealt>0&&b.boss&&b.march&&!this.state.arena&&source.type==='hero'&&source.hp>0){b.aggroPlayer49=source.id;b.aggroUntil49=this.state.time+8;}
       if(allied&&dealt>0&&kind==='impact'&&source===this.state.hero&&mods.spire47&&!(source.iceReady47>this.state.time)){
         source.iceReady47=this.state.time+2.6;
         source.spire47={x:b.x,y:b.y,at:this.state.time+.22};
@@ -1505,8 +1507,9 @@ export class Battle {
       const attack=adjacent?.type==='wall'&&distance(foe,adjacent)<foe.range?adjacent:
         mark&&distance(foe,mark)<foe.range?mark:null;
       if(foe.boss)this.bossRecovery(foe,dt);
-      if(foe.boss&&!foe.march){
-        const prey=this.nearest(foe,heroes,360);
+      if(foe.boss){
+        const locked=foe.march&&foe.aggroUntil49>s.time?heroes.find(h=>h.id===foe.aggroPlayer49&&h.hp>0):null;
+        const prey=locked||this.nearest(foe,heroes,foe.march?240:360);
         if(prey){
           if(!hostile(this,foe,distance(foe,prey)<270?prey:null,dt)&&distance(foe,prey)>70)this.walk(foe,prey,dt,pace,true);
           continue;

@@ -1066,7 +1066,7 @@ const buildings = {
   core:{name:'본진',cost:100,hp:480,range:145,key:'1'},
   wall:{name:'방벽',cost:5,wood:5,hp:190,key:'2'},
   turret:{name:'기관포탑',cost:55,metal:15,hp:150,range:155,key:'3'},
-  mine:{name:'채굴기',cost:45,wood:12,hp:110,range:100,key:'4'},
+  mine:{name:'채굴기',cost:40,wood:10,hp:110,range:100,key:'4'},
   barracks:{name:'병영',cost:80,wood:25,metal:10,hp:175,key:'5'},
   mill:{name:'제재소',cost:40,hp:115,key:'6'},
   forge:{name:'제련소',cost:65,wood:15,hp:135,key:'7'}
@@ -1313,7 +1313,7 @@ Object.assign(buildings,{
  icegun:{name:'빙결탑',cost:75,metal:12,hp:135,range:148,key:'9',gun:[12,.85],hint:'주변 적을 2.5초 둔화'},
  tesla:{name:'전격탑',cost:105,metal:22,hp:145,range:140,key:'0',gun:[27,.86],hint:'근처 적 3기까지 연쇄 감전'},
  rail:{name:'궤도포',cost:135,metal:30,hp:130,range:195,key:'-',gun:[47,2.6],hint:'첫 표적 뒤 최대 2기 관통 · 관통 피해 45%'},
- workshop:{name:'수리소',cost:95,wood:20,hp:140,range:115,key:'=',hint:'주변 시설 1곳을 매초 12 수리'},
+ workshop:{name:'수리소',cost:95,wood:20,hp:140,range:115,key:'=',hint:'주변 시설 1곳을 매초 12 수리 · 팀당 최대 4개'},
  beacon:{name:'중계탑',cost:85,wood:20,hp:120,range:125,key:'V',hint:'주변 포탑 연사 +25% · 최고 단계만 적용'},
  depot:{name:'보급소',cost:75,wood:20,hp:150,range:128,key:'B',hint:'주변 병력 공격력 +30% · 최고 단계만 적용'}
 });
@@ -3639,7 +3639,7 @@ function crownBoss(s,t,final,forced){
  const [title,tint,pattern]=monarchs[kind];
  delete t.frozenKind;
  const wave=s.rules.practice?({abyss:30,dawn:30,heart:30,sentinel:35,ram:7,eye:14,wasp:21}[kind]||21):s.wave;
- const hp=Math.round((final?(s.rules.practice&&kind==="omega"?72000:23500):wave===35?37000:wave===30?23000:1150+wave*175)*(1+.27*lv)*bossHealth(s.rules));
+ const hp=Math.round((final?(s.rules.practice&&kind==="omega"?72000:23500):wave===35?31450:wave===30?23000:1150+wave*175)*(1+.27*lv)*bossHealth(s.rules));
  Object.assign(t,{boss:kind,title,tint,pattern:pattern.split(' '),maxHp:hp,hp,cool:.35,wind:null,cycle:0,power:final?Math.round((30+lv*4)*1.3):wave===30?48+4*lv:17+wave*.44+lv*2,range:275});
  if(['anvil42','moth42','reef42'].includes(kind)){
    t.hp=t.maxHp=Math.round(hp*1.14);t.power=Math.round(t.power*1.08);
@@ -4211,6 +4211,7 @@ class Battle {
     }else if(!this.ground(x,y)||this.byCell.has(index(x,y)))return '설치할 수 없는 지형';
     const p={x:center(x),y:center(y)};
     if(sites?sites.blocked[index(x,y)]:[s.hero,...(s.others||[]),...s.friends,...s.enemies,...s.drops].some(u=>distance(u,p)<17))return '설치 위치에 유닛 또는 보급품이 있습니다';
+    if(type==='workshop'&&s.buildings.filter(v=>v.type==='workshop'&&v.hp>0).length>=4)return '수리소는 팀당 최대 4개까지 설치할 수 있습니다';
     if(b.unique&&s.buildings.some(v=>v.type===type))return b.name+'는 팀당 한 채만 설치할 수 있습니다';
     if(type==='core'&&s.built)return '본진은 한 곳에만 건설할 수 있습니다';
     if(type!=='core'&&!s.built)return '본진을 먼저 건설하세요';
@@ -4296,7 +4297,7 @@ class Battle {
   repair(b){
     const s=this.state;
     if(s.ore<10||b.hp>=b.maxHp||b.hp<=0||s.hero.hp<=0||s.hero.repairAt>s.time+1e-8)return false;
-    s.hero.repairAt=s.time+1;
+    s.hero.repairAt=s.time+.5;
     const heal=90+55*(this.state.items.signal||0);
     this.floatText(b,'+'+Math.ceil(Math.min(heal,b.maxHp-b.hp)),'#84f7bd');
     this.state.ore-=10;this.state.metrics.spent+=10;b.hp=Math.min(b.maxHp,b.hp+heal);
@@ -4631,7 +4632,7 @@ class Battle {
     const h=owner==null||owner===s.hero.id?s.hero:s.others?.find(v=>v.id===owner);
     if(h&&amount>0)h.dealt=(h.dealt||0)+amount;
   }
-  share(n){return this.state.rules.coop?n/(1+(this.state.others?.length||0)):n;}
+  share(n){const s=this.state;if(s.rules.practice||s.rules.trial||s.rules.training32)return n;const count=s.rules.players||1+(s.others?.length||0);return s.rules.coop?n/Math.min(3,Math.max(1,count)):n*2/3;}
   fabricate(){
     if(this.state.hero.focus||this.state.hero.pendingFocus)return '전용 무장 선택 중에는 일반 모듈을 구매할 수 없습니다';
     const s=this.state;
@@ -4686,6 +4687,7 @@ class Battle {
       const floor=healthFloor(b,this.state.time);
       if(allied&&source.type==="hero"&&mods.steelEdge)power=Math.min(700,power);
       const dealt=Math.max(0,Math.min(b.hp-floor,power));b.hp-=dealt;
+      if(allied&&dealt>0&&b.boss&&b.march&&!this.state.arena&&source.type==='hero'&&source.hp>0){b.aggroPlayer49=source.id;b.aggroUntil49=this.state.time+8;}
       if(allied&&dealt>0&&kind==='impact'&&source===this.state.hero&&mods.spire47&&!(source.iceReady47>this.state.time)){
         source.iceReady47=this.state.time+2.6;
         source.spire47={x:b.x,y:b.y,at:this.state.time+.22};
@@ -5440,8 +5442,9 @@ class Battle {
       const attack=adjacent?.type==='wall'&&distance(foe,adjacent)<foe.range?adjacent:
         mark&&distance(foe,mark)<foe.range?mark:null;
       if(foe.boss)this.bossRecovery(foe,dt);
-      if(foe.boss&&!foe.march){
-        const prey=this.nearest(foe,heroes,360);
+      if(foe.boss){
+        const locked=foe.march&&foe.aggroUntil49>s.time?heroes.find(h=>h.id===foe.aggroPlayer49&&h.hp>0):null;
+        const prey=locked||this.nearest(foe,heroes,foe.march?240:360);
         if(prey){
           if(!hostile(this,foe,distance(foe,prey)<270?prey:null,dt)&&distance(foe,prey)>70)this.walk(foe,prey,dt,pace,true);
           continue;
@@ -6472,6 +6475,39 @@ function wingArt46(g,e){
  g.restore();
 }
 
+// Client-only dash trails: short, bounded pixel wisps without extra network traffic.
+const dashMarks49=new WeakMap();
+function dashTrail49(g,s,inView){
+ let mem=dashMarks49.get(s);
+ if(!mem){mem={marks:[],last:new Map()};dashMarks49.set(s,mem)}
+ const now=s.time,active=new Set();
+ for(const u of s.enemies){
+   if(!u.boss||u.hp<=0||!(u.dash>0))continue;
+   active.add(u.id);
+   const prev=mem.last.get(u.id);
+   if(!prev||now-prev.at>=.065&&Math.hypot(u.x-prev.x,u.y-prev.y)>=12){
+     const mark={x:u.x,y:u.y,a:u.aim||0,at:now,color:u.tint||'#dd9cff'};
+     mem.last.set(u.id,mark);mem.marks.push(mark);
+   }
+ }
+ for(const id of mem.last.keys())if(!active.has(id))mem.last.delete(id);
+ mem.marks=mem.marks.filter(m=>now>=m.at&&now-m.at<.42).slice(-64);
+ g.save();
+ for(const m of mem.marks){
+   if(!inView(m,40))continue;
+   const f=1-(now-m.at)/.42;
+   g.save();g.translate(Math.round(m.x),Math.round(m.y+6));g.rotate(m.a);
+   g.globalAlpha=f*f*.36;
+   block(g,m.color,-23*f,-7*f,28*f,14*f);
+   g.globalAlpha=f*f*.75;
+   for(const d of [-1,1]){
+     block(g,m.color,-24*f,d*9*f,17*f,2);
+     block(g,'#f8ebff',-8*f,d*5*f,7*f,2);
+   }
+   g.restore();
+ }
+ g.restore();
+}
 function draw(ctx,mini,terrain,battle,cam,ui){
   const s=battle.state,startX=Math.floor(cam.x/size),startY=Math.floor(cam.y/size);
   const inView=(o,pad)=>o.x>=cam.x-pad&&o.y>=cam.y-pad&&o.x<=cam.x+cam.w+pad&&o.y<=cam.y+cam.h+pad;
@@ -6544,9 +6580,10 @@ function draw(ctx,mini,terrain,battle,cam,ui){
     ctx.restore();
   }
   if(s.throne&&s.throne.step!=='defeated'&&inView(s.throne,230))throneFloor(ctx,s.throne,s.time);
+  dashTrail49(ctx,s,inView);
   for(const h of [s.hero,...(s.others||[])])if(h.hp>0&&h.lastRift&&inView(h.lastRift,42))drawSeam(ctx,h.lastRift,s.time);
   for(const group of [s.enemies,s.bases])for(const u of group)if(u.hp>0&&u.spills41)
-    for(const [x,y,d,n,end] of u.spills41)if(end>s.time*1000&&inView({x,y},330))pools41(x,y,d,n,(px,py)=>stamp41(ctx,px,py,s.time,false));
+    for(const [x,y,d,n,end] of u.spills41)if(end>s.time*1000&&inView({x,y},330))pools41(x,y,d,n,(px,py)=>{ctx.save();ctx.globalAlpha=.68+.32*Math.min(1,(end-s.time*1000)/700);stamp41(ctx,px,py,s.time,false);ctx.restore()});
   let sites48;
   for(const group of [s.enemies,s.bases])for(const boss of group)if(boss.hp>0&&boss.mirror48&&boss.mirror48[4]>s.time*1000){
     const [x,y,d,n]=boss.mirror48;

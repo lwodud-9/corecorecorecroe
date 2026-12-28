@@ -5,7 +5,7 @@ export const buildings = {
   core:{name:'본진',cost:100,hp:480,range:145,key:'1'},
   wall:{name:'방벽',cost:5,wood:5,hp:190,key:'2'},
   turret:{name:'기관포탑',cost:55,metal:15,hp:150,range:155,key:'3'},
-  mine:{name:'채굴기',cost:45,wood:12,hp:110,range:100,key:'4'},
+  mine:{name:'채굴기',cost:40,wood:10,hp:110,range:100,key:'4'},
   barracks:{name:'병영',cost:80,wood:25,metal:10,hp:175,key:'5'},
   mill:{name:'제재소',cost:40,hp:115,key:'6'},
   forge:{name:'제련소',cost:65,wood:15,hp:135,key:'7'}
@@ -252,7 +252,7 @@ Object.assign(buildings,{
  icegun:{name:'빙결탑',cost:75,metal:12,hp:135,range:148,key:'9',gun:[12,.85],hint:'주변 적을 2.5초 둔화'},
  tesla:{name:'전격탑',cost:105,metal:22,hp:145,range:140,key:'0',gun:[27,.86],hint:'근처 적 3기까지 연쇄 감전'},
  rail:{name:'궤도포',cost:135,metal:30,hp:130,range:195,key:'-',gun:[47,2.6],hint:'첫 표적 뒤 최대 2기 관통 · 관통 피해 45%'},
- workshop:{name:'수리소',cost:95,wood:20,hp:140,range:115,key:'=',hint:'주변 시설 1곳을 매초 12 수리'},
+ workshop:{name:'수리소',cost:95,wood:20,hp:140,range:115,key:'=',hint:'주변 시설 1곳을 매초 12 수리 · 팀당 최대 4개'},
  beacon:{name:'중계탑',cost:85,wood:20,hp:120,range:125,key:'V',hint:'주변 포탑 연사 +25% · 최고 단계만 적용'},
  depot:{name:'보급소',cost:75,wood:20,hp:150,range:128,key:'B',hint:'주변 병력 공격력 +30% · 최고 단계만 적용'}
 });
