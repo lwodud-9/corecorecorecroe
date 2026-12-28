@@ -180,6 +180,7 @@ export function weather(b,dt){
    if(s.time<p.at)return true;
    b.effects.push({kind:'burst',r:p.r,x:p.x,y:p.y,life:.27,color:'#93ffff'});
    if(p.quake){const t=s.buildings.find(v=>v.id===p.quake&&v.type!=='core');if(t){
+     if(t.hp>0&&!p.rift)t.quakeExempt50=true;
      t.hp=0;
      if(p.rift){b.map[(t.y>>5)*s.cols+(t.x>>5)]=6;s.landRev=(s.landRev||0)+1;b.grid();b.floatText(t,'크레바스 · 개간 키트로 복구','#adeaff');}
    }}
