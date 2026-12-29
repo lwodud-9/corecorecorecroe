@@ -1,7 +1,7 @@
 import {winterKit,assistWing} from './wing.js';
 import {monarchs,crownBoss,throneStep,weather,siege,invasion,crossGate,nightSiege,bossStages} from './frontier.js';
 import {fieldStats,starterMods} from './outpost.js';
-import {ageEffects,localTargets,inflict,slowFactor,shards,advance,manualWeapons,volley,hostile,enemyFire} from './combat.js';
+import {drive54,cast54,spells54,ageEffects,localTargets,inflict,slowFactor,shards,advance,manualWeapons,volley,hostile,enemyFire} from './combat.js';
 import {nextStep} from './routes.js';
 import {focusTrees,healthFloor,signatures,marchWave,citadelTiles,pactStats,curses,relics,loadouts,equipped,expansion,training,frontCount,arsenal,size,width,height,index,inMap,terrainAt,generateMap,buildings,tiles,modules,resources,combos,troops,dimensions,wildMap} from './data.js';
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -1377,6 +1377,7 @@ export class Battle {
         }
       }
     }
+    if(s.directedSky&&(s.dark!=null||s.throne)){weather(this,dt);if(!s.sky)s.directedSky=false;}
     if(s.dark!=null)nightSiege(this,core);
     else if(!s.throne){
       this.rush();
@@ -1454,6 +1455,7 @@ export class Battle {
     const nearMobile=localTargets(mobile,108,s.enemies.length);
     const adjacent=this.byCell.get(index(cell(hero.x),cell(hero.y)));
     for(const foe of s.enemies){
+      if(foe.avatar54){drive54(this,foe,dt);continue}
       if(foe.dummy)continue;
       if(foe.orb33){
         if(s.time>=foe.expire||!foes.some(v=>v.id===foe.master&&v.hp>0)){foe.hp=0;continue;}
@@ -1543,6 +1545,7 @@ export class Battle {
     }
     siege(this);
     for(const u of [...s.enemies,...s.buildings,...s.bases].filter(u=>u.hp<=0)){
+      if(u.avatar54){this.floatText(u,"강림 종료","#ffffff");continue}
       if(!s.rules.coop&&u.type==='mine'&&s.buildings.includes(u)&&!u.quakeExempt50){
         const loss=Math.max(0,s.ore*.1);s.ore-=loss;
         this.floatText(u,'채굴기 파괴 · 광물 −10% ('+loss.toFixed(1)+')','#ff947a');
@@ -1550,7 +1553,7 @@ export class Battle {
       this.effects.push({kind:'debris',x:u.x,y:u.y,life:.75});
       this.effects.push({kind:'ring',x:u.x,y:u.y,life:.5});
       if(u.frozenKind===6&&s.bolts.length<380)for(let i=0;i<8;i++)s.bolts.push({x:u.x,y:u.y,dx:Math.cos(i*Math.PI/4),dy:Math.sin(i*Math.PI/4),power:10,speed:125,left:112,color:'#a6ffff'});
-      if(u.finalForm&&s.dark==null)s.finalSite={x:u.x,y:u.y};
+      if(u.finalForm&&!u.directed&&s.dark==null)s.finalSite={x:u.x,y:u.y};
       if(u.boss&&u.id>0&&(!u.part||u.part==='head')){this.reward(u.title+' 격파');s.ore+=this.share(150);}
       if(['rotRush','rotSpit'].includes(u.type)&&(!u.guardBase||s.bases.some(v=>v.id===u.guardBase&&v.hp>0))){
         u.original=u.type;u.type='remains';u.fullHealth=u.maxHp;u.hp=u.maxHp=Math.ceil(u.fullHealth*.22);u.riseAt=s.time+4;u.wind=null;u.dash=0;
@@ -1676,3 +1679,91 @@ export function cameraFor(hero,zoom=1,vw=768,vh=512){
   const w=vw/zoom,h=vh/zoom;
   return {zoom,w,h,x:clamp(Math.floor(hero.x-w/2),0,width*size-w),y:clamp(Math.floor(hero.y-h/2),0,height*size-h)};
 }
+
+function direct54(b,c,announce){
+ const s=b.state,h=s.hero,u=s.enemies.find(v=>v.avatar54);
+ if(c.op==='recall'){
+   s.enemies=s.enemies.filter(v=>!v.avatar54&&(!u||v.master!==u.id));
+   b.walk54=null;if(u)announce('관리자가 전장을 떠났습니다');return true;
+ }
+ if(!s.built||s.portal||s.status!=='playing')return false;
+ if(c.op==='descend'){
+   if(u)return false;
+   for(let i=0;i<72;i++){
+     const a=i*2.4,r=148+(i%4)*24,x=cell(h.x+r*Math.cos(a)),y=cell(h.y+r*Math.sin(a));
+     if(!inMap(x,y)||!b.passable(x,y))continue;
+     const v={id:s.id++,avatar54:true,directed:true,x:center(x),y:center(y),type:'heavy',boss:'ram',hp:50000,maxHp:50000,
+       title:'관리자 강림',tint:'#ecffff',aim:0,cycle:0,stage:2,range:450,speed:190,cool:0,power:46,order:null};
+     s.enemies.push(v);b.walk54=null;b.effects.push({kind:'burst',x:v.x,y:v.y,r:92,life:.55,color:'#ffffff'});
+     announce('✦ 관리자 강림 ✦');return true;
+   }
+   return false;
+ }
+ if(!u||u.hp<=0)return false;
+ if(c.op==='drive'){
+   b.walk54={x:c.x,y:c.y,end:performance.now()+420};return true;
+ }
+ if(c.op==='spell'){
+   const id=c.form,k=c.skill;
+   if(!(id==='gauntlet'||Object.hasOwn(monarchs,id))||!spells54(id,monarchs[id]?.[2]||'').includes(k))return false;
+   if(u.wind||u.sweep>0||u.dash>0||u.cool>0||u.repeatMove)return false;
+   const target=b.nearest(u,[h,...(s.others||[])].filter(v=>v.hp>0),Infinity)||h;
+   u.tint=monarchs[id]?.[1]||'#ffeebb';
+   cast54(b,u,target,id,k);return true;
+ }
+ return false;
+}
+ const mobs='dart42 hook42 drum42 raider heavy runner caster sniperBot gyro boneBlade boneThrow siegebot medusa stalker forker echoBot cleaner rotRush rotSpit'.split(' ');
+ const climates=['맑음','폭우','질풍','지진','폭염','유성우','자기 폭풍','폭설','우박','혹한','크레바스'];
+ function field54(b,c,announce){
+   if(["drive","spell","descend","recall"].includes(c.op))return direct54(b,c,announce);
+   const s=b.state,h=s.hero;
+   if(c.op==='notice'){announce(c.text,c.all);return true}
+   if(!s.built||s.portal)return false;
+   if(c.op==='sky'&&climates.includes(c.id)){
+     s.strikes=[];s.sky=c.id==='맑음'?null:c.id;s.lastSky=s.sky;
+     s.skyEnd=s.time+c.duration;s.nextStrike=s.time+2;s.nextSky=s.skyEnd+82;
+     s.directedSky=!!s.sky;
+     announce('기후 변경 · '+c.id+(s.sky?' '+c.duration+'초':''));return true;
+   }
+   if(c.op==='module'&&Object.hasOwn(modules,c.id)&&!modules[c.id].retired41){
+     if(h.focus||h.pendingFocus||s.caches.length>=100)return false;
+     s.caches.push({id:c.id,x:h.x,y:h.y,reason:'관리자 보급'});
+     b.effects.push({kind:'ring',x:h.x,y:h.y,life:.8});
+     announce(modules[c.id].name+' · 개척자 위치에 보급');return true;
+   }
+   const boss=Object.hasOwn(monarchs,c.id);
+   if(c.op!=='mob'||(!boss&&!mobs.includes(c.id))||s.enemies.length+c.count>350||
+      (boss&&(c.count!==1||s.enemies.filter(v=>v.directed&&v.boss).length>=3)))return false;
+   const spots=[];
+   for(let i=0;i<64&&spots.length<c.count;i++){
+     const a=i*2.4,r=210+30*(i%5),x=cell(h.x+Math.cos(a)*r),y=cell(h.y+Math.sin(a)*r);
+     if(!inMap(x,y)||!b.passable(x,y))continue;
+     const spot={x:center(x),y:center(y)};
+     if([...spots,...s.enemies,...s.friends].some(v=>distance(spot,v)<28))continue;
+     spots.push(spot);
+   }
+   if(spots.length<c.count)return false;
+   for(const spot of spots){
+     if(!b.spawn({x:spot.x+size,y:spot.y},'enemies',boss?'heavy':c.id))return false;
+     const u=s.enemies.at(-1);Object.assign(u,spot,{directed:true});
+     delete u.frozenKind;delete u.title;u.type=boss?'heavy':c.id;
+     if(boss){
+       const red=s.red;
+       crownBoss(s,u,['flux','riders','static34','umbra','eclipse','omega','winterStar'].includes(c.id),c.id);
+       s.red=red;u.range=205;u.speed=54;
+     }
+     u.hp=u.maxHp=Math.max(1,Math.round(u.maxHp*c.strength/100));u.power*=c.strength/100;
+     u.cool=1.5;b.effects.push({kind:'ring',...spot,life:.8});
+   }
+   announce((monarchs[c.id]?.[0]||'적 병력')+' × '+c.count+' · '+c.strength+'% 소환');return true;
+ }
+
+export {field54};
+function signal54(b){
+ const s=b.state,u=s.enemies.find(v=>v.avatar54&&v.hp>0);
+ if(!u)return null;
+ const t=b.nearest(u,[s.hero,...(s.others||[])].filter(h=>h.hp>0),Infinity)||s.hero;
+ return [Math.ceil(u.hp),Math.ceil(Math.max(0,u.cool||0,u.wind?.left||0,u.dash||0,u.sweep||0)*10),Math.round(t.x-u.x),Math.round(t.y-u.y),u.wind||u.repeatMove?1:0];
+}
+export {signal54};

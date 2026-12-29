@@ -2,7 +2,7 @@ import {WebSocketServer} from 'ws';
 import {upgrades} from './outpost.js';
 
 import {randomBytes,randomInt} from 'node:crypto';
-import {Battle} from './sim.js';
+import {Battle,field54,signal54} from './sim.js';
 import {encodeMotion} from './stream.js';
 import {winterKit,flock,assistWing} from './wing.js';
 import {advance} from './combat.js';
@@ -382,7 +382,7 @@ export function rooms(server,allowed,lookup,scoreRun,prefixFor=()=>'',guard=null
  const solo=soloRelay(lookup,guard,canDirect);
  const wss=new WebSocketServer({server,path:'/coop',maxPayload:16384,perMessageDeflate:{zlibDeflateOptions:{level:5}},verifyClient:i=>allowed(i.origin)&&wss.clients.size<100&&(!guard||guard.permit(i.req,'ws'))});
  const rooms=new Map();
- const end=r=>{rooms.delete(r.code);for(const p of r.players){p.room=null;p.ws.close();}};
+ const end=r=>{if(r.ops)solo.remove(r.ops);rooms.delete(r.code);for(const p of r.players){p.room=null;p.ws.close();}};
  function remove(p){
    const r=p.room;if(!r)return;
    p.room=null;p.left=true;p.ticket=null;r.players=r.players.filter(a=>a!==p);
@@ -412,6 +412,7 @@ export function rooms(server,allowed,lookup,scoreRun,prefixFor=()=>'',guard=null
     try{
      if(p.ws!==ws)return;
      if(++p.count>90)return ws.close();
+     if(binary&&p.room)return !p.index&&p.room.ops?solo.frame(p.room.ops,buf):undefined;
      if(binary&&p.solo)return solo.frame(p,buf);
      if(buf.length>4096)return ws.close(1009);
      const m=JSON.parse(buf.toString()),r=p.room;
@@ -440,7 +441,7 @@ export function rooms(server,allowed,lookup,scoreRun,prefixFor=()=>'',guard=null
          p.keys.clear();room.dirty=true;
          if(old.readyState===1)old.close(4002);
          send(p,{self:p.name,host:!p.index,resumed:true});
-         broadcast(room,{msg:p.name+' 재접속'});return;
+         solo.resume(room.ops,p);broadcast(room,{msg:p.name+' 재접속'});return;
        }
        if(m.action!=='join'||rooms.size>=40||typeof m.code!=='string')return ws.close();
        const user=typeof m.token==='string'&&lookup(m.token);
@@ -536,6 +537,7 @@ export function rooms(server,allowed,lookup,scoreRun,prefixFor=()=>'',guard=null
        const waiting=lost?lost.name+' 재접속 대기 · '+Math.ceil((lost.away-now)/1000)+'초':null;
        if(waiting!==r.waiting){r.waiting=waiting;r.dirty=true;}
        if(!waiting)stepRoom(r);
+       solo.sync(r,ticks);
        const done=r.game.state.status!=='playing';
        if(done||ticks%(r.players.every(p=>p.relative)?4:3)===0){
          r.common=r.world=null;
@@ -581,10 +583,60 @@ function soloRelay(lookup,guard,canDirect){
    send(p,{games:Array.from(games,([id,g])=>[id,g.name,g.wave])});
  }
  function changed(){for(const a of admins)list(a)}
+ function notifyWatch(g,on){
+   if(g.coop)for(const p of g.coop.players)send(p,{ops54:{watch:on,source:!p.index}});
+   else send(g,{watch:on});
+ }
+ function deliver(g,cmd,id){
+   if(!g.coop){send(g,{cmd,id});return true}
+   const r=g.coop;
+   const ok=field54(r.game,cmd,(text,all)=>broadcast(r,{ops54:{text,all}}));
+   if(ok&&cmd.op!=='drive')r.dirty=true;
+   return ok;
+ }
+ function release(a){
+   const g=a.target;
+   if(g?.pilot===a){
+     g.pilot=null;deliver(g,{op:'recall'});send(a,{pilot:false});
+   }
+ }
+ function feedback(g,info){
+   const a=g.pilot;
+   if(!a)return;
+   if(!info){
+     if(Date.now()<g.grace)return;
+     g.pilot=null;send(a,{pilot:false,status:'강림 종료'});return;
+   }
+   if(!Array.isArray(info)||info.length!==5||!info.every(Number.isFinite))return;
+   g.grace=0;if(a.ws.bufferedAmount<16384)send(a,{pilot:true,info});
+ }
+ function sync(r,tick){
+   if(!r.ops){
+     const g=r.ops={gid:randomBytes(6).toString('hex'),coop:r,get ws(){return r.players[0]?.ws||{readyState:3}}};
+     games.set(g.gid,g);
+   }
+   const g=r.ops,s=r.game.state,name='협동 · '+r.players.map(v=>v.name).join(' / ');
+   if(g.wave!==s.wave||g.name!==name){g.name=name;g.wave=s.wave;changed()}
+   if(g.pilot&&tick%6===0)feedback(g,signal54(r.game));
+ }
+ function control(a,m){
+   const g=a.target;
+   if(!g||g.gid!==m.target||g.pilot!==a||!live(g))return;
+   if(m.op==='recall')return release(a);
+   if(m.op==='drive'){
+     if(![-1,0,1].includes(m.x)||![-1,0,1].includes(m.y))return;
+     if((m.x||m.y)&&a.moveAt>Date.now())return;
+     a.moveAt=Date.now()+65;deliver(g,{op:'drive',x:m.x,y:m.y});return;
+   }
+   if(a.castAt>Date.now()||typeof m.form!=='string'||typeof m.skill!=='string'||m.form.length>24||m.skill.length>24)return;
+   a.castAt=Date.now()+220;
+   if(!deliver(g,{op:'spell',form:m.form,skill:m.skill}))tell(a,'시전 중이거나 재사용 대기 중입니다.');
+ }
  function watch(a,g){
+   if(a.target!==g)release(a);
    const old=a.target;a.target=g;
-   if(old&&old!==g&&!Array.from(admins).some(v=>v.target===old))send(old,{watch:false});
-   if(g)send(g,{watch:true});
+   if(old&&old!==g&&!Array.from(admins).some(v=>v.target===old))notifyWatch(old,false);
+   if(g)notifyWatch(g,true);
    send(a,{view:g?.gid||''});
  }
  function remove(p){
@@ -627,13 +679,16 @@ function soloRelay(lookup,guard,canDirect){
      buf=Buffer.concat([buf.subarray(0,12),buf.subarray(i)]);
      buf.writeUInt32LE(buf.length-8,4);
    }
-   p.nextFrame=Date.now()+400;
+   p.nextFrame=Date.now()+(p.pilot?190:400);
    for(const a of admins)if(a.target===p&&live(a)&&a.ws.bufferedAmount<16384)
      a.ws.send(buf,{binary:true,compress:false});
  }
  async function handle(p,m){
    if(!live(p))return p.ws.close(4001);
    if(p.gid){
+     if(m.failed&&p.pilot){send(p.pilot,{pilot:false,status:'본진 설치 후 강림할 수 있습니다.'});p.pilot=null;return}
+     if(Object.hasOwn(m,'info')&&p.pilot&&!(p.nextInfo>Date.now())){p.nextInfo=Date.now()+135;feedback(p,m.info);return}
+     if(m.rejected&&p.pilot)tell(p.pilot,'시전 중이거나 재사용 대기 중입니다.');
      if(Number.isSafeInteger(m.wave)&&m.wave>=0&&m.wave<100000&&p.wave!==m.wave&&!(p.nextWave>Date.now())){
        p.wave=m.wave;p.nextWave=Date.now()+1000;changed();
      }
@@ -644,8 +699,9 @@ function soloRelay(lookup,guard,canDirect){
      return;
    }
    if(!admins.has(p))return;
+   if(['drive','spell','recall'].includes(m.op))return control(p,m);
    if(m.op==='stop'){p.cancelled=true;return watch(p,null)}
-   if(p.busy||Date.now()<p.nextAction)return tell(p,'잠시 후 다시 눌러 주세요.');
+   if(p.busy||Date.now()<p.nextAction&&!(m.op==='descend'&&p.target&&!p.target.pilot))return tell(p,'잠시 후 다시 눌러 주세요.');
    p.nextAction=Date.now()+300;
    p.cancelled=false;
    const all=m.op==='notice'&&m.target==='*';
@@ -658,21 +714,31 @@ function soloRelay(lookup,guard,canDirect){
      cmd={op:'mob',id:m.id,count:m.count,strength:m.strength};
    else if(m.op==='module'&&Object.hasOwn(modules,m.id)&&!modules[m.id].retired41)cmd={op:'module',id:m.id};
    else if(m.op==='sky'&&typeof m.id==='string'&&m.id.length<=12&&[15,30,60].includes(m.duration))cmd={op:'sky',id:m.id,duration:m.duration};
-   else if(m.op!=='watch')return tell(p,'명령 값을 확인하세요.');
+   else if(m.op!=='watch'&&m.op!=='descend')return tell(p,'명령 값을 확인하세요.');
    p.busy=true;
    try{await verify(p)}catch{return p.ws.close(4003)}finally{p.busy=false}
    if(!admins.has(p))return;
    if(all){
      let count=0;
-     for(const u of games.values())if(live(u)){send(u,{cmd:{...cmd,all:true}});count++}
+     for(const u of games.values())if(live(u)){deliver(u,{...cmd,all:true});count++}
      return tell(p,count+'개 전장에 공지를 보냈습니다.');
    }
    if(!live(g)||!games.has(g.gid))return tell(p,'종료된 전장입니다.');
    if(m.op==='watch')return watch(p,p.cancelled?null:g);
+   if(m.op==='descend'){
+     if(p.cancelled)return;
+     if(g.pilot)return tell(p,'이미 강림 중인 전장입니다.');
+     watch(p,g);g.pilot=p;g.grace=Date.now()+2300;
+     if(!deliver(g,{op:'descend'})){g.pilot=null;return tell(p,'지금은 강림할 수 없습니다.')}
+     send(p,{pilot:true,status:'강림 연결 중'});return;
+   }
+   if(g.coop)return tell(p,deliver(g,cmd)?'협동 전장 · 적용 완료':'전투 상태 또는 소환 공간을 확인하세요.');
    if(g.pending?.until>Date.now())return tell(p,'이전 명령의 응답을 기다려 주세요.');
    const id=randomBytes(6).toString('hex');
    g.pending={admin:p,id,until:Date.now()+5000};send(g,{cmd,id});
    setTimeout(()=>{if(g.pending?.id===id){g.pending=null;tell(p,'응답 지연 · 적용 여부를 확인하세요.')}},5000).unref();
  }
- return {join,handle,frame,valid};
+ return {join,handle,frame,valid,sync,remove,resume(g,p){
+   if(g&&Array.from(admins).some(a=>a.target===g))send(p,{ops54:{watch:true,source:!p.index}});
+ }};
 }

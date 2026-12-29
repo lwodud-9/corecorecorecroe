@@ -703,13 +703,13 @@ function resolveFace(b,u,w){
 }
 
 // No queued hits. Each volley travels from its own visible origin.
-export function imperialCast(u,t){
+export function imperialCast(u,t,choice){
  const late=u.stage===2;
  const script=u.side<0?'fan fork spiral ring':u.side>0?'beam ring fan fork':
    u.boss==='umbra'?(late?'mill lattice harvest rose mill harvest lattice braid':'harvest mill lattice rose braid'):
    late?'maw zigzag petals braid prism vortex weave lattice rose scissors':
    'maw petals court braid prism vortex scissors';
- const cards=script.split(' '),cast=cards[u.cycle++%cards.length];
+ const cards=script.split(' '),cast=choice||cards[u.cycle++%cards.length];
  const time=cast==='maw'?1.42:cast==='mill'?1.16:cast==='harvest'?1.08:cast==='lattice'?1:late?.74:.98;
  const w=u.wind={type:cast,time,left:time,cast,len:540};
  if(cast==='maw'){
@@ -945,10 +945,10 @@ function spill41(u,x,y,time,count,seed){
  z.push([Math.round(x),Math.round(y),seed%9,count,Math.round(time*1000)+8200]);
  while(z.length>3)z.shift();
 }
-function archiveCast34(u,t){
+function archiveCast34(u,t,choice){
  const late=u.stage===2;
  const script=late?['rush','rush','rush','graves40','fan','fault','pool','tomb']:['fan','pool','fault','tomb','pool','fan','fault'];
- const k=script[u.cycle++%script.length],time=k==='rush'?.56:late?.91:1.18;
+ const k=choice||script[u.cycle++%script.length],time=k==='rush'?.56:late?.91:1.18;
  const w=u.wind={type:k,archive:true,time,left:time,len:k==='rush'?265:520,x:t.x,y:t.y};
  if(k==='fan'){w.mirrors48=late?3:2;w.seed48=u.cycle%9}
  if(k==='pool'){w.count41=late?8:6;w.seed41=u.cycle%9;}
@@ -1058,6 +1058,14 @@ function castHostile(b,u,target,dt){
          delay:dart?j*.135:0,turnRate:hook?(j?1.05:-1.05):0,power:u.power*(dart?.49:.72),color:dart?'#ffb542':hook?'#60ffe7':'#e594ff'});
      }
      u.cool=dart?1.13:hook?1.22:1.54;return true;
+   }
+   if(w.escort54){
+     for(const [i,id] of ['emberKnight','rimeKnight','galeKnight'].entries()){
+       if(s.enemies.length<220&&!s.enemies.some(v=>v.master===u.id&&v.boss===id)&&b.spawn(u,'enemies','heavy',i)){
+         const v=s.enemies.at(-1);crownBoss(s,v,false,id);v.master=u.id;v.speed=79;v.hp=v.maxHp=5500;
+       }
+     }
+     return true;
    }
    if(w.special){strike37(b,u,w);return true;}
    if(w.archive){archiveHit34(b,u,w);return true;}
@@ -1264,7 +1272,7 @@ export function enemyFire(b,dt){
  const s=b.state;
  let alive41=false,wet41=null,sites48=null;
  for(const group of [s.bases,s.enemies])for(const u of group){
-   if(u.hp<=0||u.boss!=="static34")continue;
+   if(u.hp<=0||(!u.avatar54&&u.boss!=="static34"))continue;
    alive41=true;
    if(u.graves40)graveWave40(b,u);
    if(u.fall34?.end<=s.time)delete u.fall34;
@@ -1369,3 +1377,72 @@ export function shards(b,t,power,n,id){
    b.shots.push({x:t.x,y:t.y,dx:Math.cos(angle),dy:Math.sin(angle),r:4,color:'#ff89bd',power,left:115,bounce:0,hits:[id],travel:0,fragment:true});
  }
 }
+
+// Manual attacks use the same wind-ups and impact resolvers as the boss AI.
+const royal54='maw petals court braid prism vortex scissors zigzag weave lattice rose mill harvest'.split(' ');
+const arch54='fan pool fault tomb rush graves40'.split(' ');
+const forms54={
+ flux:[...fluxMoves,'vanish'],static34:arch54,
+ eclipse:royal54.filter(k=>!['mill','harvest'].includes(k)),
+ umbra:['mill','harvest','rose','braid','lattice','spin'],
+ omega:['cage','tide','blink','swarm','cross','spiral','beam','ring'],
+ winterStar:['snow','ice','skate'],riders:['ride','swarm','tide','escort'],
+ abyss:['rotate','flame'],gauntlet:['fan','fork','spiral','ring','beam','claw'],
+ heart:['quake']
+};
+function spells54(id,pattern){
+ const common=['flux','static34','eclipse','umbra','omega','winterStar','gauntlet'].includes(id)?[]:
+ [...pattern.split(' '),'spiral','fork','echo','pulse',...(['dawn','eye','sentinel','rimeKnight'].includes(id)?['pillars']:id==='abyss'?[]:['minefield'])];
+ return [...new Set([...(sets37[id]||[]).filter(Boolean),...(forms54[id]||[]),...common])];
+}
+function cast54(b,u,t,id,k){
+ const s=b.state;
+ u.boss=id;u.aim=Math.atan2(t.y-u.y,t.x-u.x);u.cycle++;
+ u.mask=null;u.mawLen=0;u.pulseAt=s.time;
+ const start=(type,time,extra={})=>u.wind={type,time,left:time,len:365,...extra};
+ const idx=sets37[id]?.indexOf(k)??-1;
+ if(idx>=0){
+   u.side=k==='claw'?-1:0;
+   plan37(u,t,idx+1,true);return;
+ }
+ if(id==='static34'){archiveCast34(u,t,k);return}
+ if(royal54.includes(k)){imperialCast(u,t,k);return}
+ if(k==='escort'){start(k,1.2,{escort54:true});return}
+ if(k==='rotate'){start('beam',.88,{rotate:true,len:455});return}
+ if(id==='flux'){
+   if(k==='vanish'){start(k,1.38);return}
+   if(fluxTell(b,u,t,k,true))return;
+ }
+ if(['snow','ice','skate','spin','ride','pulse','flame','quake'].includes(k)){
+   const {x,y}=t,points=[[x,y]];
+   if(k==='ice'||k==='quake')for(let i=0;i<6;i++){
+     const d=i*tau/6+u.cycle*.5;
+     points.push(k==='ice'?[x+99*Math.cos(d),y+99*Math.sin(d)]:[x+(i<3?1:-1)*(i%3+1)*53,y+25*Math.sin(i)]);
+   }
+   start(k,.77,{kind33:k,x,y,points,len:280});return;
+ }
+ if(k==='pillars'||k==='minefield'){
+   const light=k==='pillars',n=id==='heart'?6:light?4:2,points=[[t.x,t.y]];
+   for(let i=0;i<n;i++){
+     const d=i*tau/n+u.cycle*.6;points.push([t.x+101*Math.cos(d),t.y+101*Math.sin(d)]);
+   }
+   start(k,id==='dawn'?.34:light?.73:1.04,{ritual:true,points,r:light?31:46});return;
+ }
+ if(k==='cross'||k==='cage'){
+   const n=k==='cross'?4:8;start('beam',1.15,{len:465,rays:Array.from({length:n},(_,j)=>j*tau/n)});return;
+ }
+ if(k==='blink'){start(k,.9,{x:t.x-128,y:t.y});return}
+ start(k,k==='swarm'||k==='tide'?1.24:k==='beam'?1:.696,{len:k==='dash'?185:365});
+}
+function drive54(b,u,dt){
+ if(u.hp<=0)return;
+ const s=b.state,h=b.nearest(u,[s.hero,...(s.others||[])].filter(v=>v.hp>0),Infinity)||s.hero;
+ if(!(u.dash>0)&&b.walk54?.end>performance.now()){
+   const {x,y}=b.walk54,n=Math.max(1,Math.hypot(x,y));
+   b.move(u,x*dt*190/n,y*dt*190/n);
+ }
+ if(u.wind||u.dash>0||u.sweep>0)hostile(b,u,h,dt);
+ else if(u.repeatMove&&u.cool<=0)cast54(b,u,h,'flux',u.repeatMove);
+}
+
+export {drive54,cast54,spells54};
